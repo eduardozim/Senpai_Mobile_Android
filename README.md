@@ -4,10 +4,10 @@ Aplicativo mobile desenvolvido em **Flutter** com integração nativa **Android 
 
 ---
 
-## 🎨 Design e Tema (Mon-Bunbukan)
+## 🎨 Design e Tema
 
 * **Estilo Monocromático**: Cores em tons de preto, branco e cinza escuro para uma interface minimalista e elegante.
-* **Marca d'Água Mon-Bunbukan**: Padrão de fundo em ladrilho repetido (`assets/mon-bunbukan.png`) com opacidade sutil (0.03 a 0.05).
+* **Marca d'Água**: Padrão de fundo em ladrilho repetido (`assets/mon-bunbukan.png`) com opacidade sutil (0.03 a 0.05).
 * **Tela Inicial (`WelcomePage`)**:
   * Apresenta o Kanji `先輩` (Senpai).
   * Botão "ENTRAR" que navega para o menu principal.
