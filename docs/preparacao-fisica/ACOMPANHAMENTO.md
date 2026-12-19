@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F0 concluída (base técnica). Próxima: F1, MVP com as telas de fichas e sessões
+**Fase atual:** F1 concluída (MVP com telas), aguardando teste no aparelho. Próxima: F2, evolução e progressão
 **Última atualização:** 2026-12-19
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -12,8 +12,8 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 
 | Código | Funcionalidade | Fase | Status | Observação |
 |---|---|---|---|---|
-| R1 | Cadastro de exercícios e fichas | F1 | 🔄 | Modelos, banco e repositórios prontos (F0); faltam as telas |
-| R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | 🔄 | Agendamento com cópia do planejado pronto (F0); faltam as telas |
+| R1 | Cadastro de exercícios e fichas | F1 | ✅ | Catálogo com busca e filtro, exercício próprio, editor de ficha com itens reordenáveis |
+| R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | 🔄 | Parte da F1 concluída (agenda, repetição semanal, checklist, descanso, RPE). Agenda de keiko/shiai fica para a F3 |
 | R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | 📋 | Valores iniciais precisam de revisão profissional |
 | R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | ⏸️ | IA depende de um backend (pergunta 1) |
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 📋 | |
@@ -35,16 +35,17 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 
 ### F1: MVP (R1, R2)
 
-- [ ] T1.1 Card "Preparação Física" no menu
-- [ ] T1.2 Tela do catálogo: listar, buscar, filtrar por categoria, criar exercício próprio
-- [ ] T1.3 Tela de fichas: criar, editar, reordenar, duplicar, arquivar
-- [ ] T1.4 Editor de item: séries, reps/tempo/distância, carga, descanso, faixa alvo, objetivo
-- [ ] T1.5 Agendar sessão (ficha + data) e repetição semanal
-- [ ] T1.6 Lista de sessões: próximas, atrasadas, histórico
-- [ ] T1.7 Execução em checklist por série com planejado × realizado
-- [ ] T1.8 Timer de descanso automático com bipes do Tabata
-- [ ] T1.9 RPE e observação na sessão; estados concluída/parcial/pulada
-- [ ] T1.10 Testes de modelo, repositório e telas principais
+- [x] T1.1 Card "Preparação Física" no menu (abas Agenda, Fichas, Exercícios)
+- [x] T1.2 Tela do catálogo: listar, buscar sem acento, filtrar por categoria, detalhe, criar/editar exercício próprio, arquivar
+- [x] T1.3 Tela de fichas: criar, editar, reordenar arrastando, duplicar, arquivar, excluir (só sem histórico)
+- [x] T1.4 Editor de item: objetivo com valores iniciais, séries, alvo (reps/s/m), faixa (só repetições), carga, descanso
+- [x] T1.5 Agendar sessão (ficha + data) e repetição semanal por dias da semana e número de semanas
+- [x] T1.6 Agenda: atrasadas, hoje, próximas e histórico (últimas 30), com reagendar, pular e excluir
+- [x] T1.7 Execução em checklist por série com planejado × realizado, ajuste por série e marcação "rápida" em velocidade
+- [x] T1.8 Timer de descanso automático com bipes do Tabata, +15 s e pular; tela acesa durante a sessão
+- [x] T1.9 RPE e observação ao finalizar; status automático concluída/parcial/pulada; sessão em andamento pode ser retomada
+- [x] T1.10 Testes: `test/treino_execucao_test.dart` (timer, datas, valores iniciais, ações de sessão) e `test/treino_telas_test.dart` (criar ficha, agenda, executar sessão)
+- [ ] T1.11 Teste no aparelho pelo usuário e ajustes de uso
 
 ### F2: Evolução e progressão (R3, R5, R7 arquivo)
 
@@ -96,6 +97,9 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | D-005 | — | Biblioteca de gráficos | Escolher na F2 | Aberta |
 | D-006 | — | Wearable inicial: Health Connect ou BLE | Depende do aparelho do usuário | Aberta |
 | D-007 | — | Backend da IA: SenpaiAI ou serviço separado | Depende do estágio do SenpaiAI | Aberta |
+| D-009 | 2026-12-19 | Repetição semanal cria todas as sessões de uma vez (dias da semana × número de semanas, até 12) | Simples e visível na agenda; regra de repetição sem fim fica para depois, se fizer falta | Aceita |
+| D-010 | 2026-12-19 | Valores iniciais por objetivo: força 3×8 (8–12) 90 s; velocidade 4×5 (3–6) 150 s; resistência 3×15 (12–20) 45 s; prevenção 3×12 60 s | Ponto de partida editável, alinhado às regras do R3 | Aceita |
+| D-011 | 2026-12-19 | Listas das telas observam o banco (streams do drift); acesso ao banco por `TreinoServicos`, trocado por banco em memória nos testes | Abas se atualizam sozinhas sem gerenciador de estado extra | Aceita |
 | D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
 
 ## 4. Histórico de mudanças
@@ -105,6 +109,7 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | 2026-12-19 | Criados PLANO.md e ACOMPANHAMENTO.md com requisitos R1 a R7, fases F0 a F5 e decisões D-001 a D-003 |
 | 2026-12-19 | F0 concluída: drift adicionado, modelos, banco versão 1, repositórios, catálogo inicial e 27 testes. Modelo de dados ajustado (`alvo` único no item; planejado copiado para o registro de série) |
 | 2026-12-19 | Incluído R8 (ler ficha impressa pela câmera) nas fases F3 e F4, com tarefas T3.6 a T3.8 e T4.5 e decisão D-008 |
+| 2026-12-19 | F1 concluída: telas do módulo (`lib/pages/treino/`), card no menu, ações de sessão no repositório e 13 testes novos. Falta o teste no aparelho (T1.11) |
 
 ## Como atualizar
 

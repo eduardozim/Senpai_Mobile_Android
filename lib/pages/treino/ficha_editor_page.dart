@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+
+import '../../treino/modelos/comum.dart';
+import '../../treino/modelos/enums.dart';
+import '../../treino/modelos/exercicio.dart';
+import '../../treino/modelos/ficha.dart';
+import '../../treino/treino_servicos.dart';
+import 'agendar_page.dart';
+import 'exercicios_aba.dart';
+import 'item_editor_page.dart';
+import 'treino_comum.dart';
+
+/// Criação e edição de ficha: nome, foco e exercícios (reordenáveis).
+class FichaEditorPage extends StatefulWidget {
+  /// null para uma ficha nova.
+  final FichaCompleta? original;
+  const FichaEditorPage({super.key, this.original});
+
+  @override
+  State<FichaEditorPage> createState() => _FichaEditorPageState();
+}
+
+class _FichaEditorPageState extends State<FichaEditorPage> {
+  late final _nome = TextEditingController(text: widget.original?.ficha.nome);
+  late FocoKendo? _foco = widget.original?.ficha.foco;
+  late final List<ItemFicha> _itens = [...?widget.original?.itens];
+  late final String _fichaId = widget.original?.ficha.id ?? novoId();
+  Map<String, Exercicio> _exercicios = {};
+  bool _alterado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _nome.addListener(() => _alterado = true);
+    TreinoServicos.instancia.exercicios.listar(incluirArquivados: true).then((lista) {
+      if (mounted) setState(() => _exercicios = {for (final e in lista) e.id: e});
+    });
+  }
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    super.dispose();
+  }
+
+  void _mudar(VoidCallback f) => setState(() {
+        f();
+        _alterado = true;
+      });
+
+  Future<void> _adicionar() async {
+    final e = await Navigator.of(context).push<Exercicio>(
+      MaterialPageRoute(builder: (_) => const SeletorExercicioPage()),
+    );
+    if (e == null || !mounted) return;
+    _exercicios[e.id] = e;
+    final item = await Navigator.of(context).push<ItemFicha>(
+      MaterialPageRoute(builder: (_) => ItemEditorPage(exercicio: e, fichaId: _fichaId)),
+    );
+    if (item != null) _mudar(() => _itens.add(item));
+  }
+
+  Future<void> _editar(int indice) async {
+    final item = _itens[indice];
+    final e = _exercicios[item.exercicioId];
+    if (e == null) return;
+    final editado = await Navigator.of(context).push<ItemFicha>(
+      MaterialPageRoute(builder: (_) => ItemEditorPage(exercicio: e, fichaId: _fichaId, item: item)),
+    );
+    if (editado != null) _mudar(() => _itens[indice] = editado);
+  }
+
+  Future<FichaCompleta?> _salvar() async {
+    final ficha = FichaTreino(
+      id: _fichaId,
+      nome: _nome.text.trim(),
+      foco: _foco,
+      origem: widget.original?.ficha.origem ?? OrigemFicha.manual,
+      arquivada: widget.original?.ficha.arquivada ?? false,
+      criadaEm: widget.original?.ficha.criadaEm ?? DateTime.now(),
+    );
+    final completa = FichaCompleta(ficha, _itens);
+    final erro = completa.validar();
+    if (erro != null) {
+      avisar(context, erro);
+      return null;
+    }
+    final salva = await TreinoServicos.instancia.fichas.salvar(completa);
+    _alterado = false;
+    return salva;
+  }
+
+  Future<void> _salvarESair() async {
+    final salva = await _salvar();
+    if (salva != null && mounted) Navigator.of(context).pop(salva);
+  }
+
+  Future<void> _salvarEAgendar() async {
+    if (_itens.isEmpty) {
+      avisar(context, 'Adicione pelo menos um exercício antes de agendar.');
+      return;
+    }
+    final salva = await _salvar();
+    if (salva == null || !mounted) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => AgendarPage(ficha: salva.ficha)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final sair = !_alterado ||
+            await confirmar(context,
+                titulo: 'Descartar alterações?', mensagem: 'As mudanças nesta ficha não foram salvas.', acao: 'DESCARTAR');
+        if (sair && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: tituloAppBar(widget.original == null ? 'Nova ficha' : 'Editar ficha'),
+          centerTitle: true,
+          actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _salvarESair)],
+        ),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: TextField(
+                controller: _nome,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Nome da ficha',
+                  hintText: 'Ex.: Treino A: pernas e explosão',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: DropdownButtonFormField<FocoKendo?>(
+                initialValue: _foco,
+                decoration: const InputDecoration(
+                  labelText: 'Foco principal (opcional)',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                ),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Nenhum')),
+                  for (final f in FocoKendo.values) DropdownMenuItem(value: f, child: Text(f.rotulo)),
+                ],
+                onChanged: (v) => _mudar(() => _foco = v),
+              ),
+            ),
+            const CabecalhoSecao('Exercícios'),
+            Expanded(
+              child: _itens.isEmpty
+                  ? const ListaVazia(icone: Icons.fitness_center, mensagem: 'Nenhum exercício na ficha.')
+                  : ReorderableListView.builder(
+                      itemCount: _itens.length,
+                      // onReorderItem já desconta o item removido do índice novo.
+                      onReorderItem: (de, para) => _mudar(() => _itens.insert(para, _itens.removeAt(de))),
+                      itemBuilder: (context, i) {
+                        final item = _itens[i];
+                        final e = _exercicios[item.exercicioId];
+                        return ListTile(
+                          key: ValueKey(item.id),
+                          leading: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle)),
+                          title: Text(e?.nome ?? '...'),
+                          subtitle: Text(
+                            e == null
+                                ? ''
+                                : '${resumoPlanejado(series: item.series, alvo: item.alvo, medida: e.tipoMedida, cargaKg: item.cargaKg, descansoS: item.descansoS)}'
+                                    '\n${item.objetivo.rotulo}',
+                            style: TextStyle(color: Colors.grey.shade600),
+                          ),
+                          isThreeLine: true,
+                          onTap: () => _editar(i),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: 'Remover',
+                            onPressed: () => _mudar(() => _itens.removeAt(i)),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          shape: bordaReta,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: const Icon(Icons.add),
+                        label: const Text('EXERCÍCIO'),
+                        onPressed: _adicionar,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          shape: bordaReta,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        icon: const Icon(Icons.event),
+                        label: const Text('SALVAR E AGENDAR'),
+                        onPressed: _salvarEAgendar,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

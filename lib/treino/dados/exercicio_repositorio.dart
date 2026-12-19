@@ -15,16 +15,30 @@ class ExercicioRepositorio {
     FocoKendo? foco,
     String? busca,
     bool incluirArquivados = false,
-  }) async {
-    final q = _db.select(_db.exercicios)
-      ..where((e) => incluirArquivados ? const Constant(true) : e.arquivado.equals(false))
-      ..orderBy([(e) => OrderingTerm.asc(e.nome.collate(Collate.noCase))]);
-    if (categoria != null) q.where((e) => e.categoria.equalsValue(categoria));
-    var lista = await q.get();
-    if (foco != null) lista = lista.where((e) => e.focos.contains(foco)).toList();
+  }) async =>
+      filtrar(await _consulta(incluirArquivados).get(), categoria: categoria, foco: foco, busca: busca);
+
+  /// Como [listar], mas emite de novo sempre que a tabela muda.
+  Stream<List<Exercicio>> observar({bool incluirArquivados = false}) => _consulta(incluirArquivados).watch();
+
+  SimpleSelectStatement<$ExerciciosTable, Exercicio> _consulta(bool incluirArquivados) => _db.select(_db.exercicios)
+    ..where((e) => incluirArquivados ? const Constant(true) : e.arquivado.equals(false))
+    ..orderBy([(e) => OrderingTerm.asc(e.nome.collate(Collate.noCase))]);
+
+  /// Filtros aplicados em memória (o catálogo é pequeno).
+  static List<Exercicio> filtrar(
+    List<Exercicio> lista, {
+    CategoriaExercicio? categoria,
+    FocoKendo? foco,
+    String? busca,
+  }) {
     final termo = busca == null ? '' : _normalizar(busca.trim());
-    if (termo.isNotEmpty) lista = lista.where((e) => _normalizar(e.nome).contains(termo)).toList();
-    return lista;
+    return lista
+        .where((e) =>
+            (categoria == null || e.categoria == categoria) &&
+            (foco == null || e.focos.contains(foco)) &&
+            (termo.isEmpty || _normalizar(e.nome).contains(termo)))
+        .toList();
   }
 
   Future<Exercicio?> obter(String id) =>

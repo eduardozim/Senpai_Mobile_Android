@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'tabata_page.dart';
+import 'treino/treino_home_page.dart';
 import 'welcome_page.dart';
 
 class MenuPage extends StatelessWidget {
@@ -89,6 +90,17 @@ class MenuPage extends StatelessWidget {
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute(builder: (context) => const TabataPage()),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                context,
+                title: 'Preparação Física',
+                icon: Icons.fitness_center,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const TreinoHomePage()),
                   );
                 },
               ),

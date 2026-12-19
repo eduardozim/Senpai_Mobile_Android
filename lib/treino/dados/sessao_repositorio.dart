@@ -6,6 +6,16 @@ import '../modelos/sessao.dart';
 import 'banco.dart';
 import 'ficha_repositorio.dart';
 
+/// Linha da agenda: a sessão, o nome da ficha e o progresso das séries.
+class ResumoSessao {
+  final Sessao sessao;
+  final String nomeFicha;
+  final int totalSeries;
+  final int seriesConcluidas;
+
+  const ResumoSessao(this.sessao, this.nomeFicha, this.totalSeries, this.seriesConcluidas);
+}
+
 class SessaoRepositorio {
   final BancoTreino _db;
   SessaoRepositorio(this._db);
@@ -42,6 +52,14 @@ class SessaoRepositorio {
     return SessaoCompleta(sessao, registros);
   }
 
+  /// Agenda [fichaId] em todas as [datas] de uma vez (repetição semanal).
+  Future<List<SessaoCompleta>> agendarVarias({required String fichaId, required List<DateTime> datas}) async {
+    if (datas.isEmpty) throw ArgumentError('Nenhuma data escolhida');
+    return _db.transaction(() async => [
+          for (final d in datas) await agendar(fichaId: fichaId, data: d),
+        ]);
+  }
+
   /// Sessões entre [de] e [ate] (inclusive, por dia), da mais antiga à mais
   /// recente. Sem limites, lista todas.
   Future<List<Sessao>> listar({DateTime? de, DateTime? ate, StatusSessao? status}) {
@@ -60,6 +78,79 @@ class SessaoRepositorio {
           ..orderBy([(r) => OrderingTerm.asc(r.ordemItem), (r) => OrderingTerm.asc(r.numero)]))
         .get();
     return SessaoCompleta(sessao, registros);
+  }
+
+  /// Todas as sessões com nome da ficha e progresso, da mais antiga à mais
+  /// recente. Emite de novo quando sessões, séries ou fichas mudam.
+  Stream<List<ResumoSessao>> observarResumos() {
+    final total = _db.registrosSerie.id.count();
+    final feitas = _db.registrosSerie.concluida.cast<int>().sum();
+    final q = _db.select(_db.sessoes).join([
+      innerJoin(_db.fichas, _db.fichas.id.equalsExp(_db.sessoes.fichaId)),
+      leftOuterJoin(_db.registrosSerie, _db.registrosSerie.sessaoId.equalsExp(_db.sessoes.id)),
+    ])
+      ..addColumns([total, feitas])
+      ..groupBy([_db.sessoes.id])
+      ..orderBy([OrderingTerm.asc(_db.sessoes.data)]);
+    return q.watch().map((linhas) => [
+          for (final l in linhas)
+            ResumoSessao(
+              l.readTable(_db.sessoes),
+              l.readTable(_db.fichas).nome,
+              l.read(total) ?? 0,
+              l.read(feitas) ?? 0,
+            ),
+        ]);
+  }
+
+  /// Marca como em andamento na primeira série feita (não mexe em sessões já
+  /// finalizadas).
+  Future<void> iniciar(String id) async {
+    await (_db.update(_db.sessoes)..where((s) => s.id.equals(id) & s.status.equalsValue(StatusSessao.planejada)))
+        .write(SessoesCompanion(status: const Value(StatusSessao.andamento), iniciadaEm: Value(DateTime.now())));
+  }
+
+  /// Finaliza: concluída se todas as séries foram feitas, parcial se alguma,
+  /// pulada se nenhuma.
+  Future<Sessao> finalizar(String id, {int? rpe, String? observacao}) async {
+    final completa = await obter(id);
+    if (completa == null) throw ArgumentError('Sessão não encontrada: $id');
+    final feitas = completa.seriesConcluidas;
+    final status = feitas == 0
+        ? StatusSessao.pulada
+        : (feitas == completa.totalSeries ? StatusSessao.concluida : StatusSessao.parcial);
+    final obs = observacao?.trim();
+    final s = completa.sessao;
+    final finalizada = Sessao(
+      id: s.id,
+      fichaId: s.fichaId,
+      data: s.data,
+      status: status,
+      iniciadaEm: s.iniciadaEm,
+      concluidaEm: DateTime.now(),
+      rpeSessao: rpe,
+      observacao: (obs == null || obs.isEmpty) ? null : obs,
+    );
+    await atualizarSessao(finalizada);
+    return finalizada;
+  }
+
+  Future<void> pular(String id) => _definirStatus(id, StatusSessao.pulada);
+
+  /// Muda a data. Uma sessão pulada volta a ficar planejada.
+  Future<void> reagendar(String id, DateTime data) async {
+    final s = (await obter(id))?.sessao;
+    if (s == null) throw ArgumentError('Sessão não encontrada: $id');
+    await atualizarSessao(s.copyWith(
+      data: data,
+      status: s.status == StatusSessao.pulada ? StatusSessao.planejada : null,
+    ));
+  }
+
+  Future<void> _definirStatus(String id, StatusSessao status) async {
+    final n = await (_db.update(_db.sessoes)..where((s) => s.id.equals(id)))
+        .write(SessoesCompanion(status: Value(status)));
+    if (n == 0) throw ArgumentError('Sessão não encontrada: $id');
   }
 
   Future<void> atualizarSessao(Sessao sessao) async {

@@ -9,12 +9,14 @@ class FichaRepositorio {
   FichaRepositorio(this._db);
 
   /// Fichas ordenadas por nome, sem os itens.
-  Future<List<FichaTreino>> listar({bool incluirArquivadas = false}) {
-    final q = _db.select(_db.fichas)
-      ..where((f) => incluirArquivadas ? const Constant(true) : f.arquivada.equals(false))
-      ..orderBy([(f) => OrderingTerm.asc(f.nome.collate(Collate.noCase))]);
-    return q.get();
-  }
+  Future<List<FichaTreino>> listar({bool incluirArquivadas = false}) => _consulta(incluirArquivadas).get();
+
+  /// Como [listar], mas emite de novo sempre que a tabela muda.
+  Stream<List<FichaTreino>> observar({bool incluirArquivadas = false}) => _consulta(incluirArquivadas).watch();
+
+  SimpleSelectStatement<$FichasTable, FichaTreino> _consulta(bool incluirArquivadas) => _db.select(_db.fichas)
+    ..where((f) => incluirArquivadas ? const Constant(true) : f.arquivada.equals(false))
+    ..orderBy([(f) => OrderingTerm.asc(f.nome.collate(Collate.noCase))]);
 
   Future<FichaCompleta?> obter(String id) async {
     final ficha = await (_db.select(_db.fichas)..where((f) => f.id.equals(id))).getSingleOrNull();

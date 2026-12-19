@@ -15,6 +15,7 @@ Aplicativo mobile desenvolvido em **Flutter** com integração nativa **Android 
   * Botão de Logout no cabeçalho.
   * Cartão **SenpAI Camera** para abrir a câmera RTSP nativa.
   * Cartão **Timer de Treino** (Tabata) para o timer de treino intervalado.
+  * Cartão **Preparação Física** para fichas e sessões de musculação complementar ao Kendo.
   * Cartão de **Configurações**.
 
 ---
@@ -71,9 +72,11 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 ---
 
-## 🏋️ Preparação Física (em planejamento)
+## 🏋️ Preparação Física (em desenvolvimento)
 
-Acompanhamento de musculação e condicionamento complementar ao Kendo: fichas, sessões em checklist, progressão de carga, treino por foco com IA, evolução, wearables e integração com o SenpaiAI.
+Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disponível (F1): catálogo de exercícios, fichas, agenda com repetição semanal e execução da sessão em checklist com timer de descanso. Planejado: progressão de carga, evolução, treino por foco com IA, leitura de ficha impressa, wearables e integração com o SenpaiAI.
+
+* **Código**: telas em `lib/pages/treino/`, modelos e banco (drift) em `lib/treino/`. Depois de alterar `lib/treino/dados/banco.dart`, rode `dart run build_runner build`.
 
 * **Plano**: [docs/preparacao-fisica/PLANO.md](docs/preparacao-fisica/PLANO.md)
 * **Acompanhamento da evolução**: [docs/preparacao-fisica/ACOMPANHAMENTO.md](docs/preparacao-fisica/ACOMPANHAMENTO.md)

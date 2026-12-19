@@ -1,7 +1,7 @@
 # Preparação Física do Kendoca: Plano da Funcionalidade
 
 > Documento de planejamento. O andamento de cada item fica em [ACOMPANHAMENTO.md](ACOMPANHAMENTO.md).
-> Criado em 2026-12-19. Status geral: **F0 concluída** (base técnica), próxima etapa F1.
+> Criado em 2026-12-19. Status geral: **F1 concluída** (MVP com telas), próxima etapa F2.
 
 ## 1. Objetivo
 
