@@ -51,6 +51,14 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // Request Runtime Permissions if not granted
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf<String>(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO), 101)
+            }
+        }
+
         localIp = getLocalIpAddress()
 
         // Root FrameLayout

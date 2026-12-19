@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'tabata_page.dart';
 import 'welcome_page.dart';
 
 class MenuPage extends StatelessWidget {
@@ -52,12 +54,42 @@ class MenuPage extends StatelessWidget {
                 subtitle: 'Transmitir vídeo RTSP (VLC / NVR)',
                 icon: Icons.videocam_outlined,
                 onTap: () async {
-                  const platform = MethodChannel('com.senpai.senpaimobile/rtsp');
-                  try {
-                    await platform.invokeMethod('openRtspCamera');
-                  } on PlatformException catch (e) {
-                    debugPrint("Erro ao abrir câmera RTSP: '${e.message}'.");
+                  // Solicita permissões de Câmera e Microfone ao tocar na SenpAI Camera
+                  Map<Permission, PermissionStatus> statuses = await [
+                    Permission.camera,
+                    Permission.microphone,
+                  ].request();
+
+                  if (statuses[Permission.camera] == PermissionStatus.granted &&
+                      statuses[Permission.microphone] == PermissionStatus.granted) {
+                    const platform = MethodChannel('com.senpai.senpaimobile/rtsp');
+                    try {
+                      await platform.invokeMethod('openRtspCamera');
+                    } on PlatformException catch (e) {
+                      debugPrint("Erro ao abrir câmera RTSP: '${e.message}'.");
+                    }
+                  } else {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('É necessário conceder permissão para a Câmera e Microfone.'),
+                          backgroundColor: Colors.black,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
                   }
+                },
+              ),
+              const SizedBox(height: 16),
+              _buildMenuCard(
+                context,
+                title: 'Timer de Treino',
+                icon: Icons.timer_outlined,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (context) => const TabataPage()),
+                  );
                 },
               ),
               const SizedBox(height: 16),
@@ -80,7 +112,7 @@ class MenuPage extends StatelessWidget {
   Widget _buildMenuCard(
     BuildContext context, {
     required String title,
-    required String subtitle,
+    String? subtitle,
     required IconData icon,
     required VoidCallback onTap,
   }) {
@@ -96,10 +128,12 @@ class MenuPage extends StatelessWidget {
             title.toUpperCase(),
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, letterSpacing: 1),
           ),
-          subtitle: Text(
-            subtitle,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-          ),
+          subtitle: subtitle == null
+              ? null
+              : Text(
+                  subtitle,
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                ),
           trailing: const Icon(Icons.chevron_right, color: Colors.black26),
           onTap: onTap,
         ),

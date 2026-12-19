@@ -14,6 +14,7 @@ Aplicativo mobile desenvolvido em **Flutter** com integração nativa **Android 
 * **Menu Principal (`MenuPage`)**:
   * Botão de Logout no cabeçalho.
   * Cartão **SenpAI Camera** para abrir a câmera RTSP nativa.
+  * Cartão **Timer de Treino** (Tabata) para o timer de treino intervalado.
   * Cartão de **Configurações**.
 
 ---
@@ -49,6 +50,24 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 * **Trocar Câmera (110x110px)**: Alterna entre a câmera traseira e frontal.
 * **Fechar (110x110px)**: Retorna ao menu do aplicativo Flutter.
 * **Cópia do Link**: Toque no cartão do endereço RTSP para copiar a URL automaticamente.
+
+---
+
+## ⏱️ Tabata (Timer Intervalado)
+
+* **Configuração (`TabataPage`)**: preparação, trabalho, descanso, rounds, séries e intervalo entre séries. O padrão é o protocolo clássico (10s de preparo + 20s / 10s x 8 = 4min10s).
+* **Configuração salva**: cada ajuste é gravado na hora (`shared_preferences`), e a tela reabre com a última configuração usada.
+* **Perfis de configuração** (ícone de marcadores na AppBar):
+  * Salvar a configuração atual com um nome. Se o nome já existir, o app pergunta se quer substituir.
+  * Tocar num perfil aplica a configuração dele. Cada perfil tem as opções Renomear, Atualizar com a configuração atual e Excluir.
+  * O perfil ativo aparece abaixo da AppBar, com "(modificado)" quando os valores mudam.
+* **Execução (`TabataTimerPage`)**:
+  * Cores por fase: trabalho (preto), descanso (branco), preparação (cinza claro), intervalo entre séries (cinza escuro).
+  * Bipe longo no início de cada fase, bipes curtos em 3-2-1 e vibração junto.
+  * Pausar / continuar, pular fase e voltar fase. A tela permanece acesa (`wakelock_plus`).
+  * Sair no meio do treino pede confirmação.
+* **Som nativo**: `ToneGenerator` do Android via `MethodChannel` (`com.senpai.senpaimobile/sound` -> `beep`), sem dependências extras.
+* **Código**: modelo em `lib/tabata/tabata_config.dart`, persistência em `lib/tabata/tabata_storage.dart`; testes em `test/tabata_*_test.dart`.
 
 ---
 
