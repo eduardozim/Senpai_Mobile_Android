@@ -1,0 +1,149 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import '../modelos/enums.dart';
+import '../modelos/exercicio.dart';
+import '../modelos/ficha.dart';
+import '../modelos/sessao.dart';
+import 'catalogo_inicial.dart';
+
+part 'banco.g.dart';
+
+// Depois de mudar este arquivo, gere o código de novo:
+//   dart run build_runner build
+// O banco.g.dart gerado fica versionado no git.
+
+/// Guarda a lista de focos como JSON com os nomes do enum.
+class FocosConverter extends TypeConverter<List<FocoKendo>, String> {
+  const FocosConverter();
+
+  @override
+  List<FocoKendo> fromSql(String fromDb) {
+    final lista = jsonDecode(fromDb);
+    if (lista is! List) return const [];
+    return lista.map((f) => enumPorNome(FocoKendo.values, f)).whereType<FocoKendo>().toList();
+  }
+
+  @override
+  String toSql(List<FocoKendo> value) => jsonEncode(value.map((f) => f.name).toList());
+}
+
+@UseRowClass(Exercicio, generateInsertable: true)
+class Exercicios extends Table {
+  TextColumn get id => text()();
+  TextColumn get nome => text()();
+  TextColumn get categoria => textEnum<CategoriaExercicio>()();
+  TextColumn get tipoMedida => textEnum<TipoMedida>()();
+  BoolColumn get unilateral => boolean().withDefault(const Constant(false))();
+  TextColumn get equipamento => text().withDefault(const Constant(''))();
+  TextColumn get instrucoes => text().withDefault(const Constant(''))();
+  TextColumn get focos => text().map(const FocosConverter()).withDefault(const Constant('[]'))();
+  BoolColumn get personalizado => boolean().withDefault(const Constant(true))();
+  BoolColumn get arquivado => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(FichaTreino, generateInsertable: true)
+class Fichas extends Table {
+  TextColumn get id => text()();
+  TextColumn get nome => text()();
+  TextColumn get foco => textEnum<FocoKendo>().nullable()();
+  TextColumn get origem => textEnum<OrigemFicha>()();
+  BoolColumn get arquivada => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get criadaEm => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(ItemFicha, generateInsertable: true)
+class ItensFicha extends Table {
+  TextColumn get id => text()();
+  TextColumn get fichaId => text().references(Fichas, #id, onDelete: KeyAction.cascade)();
+  TextColumn get exercicioId => text().references(Exercicios, #id)();
+  IntColumn get ordem => integer()();
+  TextColumn get objetivo => textEnum<ObjetivoItem>()();
+  IntColumn get series => integer()();
+  IntColumn get alvo => integer()();
+  IntColumn get faixaMin => integer().nullable()();
+  IntColumn get faixaMax => integer().nullable()();
+  RealColumn get cargaKg => real().nullable()();
+  IntColumn get descansoS => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(Sessao, generateInsertable: true)
+class Sessoes extends Table {
+  TextColumn get id => text()();
+
+  /// Sem cascade: ficha com sessões não pode ser excluída, só arquivada.
+  TextColumn get fichaId => text().references(Fichas, #id)();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get status => textEnum<StatusSessao>()();
+  DateTimeColumn get iniciadaEm => dateTime().nullable()();
+  DateTimeColumn get concluidaEm => dateTime().nullable()();
+  IntColumn get rpeSessao => integer().nullable()();
+  TextColumn get observacao => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(RegistroSerie, generateInsertable: true)
+class RegistrosSerie extends Table {
+  TextColumn get id => text()();
+  TextColumn get sessaoId => text().references(Sessoes, #id, onDelete: KeyAction.cascade)();
+
+  /// Sem chave estrangeira: o item da ficha pode mudar ou ser removido depois.
+  TextColumn get itemFichaId => text()();
+  TextColumn get exercicioId => text().references(Exercicios, #id)();
+  IntColumn get ordemItem => integer()();
+  IntColumn get numero => integer()();
+  TextColumn get objetivo => textEnum<ObjetivoItem>()();
+  IntColumn get alvoPlanejado => integer()();
+  RealColumn get cargaPlanejadaKg => real().nullable()();
+  IntColumn get descansoS => integer()();
+  IntColumn get alvoFeito => integer().nullable()();
+  RealColumn get cargaFeitaKg => real().nullable()();
+  BoolColumn get concluida => boolean().withDefault(const Constant(false))();
+  IntColumn get rpe => integer().nullable()();
+  BoolColumn get rapida => boolean().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Banco local do módulo Preparação Física (arquivo `treino.sqlite`).
+///
+/// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
+/// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie])
+class BancoTreino extends _$BancoTreino {
+  /// Sem [executor], abre o arquivo do app. Nos testes, passe
+  /// `NativeDatabase.memory()`.
+  BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        beforeOpen: (details) async {
+          await customStatement('PRAGMA foreign_keys = ON');
+          // Insere exercícios novos do catálogo sem mexer nos existentes
+          // (que o kendoca pode ter arquivado).
+          await batch((b) => b.insertAll(
+                exercicios,
+                catalogoInicial.map((e) => e.toInsertable()),
+                mode: InsertMode.insertOrIgnore,
+              ));
+        },
+      );
+}

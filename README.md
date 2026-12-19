@@ -71,6 +71,15 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 ---
 
+## 🏋️ Preparação Física (em planejamento)
+
+Acompanhamento de musculação e condicionamento complementar ao Kendo: fichas, sessões em checklist, progressão de carga, treino por foco com IA, evolução, wearables e integração com o SenpaiAI.
+
+* **Plano**: [docs/preparacao-fisica/PLANO.md](docs/preparacao-fisica/PLANO.md)
+* **Acompanhamento da evolução**: [docs/preparacao-fisica/ACOMPANHAMENTO.md](docs/preparacao-fisica/ACOMPANHAMENTO.md)
+
+---
+
 ## ⚙️ Configuração de Build e Dependências
 
 * **SDK Android**:
