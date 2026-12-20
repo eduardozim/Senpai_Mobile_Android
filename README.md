@@ -97,6 +97,22 @@ Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disp
   * `android.permission.ACCESS_WIFI_STATE`
   * `android.permission.WAKE_LOCK`
 
+### Gerar o APK para instalar
+
+Gere um APK por arquitetura: a leitura de ficha impressa (ML Kit) traz uma biblioteca nativa de cerca de 11 MB por arquitetura, e o APK universal leva todas (cerca de 52 MB).
+
+```bash
+flutter build apk --release --split-per-abi
+```
+
+Os arquivos ficam em `build/app/outputs/flutter-apk/`:
+
+| Arquivo | Para quê | Tamanho aproximado |
+|---|---|---|
+| `app-arm64-v8a-release.apk` | Quase todos os celulares atuais | 34 MB |
+| `app-armeabi-v7a-release.apk` | Celulares antigos de 32 bits | 28 MB |
+| `app-x86_64-release.apk` | Emulador | 36 MB |
+
 ---
 
 ## 🚀 Como Conectar no VLC Media Player
