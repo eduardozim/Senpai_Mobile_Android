@@ -2333,6 +2333,17 @@ class $SugestoesProgressaoTable extends SugestoesProgressao
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _eventoIdMeta = const VerificationMeta(
+    'eventoId',
+  );
+  @override
+  late final GeneratedColumn<String> eventoId = GeneratedColumn<String>(
+    'evento_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<TipoSugestao, String> tipo =
       GeneratedColumn<String>(
@@ -2418,6 +2429,7 @@ class $SugestoesProgressaoTable extends SugestoesProgressao
     itemFichaId,
     exercicioId,
     sessaoId,
+    eventoId,
     tipo,
     regra,
     motivo,
@@ -2472,6 +2484,12 @@ class $SugestoesProgressaoTable extends SugestoesProgressao
       context.handle(
         _sessaoIdMeta,
         sessaoId.isAcceptableOrUnknown(data['sessao_id']!, _sessaoIdMeta),
+      );
+    }
+    if (data.containsKey('evento_id')) {
+      context.handle(
+        _eventoIdMeta,
+        eventoId.isAcceptableOrUnknown(data['evento_id']!, _eventoIdMeta),
       );
     }
     if (data.containsKey('regra')) {
@@ -2535,6 +2553,10 @@ class $SugestoesProgressaoTable extends SugestoesProgressao
       sessaoId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}sessao_id'],
+      ),
+      eventoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}evento_id'],
       ),
       tipo: $SugestoesProgressaoTable.$convertertipo.fromSql(
         attachedDatabase.typeMapping.read(
@@ -2604,6 +2626,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
   final Value<String?> itemFichaId;
   final Value<String?> exercicioId;
   final Value<String?> sessaoId;
+  final Value<String?> eventoId;
   final Value<TipoSugestao> tipo;
   final Value<String> regra;
   final Value<String> motivo;
@@ -2619,6 +2642,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
     this.itemFichaId = const Value.absent(),
     this.exercicioId = const Value.absent(),
     this.sessaoId = const Value.absent(),
+    this.eventoId = const Value.absent(),
     this.tipo = const Value.absent(),
     this.regra = const Value.absent(),
     this.motivo = const Value.absent(),
@@ -2635,6 +2659,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
     this.itemFichaId = const Value.absent(),
     this.exercicioId = const Value.absent(),
     this.sessaoId = const Value.absent(),
+    this.eventoId = const Value.absent(),
     required TipoSugestao tipo,
     required String regra,
     required String motivo,
@@ -2656,6 +2681,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
     Expression<String>? itemFichaId,
     Expression<String>? exercicioId,
     Expression<String>? sessaoId,
+    Expression<String>? eventoId,
     Expression<String>? tipo,
     Expression<String>? regra,
     Expression<String>? motivo,
@@ -2672,6 +2698,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
       if (itemFichaId != null) 'item_ficha_id': itemFichaId,
       if (exercicioId != null) 'exercicio_id': exercicioId,
       if (sessaoId != null) 'sessao_id': sessaoId,
+      if (eventoId != null) 'evento_id': eventoId,
       if (tipo != null) 'tipo': tipo,
       if (regra != null) 'regra': regra,
       if (motivo != null) 'motivo': motivo,
@@ -2690,6 +2717,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
     Value<String?>? itemFichaId,
     Value<String?>? exercicioId,
     Value<String?>? sessaoId,
+    Value<String?>? eventoId,
     Value<TipoSugestao>? tipo,
     Value<String>? regra,
     Value<String>? motivo,
@@ -2706,6 +2734,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
       itemFichaId: itemFichaId ?? this.itemFichaId,
       exercicioId: exercicioId ?? this.exercicioId,
       sessaoId: sessaoId ?? this.sessaoId,
+      eventoId: eventoId ?? this.eventoId,
       tipo: tipo ?? this.tipo,
       regra: regra ?? this.regra,
       motivo: motivo ?? this.motivo,
@@ -2735,6 +2764,9 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
     }
     if (sessaoId.present) {
       map['sessao_id'] = Variable<String>(sessaoId.value);
+    }
+    if (eventoId.present) {
+      map['evento_id'] = Variable<String>(eventoId.value);
     }
     if (tipo.present) {
       map['tipo'] = Variable<String>(
@@ -2782,6 +2814,7 @@ class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
           ..write('itemFichaId: $itemFichaId, ')
           ..write('exercicioId: $exercicioId, ')
           ..write('sessaoId: $sessaoId, ')
+          ..write('eventoId: $eventoId, ')
           ..write('tipo: $tipo, ')
           ..write('regra: $regra, ')
           ..write('motivo: $motivo, ')
@@ -2807,6 +2840,7 @@ class _$SugestaoProgressaoInsertable implements Insertable<SugestaoProgressao> {
       itemFichaId: Value(_object.itemFichaId),
       exercicioId: Value(_object.exercicioId),
       sessaoId: Value(_object.sessaoId),
+      eventoId: Value(_object.eventoId),
       tipo: Value(_object.tipo),
       regra: Value(_object.regra),
       motivo: Value(_object.motivo),
@@ -3137,6 +3171,457 @@ extension RegistroDorToInsertable on RegistroDor {
   }
 }
 
+class $PerfisTable extends Perfis with TableInfo<$PerfisTable, Perfi> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PerfisTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<PerfilKendoca, String> dados =
+      GeneratedColumn<String>(
+        'dados',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<PerfilKendoca>($PerfisTable.$converterdados);
+  @override
+  List<GeneratedColumn> get $columns => [id, dados];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'perfis';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Perfi> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Perfi map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Perfi(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dados: $PerfisTable.$converterdados.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}dados'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $PerfisTable createAlias(String alias) {
+    return $PerfisTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<PerfilKendoca, String> $converterdados =
+      const PerfilConverter();
+}
+
+class Perfi extends DataClass implements Insertable<Perfi> {
+  final int id;
+  final PerfilKendoca dados;
+  const Perfi({required this.id, required this.dados});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    {
+      map['dados'] = Variable<String>(
+        $PerfisTable.$converterdados.toSql(dados),
+      );
+    }
+    return map;
+  }
+
+  PerfisCompanion toCompanion(bool nullToAbsent) {
+    return PerfisCompanion(id: Value(id), dados: Value(dados));
+  }
+
+  factory Perfi.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Perfi(
+      id: serializer.fromJson<int>(json['id']),
+      dados: serializer.fromJson<PerfilKendoca>(json['dados']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dados': serializer.toJson<PerfilKendoca>(dados),
+    };
+  }
+
+  Perfi copyWith({int? id, PerfilKendoca? dados}) =>
+      Perfi(id: id ?? this.id, dados: dados ?? this.dados);
+  Perfi copyWithCompanion(PerfisCompanion data) {
+    return Perfi(
+      id: data.id.present ? data.id.value : this.id,
+      dados: data.dados.present ? data.dados.value : this.dados,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Perfi(')
+          ..write('id: $id, ')
+          ..write('dados: $dados')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, dados);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Perfi && other.id == this.id && other.dados == this.dados);
+}
+
+class PerfisCompanion extends UpdateCompanion<Perfi> {
+  final Value<int> id;
+  final Value<PerfilKendoca> dados;
+  const PerfisCompanion({
+    this.id = const Value.absent(),
+    this.dados = const Value.absent(),
+  });
+  PerfisCompanion.insert({
+    this.id = const Value.absent(),
+    required PerfilKendoca dados,
+  }) : dados = Value(dados);
+  static Insertable<Perfi> custom({
+    Expression<int>? id,
+    Expression<String>? dados,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dados != null) 'dados': dados,
+    });
+  }
+
+  PerfisCompanion copyWith({Value<int>? id, Value<PerfilKendoca>? dados}) {
+    return PerfisCompanion(id: id ?? this.id, dados: dados ?? this.dados);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dados.present) {
+      map['dados'] = Variable<String>(
+        $PerfisTable.$converterdados.toSql(dados.value),
+      );
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PerfisCompanion(')
+          ..write('id: $id, ')
+          ..write('dados: $dados')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EventosKendoTable extends EventosKendo
+    with TableInfo<$EventosKendoTable, EventoKendo> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EventosKendoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TipoEventoKendo, String> tipo =
+      GeneratedColumn<String>(
+        'tipo',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TipoEventoKendo>($EventosKendoTable.$convertertipo);
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<IntensidadeKendo, String>
+  intensidade = GeneratedColumn<String>(
+    'intensidade',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<IntensidadeKendo>($EventosKendoTable.$converterintensidade);
+  static const VerificationMeta _observacaoMeta = const VerificationMeta(
+    'observacao',
+  );
+  @override
+  late final GeneratedColumn<String> observacao = GeneratedColumn<String>(
+    'observacao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    tipo,
+    data,
+    intensidade,
+    observacao,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'eventos_kendo';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EventoKendo> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('observacao')) {
+      context.handle(
+        _observacaoMeta,
+        observacao.isAcceptableOrUnknown(data['observacao']!, _observacaoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EventoKendo map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EventoKendo(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      tipo: $EventosKendoTable.$convertertipo.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tipo'],
+        )!,
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data'],
+      )!,
+      intensidade: $EventosKendoTable.$converterintensidade.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}intensidade'],
+        )!,
+      ),
+      observacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacao'],
+      ),
+    );
+  }
+
+  @override
+  $EventosKendoTable createAlias(String alias) {
+    return $EventosKendoTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TipoEventoKendo, String, String> $convertertipo =
+      const EnumNameConverter<TipoEventoKendo>(TipoEventoKendo.values);
+  static JsonTypeConverter2<IntensidadeKendo, String, String>
+  $converterintensidade = const EnumNameConverter<IntensidadeKendo>(
+    IntensidadeKendo.values,
+  );
+}
+
+class EventosKendoCompanion extends UpdateCompanion<EventoKendo> {
+  final Value<String> id;
+  final Value<TipoEventoKendo> tipo;
+  final Value<DateTime> data;
+  final Value<IntensidadeKendo> intensidade;
+  final Value<String?> observacao;
+  final Value<int> rowid;
+  const EventosKendoCompanion({
+    this.id = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.data = const Value.absent(),
+    this.intensidade = const Value.absent(),
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EventosKendoCompanion.insert({
+    required String id,
+    required TipoEventoKendo tipo,
+    required DateTime data,
+    required IntensidadeKendo intensidade,
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       tipo = Value(tipo),
+       data = Value(data),
+       intensidade = Value(intensidade);
+  static Insertable<EventoKendo> custom({
+    Expression<String>? id,
+    Expression<String>? tipo,
+    Expression<DateTime>? data,
+    Expression<String>? intensidade,
+    Expression<String>? observacao,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tipo != null) 'tipo': tipo,
+      if (data != null) 'data': data,
+      if (intensidade != null) 'intensidade': intensidade,
+      if (observacao != null) 'observacao': observacao,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EventosKendoCompanion copyWith({
+    Value<String>? id,
+    Value<TipoEventoKendo>? tipo,
+    Value<DateTime>? data,
+    Value<IntensidadeKendo>? intensidade,
+    Value<String?>? observacao,
+    Value<int>? rowid,
+  }) {
+    return EventosKendoCompanion(
+      id: id ?? this.id,
+      tipo: tipo ?? this.tipo,
+      data: data ?? this.data,
+      intensidade: intensidade ?? this.intensidade,
+      observacao: observacao ?? this.observacao,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(
+        $EventosKendoTable.$convertertipo.toSql(tipo.value),
+      );
+    }
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (intensidade.present) {
+      map['intensidade'] = Variable<String>(
+        $EventosKendoTable.$converterintensidade.toSql(intensidade.value),
+      );
+    }
+    if (observacao.present) {
+      map['observacao'] = Variable<String>(observacao.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EventosKendoCompanion(')
+          ..write('id: $id, ')
+          ..write('tipo: $tipo, ')
+          ..write('data: $data, ')
+          ..write('intensidade: $intensidade, ')
+          ..write('observacao: $observacao, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$EventoKendoInsertable implements Insertable<EventoKendo> {
+  EventoKendo _object;
+  _$EventoKendoInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return EventosKendoCompanion(
+      id: Value(_object.id),
+      tipo: Value(_object.tipo),
+      data: Value(_object.data),
+      intensidade: Value(_object.intensidade),
+      observacao: Value(_object.observacao),
+    ).toColumns(false);
+  }
+}
+
+extension EventoKendoToInsertable on EventoKendo {
+  _$EventoKendoInsertable toInsertable() {
+    return _$EventoKendoInsertable(this);
+  }
+}
+
 abstract class _$BancoTreino extends GeneratedDatabase {
   _$BancoTreino(QueryExecutor e) : super(e);
   $BancoTreinoManager get managers => $BancoTreinoManager(this);
@@ -3148,6 +3633,8 @@ abstract class _$BancoTreino extends GeneratedDatabase {
   late final $SugestoesProgressaoTable sugestoesProgressao =
       $SugestoesProgressaoTable(this);
   late final $RegistrosDorTable registrosDor = $RegistrosDorTable(this);
+  late final $PerfisTable perfis = $PerfisTable(this);
+  late final $EventosKendoTable eventosKendo = $EventosKendoTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3160,6 +3647,8 @@ abstract class _$BancoTreino extends GeneratedDatabase {
     registrosSerie,
     sugestoesProgressao,
     registrosDor,
+    perfis,
+    eventosKendo,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5788,6 +6277,7 @@ typedef $$SugestoesProgressaoTableCreateCompanionBuilder =
       Value<String?> itemFichaId,
       Value<String?> exercicioId,
       Value<String?> sessaoId,
+      Value<String?> eventoId,
       required TipoSugestao tipo,
       required String regra,
       required String motivo,
@@ -5805,6 +6295,7 @@ typedef $$SugestoesProgressaoTableUpdateCompanionBuilder =
       Value<String?> itemFichaId,
       Value<String?> exercicioId,
       Value<String?> sessaoId,
+      Value<String?> eventoId,
       Value<TipoSugestao> tipo,
       Value<String> regra,
       Value<String> motivo,
@@ -5847,6 +6338,11 @@ class $$SugestoesProgressaoTableFilterComposer
 
   ColumnFilters<String> get sessaoId => $composableBuilder(
     column: $table.sessaoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventoId => $composableBuilder(
+    column: $table.eventoId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5929,6 +6425,11 @@ class $$SugestoesProgressaoTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get eventoId => $composableBuilder(
+    column: $table.eventoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get tipo => $composableBuilder(
     column: $table.tipo,
     builder: (column) => ColumnOrderings(column),
@@ -5997,6 +6498,9 @@ class $$SugestoesProgressaoTableAnnotationComposer
 
   GeneratedColumn<String> get sessaoId =>
       $composableBuilder(column: $table.sessaoId, builder: (column) => column);
+
+  GeneratedColumn<String> get eventoId =>
+      $composableBuilder(column: $table.eventoId, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<TipoSugestao, String> get tipo =>
       $composableBuilder(column: $table.tipo, builder: (column) => column);
@@ -6073,6 +6577,7 @@ class $$SugestoesProgressaoTableTableManager
                 Value<String?> itemFichaId = const Value.absent(),
                 Value<String?> exercicioId = const Value.absent(),
                 Value<String?> sessaoId = const Value.absent(),
+                Value<String?> eventoId = const Value.absent(),
                 Value<TipoSugestao> tipo = const Value.absent(),
                 Value<String> regra = const Value.absent(),
                 Value<String> motivo = const Value.absent(),
@@ -6088,6 +6593,7 @@ class $$SugestoesProgressaoTableTableManager
                 itemFichaId: itemFichaId,
                 exercicioId: exercicioId,
                 sessaoId: sessaoId,
+                eventoId: eventoId,
                 tipo: tipo,
                 regra: regra,
                 motivo: motivo,
@@ -6105,6 +6611,7 @@ class $$SugestoesProgressaoTableTableManager
                 Value<String?> itemFichaId = const Value.absent(),
                 Value<String?> exercicioId = const Value.absent(),
                 Value<String?> sessaoId = const Value.absent(),
+                Value<String?> eventoId = const Value.absent(),
                 required TipoSugestao tipo,
                 required String regra,
                 required String motivo,
@@ -6120,6 +6627,7 @@ class $$SugestoesProgressaoTableTableManager
                 itemFichaId: itemFichaId,
                 exercicioId: exercicioId,
                 sessaoId: sessaoId,
+                eventoId: eventoId,
                 tipo: tipo,
                 regra: regra,
                 motivo: motivo,
@@ -6508,6 +7016,353 @@ typedef $$RegistrosDorTableProcessedTableManager =
       RegistroDor,
       PrefetchHooks Function({bool exercicioId})
     >;
+typedef $$PerfisTableCreateCompanionBuilder = PerfisCompanion Function({
+  Value<int> id,
+  required PerfilKendoca dados,
+});
+typedef $$PerfisTableUpdateCompanionBuilder = PerfisCompanion Function({
+  Value<int> id,
+  Value<PerfilKendoca> dados,
+});
+
+class $$PerfisTableFilterComposer
+    extends Composer<_$BancoTreino, $PerfisTable> {
+  $$PerfisTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<PerfilKendoca, PerfilKendoca, String>
+  get dados => $composableBuilder(
+    column: $table.dados,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$PerfisTableOrderingComposer
+    extends Composer<_$BancoTreino, $PerfisTable> {
+  $$PerfisTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dados => $composableBuilder(
+    column: $table.dados,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PerfisTableAnnotationComposer
+    extends Composer<_$BancoTreino, $PerfisTable> {
+  $$PerfisTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<PerfilKendoca, String> get dados =>
+      $composableBuilder(column: $table.dados, builder: (column) => column);
+}
+
+class $$PerfisTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $PerfisTable,
+          Perfi,
+          $$PerfisTableFilterComposer,
+          $$PerfisTableOrderingComposer,
+          $$PerfisTableAnnotationComposer,
+          $$PerfisTableCreateCompanionBuilder,
+          $$PerfisTableUpdateCompanionBuilder,
+          (Perfi, BaseReferences<_$BancoTreino, $PerfisTable, Perfi>),
+          Perfi,
+          PrefetchHooks Function()
+        > {
+  $$PerfisTableTableManager(_$BancoTreino db, $PerfisTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PerfisTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PerfisTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PerfisTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<PerfilKendoca> dados = const Value.absent(),
+          }) => PerfisCompanion(id: id, dados: dados),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required PerfilKendoca dados,
+          }) => PerfisCompanion.insert(id: id, dados: dados),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PerfisTable, Perfi>(table),
+                  BaseReferences<_$BancoTreino, $PerfisTable, Perfi>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PerfisTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $PerfisTable,
+      Perfi,
+      $$PerfisTableFilterComposer,
+      $$PerfisTableOrderingComposer,
+      $$PerfisTableAnnotationComposer,
+      $$PerfisTableCreateCompanionBuilder,
+      $$PerfisTableUpdateCompanionBuilder,
+      (Perfi, BaseReferences<_$BancoTreino, $PerfisTable, Perfi>),
+      Perfi,
+      PrefetchHooks Function()
+    >;
+typedef $$EventosKendoTableCreateCompanionBuilder =
+    EventosKendoCompanion Function({
+      required String id,
+      required TipoEventoKendo tipo,
+      required DateTime data,
+      required IntensidadeKendo intensidade,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+typedef $$EventosKendoTableUpdateCompanionBuilder =
+    EventosKendoCompanion Function({
+      Value<String> id,
+      Value<TipoEventoKendo> tipo,
+      Value<DateTime> data,
+      Value<IntensidadeKendo> intensidade,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+
+class $$EventosKendoTableFilterComposer
+    extends Composer<_$BancoTreino, $EventosKendoTable> {
+  $$EventosKendoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TipoEventoKendo, TipoEventoKendo, String>
+  get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<IntensidadeKendo, IntensidadeKendo, String>
+  get intensidade => $composableBuilder(
+    column: $table.intensidade,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EventosKendoTableOrderingComposer
+    extends Composer<_$BancoTreino, $EventosKendoTable> {
+  $$EventosKendoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get intensidade => $composableBuilder(
+    column: $table.intensidade,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EventosKendoTableAnnotationComposer
+    extends Composer<_$BancoTreino, $EventosKendoTable> {
+  $$EventosKendoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TipoEventoKendo, String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<IntensidadeKendo, String> get intensidade =>
+      $composableBuilder(
+        column: $table.intensidade,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => column,
+  );
+}
+
+class $$EventosKendoTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $EventosKendoTable,
+          EventoKendo,
+          $$EventosKendoTableFilterComposer,
+          $$EventosKendoTableOrderingComposer,
+          $$EventosKendoTableAnnotationComposer,
+          $$EventosKendoTableCreateCompanionBuilder,
+          $$EventosKendoTableUpdateCompanionBuilder,
+          (
+            EventoKendo,
+            BaseReferences<_$BancoTreino, $EventosKendoTable, EventoKendo>,
+          ),
+          EventoKendo,
+          PrefetchHooks Function()
+        > {
+  $$EventosKendoTableTableManager(_$BancoTreino db, $EventosKendoTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EventosKendoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EventosKendoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EventosKendoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<TipoEventoKendo> tipo = const Value.absent(),
+                Value<DateTime> data = const Value.absent(),
+                Value<IntensidadeKendo> intensidade = const Value.absent(),
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EventosKendoCompanion(
+                id: id,
+                tipo: tipo,
+                data: data,
+                intensidade: intensidade,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required TipoEventoKendo tipo,
+                required DateTime data,
+                required IntensidadeKendo intensidade,
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EventosKendoCompanion.insert(
+                id: id,
+                tipo: tipo,
+                data: data,
+                intensidade: intensidade,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EventosKendoTable, EventoKendo>(table),
+                  BaseReferences<
+                    _$BancoTreino,
+                    $EventosKendoTable,
+                    EventoKendo
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EventosKendoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $EventosKendoTable,
+      EventoKendo,
+      $$EventosKendoTableFilterComposer,
+      $$EventosKendoTableOrderingComposer,
+      $$EventosKendoTableAnnotationComposer,
+      $$EventosKendoTableCreateCompanionBuilder,
+      $$EventosKendoTableUpdateCompanionBuilder,
+      (
+        EventoKendo,
+        BaseReferences<_$BancoTreino, $EventosKendoTable, EventoKendo>,
+      ),
+      EventoKendo,
+      PrefetchHooks Function()
+    >;
 
 class $BancoTreinoManager {
   final _$BancoTreino _db;
@@ -6526,4 +7381,8 @@ class $BancoTreinoManager {
       $$SugestoesProgressaoTableTableManager(_db, _db.sugestoesProgressao);
   $$RegistrosDorTableTableManager get registrosDor =>
       $$RegistrosDorTableTableManager(_db, _db.registrosDor);
+  $$PerfisTableTableManager get perfis =>
+      $$PerfisTableTableManager(_db, _db.perfis);
+  $$EventosKendoTableTableManager get eventosKendo =>
+      $$EventosKendoTableTableManager(_db, _db.eventosKendo);
 }

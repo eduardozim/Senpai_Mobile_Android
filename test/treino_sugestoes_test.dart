@@ -175,7 +175,7 @@ void main() {
     expect((await sv.fichas.obter('f1'))!.itens.single.series, 3);
   });
 
-  test('migra o banco da versão 1 para a 2', () async {
+  test('migra o banco da versão 1 para a atual', () async {
     await sv.banco.close();
     final dir = await Directory.systemTemp.createTemp('treino_migracao');
     final arquivo = File('${dir.path}/treino.sqlite');
@@ -183,6 +183,8 @@ void main() {
       final v1 = BancoTreino(NativeDatabase(arquivo));
       await v1.customStatement('DROP TABLE sugestoes_progressao');
       await v1.customStatement('DROP TABLE registros_dor');
+      await v1.customStatement('DROP TABLE perfis');
+      await v1.customStatement('DROP TABLE eventos_kendo');
       await v1.customStatement('PRAGMA user_version = 1');
       await v1.close();
 

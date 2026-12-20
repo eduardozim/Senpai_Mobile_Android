@@ -2,8 +2,10 @@ import 'package:drift/drift.dart';
 
 import '../modelos/comum.dart';
 import '../modelos/enums.dart';
+import '../modelos/kendo.dart';
 import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
+import '../progressao/regras_kendo.dart';
 import '../progressao/regras_progressao.dart';
 import 'banco.dart';
 import 'dor_repositorio.dart';
@@ -74,6 +76,16 @@ class SugestaoRepositorio {
 
     final novas = <SugestaoProgressao>[];
     final avisos = <String>[];
+    final shiai = await avaliarShiai(hoje: agora, sessaoId: sessaoId);
+    if (shiai != null) novas.add(shiai);
+
+    // Na janela de shiai não se progride nem se sugere semana leve (D-021).
+    final suspensao = RegrasKendo.motivoSuspensao(await _eventos(agora), agora);
+    if (suspensao != null) {
+      avisos.add(suspensao);
+      return ResultadoGeracao(novas, avisos);
+    }
+
     for (final item in ficha.itens) {
       final exercicio = exercicios[item.exercicioId];
       if (exercicio == null || pendentes.any((p) => p.itemFichaId == item.id)) continue;
@@ -126,8 +138,44 @@ class SugestaoRepositorio {
       ));
     }
 
-    await _db.batch((b) => b.insertAll(_db.sugestoesProgressao, novas.map((s) => s.toInsertable())));
+    final itens = novas.where((n) => n.tipo != TipoSugestao.shiai);
+    await _db.batch((b) => b.insertAll(_db.sugestoesProgressao, itens.map((s) => s.toInsertable())));
     return ResultadoGeracao(novas, avisos);
+  }
+
+  Future<List<EventoKendo>> _eventos(DateTime agora) => (_db.select(_db.eventosKendo)
+        ..where((e) => e.data.isBiggerOrEqualValue(DateTime(agora.year, agora.month, agora.day))))
+      .get();
+
+  /// Grava a sugestão de semana de shiai se houver shiai na janela de
+  /// redução ainda sem sugestão. Chamada ao
+  /// finalizar sessão, ao salvar um shiai e ao abrir a agenda.
+  Future<SugestaoProgressao?> avaliarShiai({DateTime? hoje, String? sessaoId}) async {
+    final agora = hoje ?? DateTime.now();
+    final ja = await (_db.selectOnly(_db.sugestoesProgressao)
+          ..addColumns([_db.sugestoesProgressao.eventoId])
+          ..where(_db.sugestoesProgressao.tipo.equalsValue(TipoSugestao.shiai)))
+        .map((r) => r.read(_db.sugestoesProgressao.eventoId))
+        .get();
+    final eventos = await _eventos(agora);
+    final proposta = RegrasKendo.avaliarShiai(
+      eventos: eventos,
+      shiaisComSugestao: ja.whereType<String>().toSet(),
+      hoje: agora,
+    );
+    if (proposta == null) return null;
+    final shiai = RegrasKendo.shiaiDaJanela(eventos, agora)!;
+    final sugestao = SugestaoProgressao(
+      id: novoId(),
+      sessaoId: sessaoId,
+      eventoId: shiai.id,
+      tipo: proposta.tipo,
+      regra: proposta.regra,
+      motivo: proposta.motivo,
+      criadaEm: agora,
+    );
+    await _db.into(_db.sugestoesProgressao).insert(sugestao.toInsertable());
+    return sugestao;
   }
 
   Future<Propor?> _avaliarDeload(DateTime agora, List<SugestaoProgressao> pendentes) async {
@@ -191,6 +239,7 @@ class SugestaoRepositorio {
     final agora = hoje ?? DateTime.now();
     final s = await _pendente(id);
     if (s.tipo == TipoSugestao.deload) return _aceitarDeload(s, agora);
+    if (s.tipo == TipoSugestao.shiai) return _aceitarShiai(s, agora);
 
     final itemId = s.itemFichaId;
     final item = itemId == null
@@ -262,34 +311,13 @@ class SugestaoRepositorio {
   }
 
   Future<ResultadoAceite> _aceitarDeload(SugestaoProgressao s, DateTime agora) async {
-    final de = DateTime(agora.year, agora.month, agora.day);
-    final ate = DateTime(agora.year, agora.month, agora.day + 6);
     var atualizadas = 0;
     await _db.transaction(() async {
-      final sessoes = await (_db.select(_db.sessoes)
-            ..where((x) =>
-                x.status.equalsValue(StatusSessao.planejada) &
-                x.data.isBiggerOrEqualValue(de) &
-                x.data.isSmallerOrEqualValue(ate)))
-          .get();
-      for (final sessao in sessoes) {
-        final series = await (_db.select(_db.registrosSerie)..where((r) => r.sessaoId.equals(sessao.id))).get();
-        final porItem = <String, int>{};
-        for (final r in series) {
-          porItem[r.itemFichaId] = (porItem[r.itemFichaId] ?? 0) + 1;
-        }
-        var mudou = false;
-        for (final MapEntry(key: itemId, value: total) in porItem.entries) {
-          final manter = RegrasProgressao.seriesSemanaLeve(total);
-          if (manter >= total) continue;
-          mudou = true;
-          await (_db.delete(_db.registrosSerie)
-                ..where((r) =>
-                    r.sessaoId.equals(sessao.id) & r.itemFichaId.equals(itemId) & r.numero.isBiggerThanValue(manter)))
-              .go();
-        }
-        if (mudou) atualizadas++;
-      }
+      atualizadas = await _reduzirSessoes(
+        soData(agora),
+        DateTime(agora.year, agora.month, agora.day + 6),
+        RegrasProgressao.seriesSemanaLeve,
+      );
       await _responder(s, StatusSugestao.aceita, agora);
     });
     if (atualizadas == 0) {
@@ -298,6 +326,63 @@ class SugestaoRepositorio {
     }
     final plural = atualizadas == 1 ? 'sessão ficou mais leve' : 'sessões ficaram mais leves';
     return ResultadoAceite(true, atualizadas, 'Semana leve: $atualizadas $plural.');
+  }
+
+  /// Reduz as sessões planejadas de hoje até a véspera do shiai (D-021).
+  Future<ResultadoAceite> _aceitarShiai(SugestaoProgressao s, DateTime agora) async {
+    final eventoId = s.eventoId;
+    final shiai = eventoId == null
+        ? null
+        : await (_db.select(_db.eventosKendo)..where((e) => e.id.equals(eventoId))).getSingleOrNull();
+    if (shiai == null || !shiai.data.isAfter(soData(agora))) {
+      await _responder(s, StatusSugestao.obsoleta, agora);
+      return const ResultadoAceite(false, 0, 'O shiai foi removido ou já passou. A sugestão foi descartada.');
+    }
+    var atualizadas = 0;
+    await _db.transaction(() async {
+      atualizadas = await _reduzirSessoes(
+        soData(agora),
+        DateTime(shiai.data.year, shiai.data.month, shiai.data.day - 1),
+        RegrasKendo.seriesShiai,
+      );
+      await _responder(s, StatusSugestao.aceita, agora);
+    });
+    if (atualizadas == 0) {
+      return const ResultadoAceite(true, 0, 'Nenhuma sessão planejada até o shiai. Mantenha os treinos leves.');
+    }
+    final plural = atualizadas == 1 ? 'sessão ficou mais leve' : 'sessões ficaram mais leves';
+    return ResultadoAceite(true, atualizadas, 'Semana de shiai: $atualizadas $plural.');
+  }
+
+  /// Corta séries de cada item nas sessões planejadas entre [de] e [ate],
+  /// mantendo [manter] séries. Devolve quantas sessões mudaram.
+  Future<int> _reduzirSessoes(DateTime de, DateTime ate, int Function(int) manter) async {
+    final sessoes = await (_db.select(_db.sessoes)
+          ..where((x) =>
+              x.status.equalsValue(StatusSessao.planejada) &
+              x.data.isBiggerOrEqualValue(de) &
+              x.data.isSmallerOrEqualValue(ate)))
+        .get();
+    var atualizadas = 0;
+    for (final sessao in sessoes) {
+      final series = await (_db.select(_db.registrosSerie)..where((r) => r.sessaoId.equals(sessao.id))).get();
+      final porItem = <String, int>{};
+      for (final r in series) {
+        porItem[r.itemFichaId] = (porItem[r.itemFichaId] ?? 0) + 1;
+      }
+      var mudou = false;
+      for (final MapEntry(key: itemId, value: total) in porItem.entries) {
+        final ficam = manter(total);
+        if (ficam >= total) continue;
+        mudou = true;
+        await (_db.delete(_db.registrosSerie)
+              ..where((r) =>
+                  r.sessaoId.equals(sessao.id) & r.itemFichaId.equals(itemId) & r.numero.isBiggerThanValue(ficam)))
+            .go();
+      }
+      if (mudou) atualizadas++;
+    }
+    return atualizadas;
   }
 
   Future<SugestaoProgressao> _pendente(String id) async {

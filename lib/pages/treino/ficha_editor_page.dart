@@ -14,7 +14,10 @@ import 'treino_comum.dart';
 class FichaEditorPage extends StatefulWidget {
   /// null para uma ficha nova.
   final FichaCompleta? original;
-  const FichaEditorPage({super.key, this.original});
+
+  /// [original] ainda não foi salva (ex.: montada de um modelo).
+  final bool nova;
+  const FichaEditorPage({super.key, this.original, this.nova = false});
 
   @override
   State<FichaEditorPage> createState() => _FichaEditorPageState();
@@ -26,7 +29,7 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
   late final List<ItemFicha> _itens = [...?widget.original?.itens];
   late final String _fichaId = widget.original?.ficha.id ?? novoId();
   Map<String, Exercicio> _exercicios = {};
-  bool _alterado = false;
+  late bool _alterado = widget.nova;
 
   @override
   void initState() {
@@ -121,7 +124,7 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: tituloAppBar(widget.original == null ? 'Nova ficha' : 'Editar ficha'),
+          title: tituloAppBar(widget.original == null || widget.nova ? 'Nova ficha' : 'Editar ficha'),
           centerTitle: true,
           actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _salvarESair)],
         ),

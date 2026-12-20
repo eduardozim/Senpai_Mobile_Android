@@ -134,7 +134,8 @@ Pedido (2026-12-19): ao cadastrar um novo plano de treino, dar a opção de ler 
 ## 4. Modelo de dados (rascunho)
 
 ```text
-PerfilKendoca     graduacao, diasKeiko[], diasTreino[], duracaoSessaoMin, equipamentos[], restricoes[], proximoShiai?
+PerfilKendoca     graduacao?, diasKeiko[], diasKeikoForte[], diasTreino[], duracaoSessaoMin, equipamentos[], regioesSensiveis[], restricoes
+                  (o próximo shiai vem dos eventos)
 Exercicio         id, nome, categoria, tipoMedida(reps|tempo|distancia), unilateral, equipamento, instrucoes, focos[], personalizado, arquivado,
                   sinonimos[] (R8, migração futura)
 FichaTreino       id, nome, foco?, origem(manual|modelo|ia|foto), arquivada, criadaEm, itens[]
@@ -145,14 +146,14 @@ Sessao            id, fichaId, data, status(planejada|andamento|concluida|parcia
 RegistroSerie     id, sessaoId, itemFichaId, exercicioId, ordemItem, numero, objetivo,
                   alvoPlanejado, cargaPlanejadaKg?, descansoS        <- copiados da ficha ao agendar
                   alvoFeito?, cargaFeitaKg?, concluida, rpe?, rapida? <- preenchidos na execução
-SugestaoProgressao id, fichaId?, itemFichaId?, exercicioId?, sessaoId?, tipo(reps|carga|series|descanso|reducaoCarga|variacao|deload),
+SugestaoProgressao id, fichaId?, itemFichaId?, exercicioId?, sessaoId?, eventoId?, tipo(reps|carga|series|descanso|reducaoCarga|variacao|deload|shiai),
                   de?, para? (séries, alvo, carga, descanso), motivo, regra, status(pendente|aceita|recusada|obsoleta), criadaEm, respondidaEm?
-EventoKendo       id, tipo(keiko|shiai|exame), data, intensidade?
+EventoKendo       id, tipo(keiko|shiai|exame|seminario), data, intensidade(leve|normal|forte), observacao?
 RegistroDor       id, exercicioId?, regiao, intensidade(1-10), data, observacao
 TesteDesempenho   id, tipo, valor, unidade, data
 ```
 
-Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A).
+Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A); `PerfilKendoca`, `EventoKendo` e `SugestaoProgressao.eventoId`, na versão 3 (F3-A).
 
 ## 5. Arquitetura proposta
 

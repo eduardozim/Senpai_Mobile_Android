@@ -1,0 +1,207 @@
+import 'comum.dart';
+import 'enums.dart';
+
+/// Equipamento disponível para a musculação (perfil e modelos).
+enum Equipamento {
+  academia('Academia completa'),
+  halteres('Halteres'),
+  elastico('Elástico'),
+  caixa('Caixa ou degrau'),
+  corda('Corda de pular'),
+  suburito('Suburito');
+
+  final String rotulo;
+  const Equipamento(this.rotulo);
+}
+
+/// Região do corpo que pede cuidado (perfil e, no futuro, a IA).
+enum RegiaoSensivel {
+  aquiles('Tendão de Aquiles'),
+  panturrilha('Panturrilha'),
+  joelho('Joelho'),
+  lombar('Lombar'),
+  ombro('Ombro'),
+  cotovelo('Cotovelo'),
+  punho('Punho');
+
+  final String rotulo;
+  const RegiaoSensivel(this.rotulo);
+}
+
+enum TipoEventoKendo {
+  keiko('Keiko'),
+  shiai('Shiai'),
+  exame('Exame'),
+  seminario('Seminário');
+
+  final String rotulo;
+  const TipoEventoKendo(this.rotulo);
+}
+
+enum IntensidadeKendo {
+  leve('Leve'),
+  normal('Normal'),
+  forte('Forte');
+
+  final String rotulo;
+  const IntensidadeKendo(this.rotulo);
+}
+
+/// Graduações do Kendo, da menor para a maior: 6º kyu ... 1º kyu, 1º dan ...
+/// 8º dan. Gravadas pelo código (`6k`, `1d`).
+const graduacoes = [
+  '6k', '5k', '4k', '3k', '2k', '1k', //
+  '1d', '2d', '3d', '4d', '5d', '6d', '7d', '8d',
+];
+
+String rotuloGraduacao(String codigo) {
+  final n = codigo.substring(0, codigo.length - 1);
+  return codigo.endsWith('k') ? '$nº kyu' : '$nº dan';
+}
+
+/// Durações de sessão oferecidas no perfil, em minutos.
+const duracoesSessao = [30, 45, 60, 90];
+
+/// Perfil do kendoca. Há um só por aparelho (D-020).
+class PerfilKendoca {
+  /// Código de [graduacoes]; null se não informado.
+  final String? graduacao;
+
+  /// Dias da semana com keiko (1 = segunda ... 7 = domingo).
+  final Set<int> diasKeiko;
+
+  /// Subconjunto de [diasKeiko] em que o keiko costuma ser forte.
+  final Set<int> diasKeikoForte;
+
+  /// Dias disponíveis para a musculação.
+  final Set<int> diasTreino;
+  final int duracaoSessaoMin;
+  final Set<Equipamento> equipamentos;
+  final Set<RegiaoSensivel> regioesSensiveis;
+  final String restricoes;
+
+  const PerfilKendoca({
+    this.graduacao,
+    this.diasKeiko = const {},
+    this.diasKeikoForte = const {},
+    this.diasTreino = const {},
+    this.duracaoSessaoMin = 45,
+    this.equipamentos = const {},
+    this.regioesSensiveis = const {},
+    this.restricoes = '',
+  });
+
+  /// Perfil ainda não preenchido.
+  static const vazio = PerfilKendoca();
+
+  String? validar() {
+    if (graduacao != null && !graduacoes.contains(graduacao)) return 'Graduação inválida';
+    final dias = {...diasKeiko, ...diasKeikoForte, ...diasTreino};
+    if (dias.any((d) => d < 1 || d > 7)) return 'Dia da semana inválido';
+    if (!diasKeiko.containsAll(diasKeikoForte)) return 'Keiko forte precisa ser num dia de keiko';
+    if (duracaoSessaoMin < 15 || duracaoSessaoMin > 180) return 'Duração deve estar entre 15 e 180 minutos';
+    if (restricoes.length > 500) return 'Restrições devem ter no máximo 500 caracteres';
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'graduacao': graduacao,
+        'diasKeiko': _ordenados(diasKeiko),
+        'diasKeikoForte': _ordenados(diasKeikoForte),
+        'diasTreino': _ordenados(diasTreino),
+        'duracaoSessaoMin': duracaoSessaoMin,
+        'equipamentos': equipamentos.map((e) => e.name).toList(),
+        'regioesSensiveis': regioesSensiveis.map((r) => r.name).toList(),
+        'restricoes': restricoes,
+      };
+
+  static PerfilKendoca? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final graduacao = json['graduacao'];
+    return PerfilKendoca(
+      graduacao: graduacao is String && graduacoes.contains(graduacao) ? graduacao : null,
+      diasKeiko: diasDeJson(json['diasKeiko']),
+      diasKeikoForte: diasDeJson(json['diasKeikoForte']),
+      diasTreino: diasDeJson(json['diasTreino']),
+      duracaoSessaoMin: intDeJson(json['duracaoSessaoMin']) ?? 45,
+      equipamentos: _enums(Equipamento.values, json['equipamentos']),
+      regioesSensiveis: _enums(RegiaoSensivel.values, json['regioesSensiveis']),
+      restricoes: json['restricoes'] is String ? json['restricoes'] as String : '',
+    );
+  }
+
+  static List<int> _ordenados(Set<int> dias) => dias.toList()..sort();
+
+  static Set<T> _enums<T extends Enum>(List<T> valores, Object? lista) =>
+      lista is List ? lista.map((v) => enumPorNome(valores, v)).whereType<T>().toSet() : <T>{};
+}
+
+/// Dias da semana válidos (1 a 7) de uma lista JSON.
+Set<int> diasDeJson(Object? v) =>
+    v is List ? v.map(intDeJson).whereType<int>().where((d) => d >= 1 && d <= 7).toSet() : <int>{};
+
+/// Evento avulso da agenda de Kendo (shiai, exame, keiko extra, seminário).
+/// O keiko semanal vem do perfil e não é gravado.
+class EventoKendo {
+  final String id;
+  final TipoEventoKendo tipo;
+
+  /// Só a data.
+  final DateTime data;
+  final IntensidadeKendo intensidade;
+  final String? observacao;
+
+  const EventoKendo({
+    required this.id,
+    required this.tipo,
+    required this.data,
+    this.intensidade = IntensidadeKendo.normal,
+    this.observacao,
+  });
+
+  /// Shiai sempre conta como forte para a proteção de 48 h.
+  bool get forte => intensidade == IntensidadeKendo.forte || tipo == TipoEventoKendo.shiai;
+
+  String? validar() {
+    if (id.isEmpty) return 'Id é obrigatório';
+    if ((observacao?.length ?? 0) > 200) return 'Observação deve ter no máximo 200 caracteres';
+    return null;
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'tipo': tipo.name,
+        'data': dataParaJson(data),
+        'intensidade': intensidade.name,
+        'observacao': observacao,
+      };
+
+  static EventoKendo? fromJson(Map<String, dynamic> json) {
+    final id = json['id'];
+    final tipo = enumPorNome(TipoEventoKendo.values, json['tipo']);
+    final data = dataDeJson(json['data']);
+    if (id is! String || id.isEmpty || tipo == null || data == null) return null;
+    return EventoKendo(
+      id: id,
+      tipo: tipo,
+      data: data,
+      intensidade: enumPorNome(IntensidadeKendo.values, json['intensidade']) ?? IntensidadeKendo.normal,
+      observacao: json['observacao'] is String ? json['observacao'] as String : null,
+    );
+  }
+}
+
+/// Um compromisso de Kendo num dia: evento gravado ou keiko do perfil.
+class CompromissoKendo {
+  final DateTime data;
+  final TipoEventoKendo tipo;
+  final IntensidadeKendo intensidade;
+
+  /// null para o keiko semanal (vem do perfil).
+  final EventoKendo? evento;
+
+  const CompromissoKendo({required this.data, required this.tipo, required this.intensidade, this.evento});
+
+  bool get forte => intensidade == IntensidadeKendo.forte || tipo == TipoEventoKendo.shiai;
+  bool get recorrente => evento == null;
+}

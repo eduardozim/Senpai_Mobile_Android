@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../modelos/comum.dart';
 import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
+import '../modelos/kendo.dart';
 import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
 
@@ -27,6 +28,11 @@ class BackupTreino {
   final List<SugestaoProgressao> sugestoes;
   final List<RegistroDor> dores;
 
+  /// Perfil e agenda de Kendo (desde a F3; opcionais, então backups antigos
+  /// continuam válidos e a versão do formato não mudou).
+  final PerfilKendoca? perfil;
+  final List<EventoKendo> eventos;
+
   const BackupTreino({
     required this.exportadoEm,
     this.exercicios = const [],
@@ -35,6 +41,8 @@ class BackupTreino {
     this.sessoes = const [],
     this.sugestoes = const [],
     this.dores = const [],
+    this.perfil,
+    this.eventos = const [],
   });
 
   int get totalSeries => sessoes.fold(0, (n, s) => n + s.registros.length);
@@ -49,6 +57,8 @@ class BackupTreino {
         'sessoes': sessoes.map((s) => s.toJson()).toList(),
         'sugestoes': sugestoes.map((s) => s.toJson()).toList(),
         'dores': dores.map((d) => d.toJson()).toList(),
+        'perfil': perfil?.toJson(),
+        'eventos': eventos.map((e) => e.toJson()).toList(),
       };
 
   String paraTexto() => const JsonEncoder.withIndent('  ').convert(toJson());
@@ -85,6 +95,11 @@ class BackupTreino {
       });
       final sugestoes = _lista(json, 'sugestoes', 'Sugestão', SugestaoProgressao.fromJson, (_) => null);
       final dores = _lista(json, 'dores', 'Registro de dor', RegistroDor.fromJson, (d) => d.validar());
+      final eventos = _lista(json, 'eventos', 'Evento de Kendo', EventoKendo.fromJson, (e) => e.validar());
+      final perfil = json['perfil'] == null ? null : PerfilKendoca.fromJson(json['perfil']);
+      if (json['perfil'] != null && perfil == null) throw _ErroLeitura('Perfil inválido no backup.');
+      final erroPerfil = perfil?.validar();
+      if (erroPerfil != null) throw _ErroLeitura('Perfil: $erroPerfil.');
       final arquivados = json['catalogoArquivado'];
 
       for (final e in exercicios) {
@@ -105,6 +120,8 @@ class BackupTreino {
           sessoes: sessoes,
           sugestoes: sugestoes,
           dores: dores,
+          perfil: perfil,
+          eventos: eventos,
         ),
         erro: null,
       );

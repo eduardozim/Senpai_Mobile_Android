@@ -11,7 +11,8 @@ enum TipoSugestao {
   descanso('Descanso'),
   reducaoCarga('Redução'),
   variacao('Variação'),
-  deload('Semana leve');
+  deload('Semana leve'),
+  shiai('Semana de shiai');
 
   final String rotulo;
   const TipoSugestao(this.rotulo);
@@ -110,13 +111,16 @@ List<String> descreverMudancas(ValoresItem de, ValoresItem para, TipoMedida medi
 class SugestaoProgressao {
   final String id;
 
-  /// Nulos na semana leve, que vale para todas as fichas.
+  /// Nulos na semana leve e na de shiai, que valem para todas as fichas.
   final String? fichaId;
   final String? itemFichaId;
   final String? exercicioId;
 
   /// Sessão cuja finalização gerou a sugestão.
   final String? sessaoId;
+
+  /// Shiai da sugestão de semana de shiai.
+  final String? eventoId;
   final TipoSugestao tipo;
 
   /// Código da regra que gerou (ex.: `forca.carga`), para medir as regras.
@@ -124,7 +128,7 @@ class SugestaoProgressao {
   final String motivo;
 
   /// Valores do item quando a sugestão foi criada e os propostos. Nulos na
-  /// semana leve.
+  /// semana leve e na semana de shiai.
   final ValoresItem? de;
   final ValoresItem? para;
   final StatusSugestao status;
@@ -137,6 +141,7 @@ class SugestaoProgressao {
     this.itemFichaId,
     this.exercicioId,
     this.sessaoId,
+    this.eventoId,
     required this.tipo,
     required this.regra,
     required this.motivo,
@@ -153,6 +158,7 @@ class SugestaoProgressao {
         itemFichaId: itemFichaId,
         exercicioId: exercicioId,
         sessaoId: sessaoId,
+        eventoId: eventoId,
         tipo: tipo,
         regra: regra,
         motivo: motivo,
@@ -169,6 +175,7 @@ class SugestaoProgressao {
         'itemFichaId': itemFichaId,
         'exercicioId': exercicioId,
         'sessaoId': sessaoId,
+        'eventoId': eventoId,
         'tipo': tipo.name,
         'regra': regra,
         'motivo': motivo,
@@ -192,6 +199,7 @@ class SugestaoProgressao {
       itemFichaId: texto('itemFichaId'),
       exercicioId: texto('exercicioId'),
       sessaoId: texto('sessaoId'),
+      eventoId: texto('eventoId'),
       tipo: tipo,
       regra: texto('regra') ?? '',
       motivo: texto('motivo') ?? '',

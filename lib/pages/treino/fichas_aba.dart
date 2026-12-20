@@ -4,6 +4,7 @@ import '../../treino/modelos/ficha.dart';
 import '../../treino/treino_servicos.dart';
 import 'agendar_page.dart';
 import 'ficha_editor_page.dart';
+import 'modelos_page.dart';
 import 'treino_comum.dart';
 
 enum _AcaoFicha { agendar, editar, duplicar, arquivar, desarquivar, excluir }
@@ -50,6 +51,39 @@ class _FichasAbaState extends State<FichasAba> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => FichaEditorPage(original: completa)));
   }
 
+  /// Nova ficha: manual ou a partir de um modelo por foco.
+  Future<void> _novaFicha() async {
+    final modelo = await showModalBottomSheet<bool>(
+      context: context,
+      shape: bordaReta,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_note, color: Colors.black),
+              title: const Text('Manual'),
+              subtitle: const Text('Escolha os exercícios um a um'),
+              onTap: () => Navigator.of(ctx).pop(false),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_motion_outlined, color: Colors.black),
+              title: const Text('A partir de modelo'),
+              subtitle: const Text('Ficha pronta por foco, ajustada ao seu perfil'),
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (modelo == null || !mounted) return;
+    if (modelo) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelosPage()));
+    } else {
+      await _abrirEditor(null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,7 +125,7 @@ class _FichasAbaState extends State<FichasAba> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         shape: bordaReta,
-        onPressed: () => _abrirEditor(null),
+        onPressed: _novaFicha,
         child: const Icon(Icons.add),
       ),
     );

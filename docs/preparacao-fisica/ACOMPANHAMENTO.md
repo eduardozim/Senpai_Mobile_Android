@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F2 concluída (F2-A e F2-B), aguardando teste do usuário. Próxima: F3, treino por foco
+**Fase atual:** F3 em andamento. F3-A (perfil, agenda de Kendo, modelos e semana de shiai) concluída; próxima: F3-B (testes de desempenho e linha do tempo)
 **Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -13,9 +13,9 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | Código | Funcionalidade | Fase | Status | Observação |
 |---|---|---|---|---|
 | R1 | Cadastro de exercícios e fichas | F1 | ✅ | Catálogo com busca e filtro, exercício próprio, editor de ficha com itens reordenáveis |
-| R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | 🔄 | Parte da F1 concluída (agenda, repetição semanal, checklist, descanso, RPE). Agenda de keiko/shiai fica para a F3 |
-| R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | 🔄 | Regras, semana leve, bloqueio por dor e tela de sugestões prontos (F2-A). Redução antes de shiai fica para a F3. Valores iniciais precisam de revisão profissional |
-| R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | ⏸️ | IA depende de um backend (pergunta 1) |
+| R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | ✅ | F1: agenda, repetição semanal, checklist, descanso, RPE. F3-A: keiko semanal, shiai e eventos na Agenda |
+| R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | ✅ | Regras, semana leve, bloqueio por dor e tela de sugestões (F2-A); semana de shiai e aviso de 48 h (F3-A). Valores iniciais precisam de revisão profissional |
+| R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | 🔄 | Perfil e modelos prontos por foco feitos (F3-A). IA depende de um backend (pergunta 1) |
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 🔄 | Painel geral e evolução por exercício prontos (F2-B). Faltam testes de desempenho e linha do tempo com marcos (F3) |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
 | R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Arquivo pronto na F2-B: backup JSON (`senpai.treino`, schemaVersion 1), planilha CSV e importação. Sincronização depende do SenpaiAI (perguntas 1 e 2) |
@@ -56,18 +56,21 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 - [x] T2.3 Tela de sugestões: aceitar ou recusar, com o motivo explicado; aviso na Agenda e resumo ao finalizar a sessão (ac1ffd7)
 - [x] T2.4 Registro de dor: tela própria, botão na sessão e no detalhe do exercício (ac1ffd7)
 - [x] T2.4a Banco versão 2 (tabelas de sugestões e de dor, migração da v1) e testes (`test/treino_progressao_test.dart`, `test/treino_sugestoes_test.dart`, telas em `test/treino_telas_test.dart`) (ac1ffd7)
-- [x] T2.5 Evolução por exercício: gráfico de 1RM estimado, carga máxima, volume e melhor série, recordes e últimas sessões (`lib/treino/evolucao/estatisticas.dart`, `evolucao_exercicio_page.dart`)
-- [x] T2.6 Aba Painel: aderência (30 dias e total), semanas seguidas, RPE médio, sessões por semana, séries por categoria e exercícios com histórico
-- [x] T2.7 Exportação: backup JSON (`formato: senpai.treino`, `schemaVersion: 1`) e planilha CSV, compartilhados pelo Android (`lib/treino/dados/backup.dart`, `exportacao_repositorio.dart`)
-- [x] T2.8 Importação do backup: validação completa antes de gravar, resumo para confirmar e mesclagem pelo id
-- [x] T2.9 Testes: `test/treino_evolucao_test.dart`, `test/treino_backup_test.dart` e painel em `test/treino_telas_test.dart`
+- [x] T2.5 Evolução por exercício: gráfico de 1RM estimado, carga máxima, volume e melhor série, recordes e últimas sessões (`lib/treino/evolucao/estatisticas.dart`, `evolucao_exercicio_page.dart`) (b70359f)
+- [x] T2.6 Aba Painel: aderência (30 dias e total), semanas seguidas, RPE médio, sessões por semana, séries por categoria e exercícios com histórico (b70359f)
+- [x] T2.7 Exportação: backup JSON (`formato: senpai.treino`, `schemaVersion: 1`) e planilha CSV, compartilhados pelo Android (`lib/treino/dados/backup.dart`, `exportacao_repositorio.dart`) (b70359f)
+- [x] T2.8 Importação do backup: validação completa antes de gravar, resumo para confirmar e mesclagem pelo id (b70359f)
+- [x] T2.9 Testes: `test/treino_evolucao_test.dart`, `test/treino_backup_test.dart` e painel em `test/treino_telas_test.dart` (b70359f)
 
 ### F3: Treino por foco (R4 sem IA, R2, R3, R5)
 
-- [ ] T3.1 Perfil do kendoca
-- [ ] T3.2 Agenda de keiko, shiai e exame
-- [ ] T3.3 Modelos prontos por foco (ashisabaki, velocidade, resistência, shiai, prevenção)
-- [ ] T3.4 Redução de volume antes de shiai e proteção da véspera de keiko
+Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do tempo do R5) e **F3-C** (T3.6 a T3.8, ficha impressa).
+
+- [x] T3.1 Perfil do kendoca: graduação, dias de keiko (e quais são fortes), dias de musculação, duração, equipamentos, regiões sensíveis e restrições (`perfil_page.dart`)
+- [x] T3.2 Agenda de Kendo: keiko semanal do perfil e eventos (shiai, exame, keiko extra, seminário) na aba Agenda e em página própria (`eventos_page.dart`)
+- [x] T3.3 Modelos prontos para os 7 focos, ajustados por equipamento e duração; "Nova ficha" com Manual ou A partir de modelo (`lib/treino/dados/modelos_prontos.dart`, `modelos_page.dart`)
+- [x] T3.4 Semana de shiai (sugestão que reduz 50% das séries até a véspera, progressão suspensa na janela) e aviso de pernas pesadas a até 48 h de shiai ou keiko forte (`lib/treino/progressao/regras_kendo.dart`)
+- [x] T3.4a Banco versão 3 (perfil, eventos, `eventoId` nas sugestões), perfil e eventos no backup, testes (`test/treino_kendo_test.dart` e telas)
 - [ ] T3.5 Testes de desempenho periódicos e gráfico de evolução
 - [ ] T3.6 Campo de sinônimos nos exercícios (migração do banco) e busca por nome aproximado
 - [ ] T3.7 Ler ficha impressa no aparelho (R8-A): foto pela câmera ou galeria, OCR, leitor de padrões ("4x10 40kg")
@@ -112,6 +115,10 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 | D-017 | 2026-12-20 | Volume semanal por categoria contado em séries feitas, não em kg. Volume em kg e 1RM estimado (Epley) só para exercícios medidos em repetições com carga. Aderência = feitas (concluídas ou parciais) ÷ sessões com data antes de hoje mais as de hoje já finalizadas | Séries valem para qualquer exercício (prancha, corda, saltos). Sessão de hoje ainda não feita não conta como falta | Aceita |
 | D-018 | 2026-12-20 | Importação mescla pelo id: o registro com o mesmo id fica igual ao do backup (ficha com os itens dele, sessão com as séries dele) e nada que exista só no aparelho é apagado. Tudo é validado antes de gravar (tudo ou nada). Backup de versão de formato mais nova é recusado | Atende a troca de celular sem risco de apagar dados | Aceita |
 | D-019 | 2026-12-20 | Backup exporta só exercícios criados pelo kendoca e os ids do catálogo arquivados. CSV com uma linha por série das sessões não planejadas, separador `;`, vírgula decimal, BOM UTF-8 e data dd/mm/aaaa | O catálogo vem com o app. O CSV abre direto no Excel em português | Aceita |
+| D-020 | 2026-12-20 | Um perfil por aparelho, guardado como JSON numa linha do banco. Keiko semanal vem do perfil (calculado, não gravado); eventos avulsos são gravados | Simples para um usuário; o keiko recorrente não precisa de registros por dia | Aceita |
+| D-021 | 2026-12-20 | Semana de shiai: de 1 a 10 dias antes do shiai, sugestão que corta 50% das séries (mínimo 1) das sessões planejadas até a véspera; na janela, progressão e semana leve ficam suspensas. Uma sugestão por shiai; shiai removido ou passado deixa a sugestão obsoleta | PLANO, R3 (redução de 40% a 50%, sem exercício novo). Escolhido o lado conservador. Revisar com profissional | Aceita |
+| D-022 | 2026-12-20 | Aviso (sem mudança automática) para sessão com pernas pesadas no dia ou até 2 dias antes de shiai ou keiko forte. Pernas pesadas = membros inferiores ou pliometria com objetivo força ou velocidade. Shiai sempre conta como forte | PLANO, R3 (48 h). O kendoca decide se reagenda | Aceita |
+| D-023 | 2026-12-20 | Modelos: exercícios por duração (30 min = 4, 45 = 5, 60 = 6, 90 = 7); sem o equipamento, troca por substituto ou retira; academia inclui halteres, elástico e caixa; perfil sem equipamento marcado não restringe. Backup ganhou `perfil` e `eventos` opcionais sem mudar o `schemaVersion` | Ficha pronta que cabe na sessão e no que o kendoca tem. Campos opcionais mantêm backups antigos válidos | Aceita |
 | D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
 
 ## 4. Histórico de mudanças
@@ -124,6 +131,8 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 | 2026-12-19 | F1 concluída: telas do módulo (`lib/pages/treino/`), card no menu, ações de sessão no repositório e 13 testes novos. Falta o teste no aparelho (T1.11) |
 | 2026-12-20 | T1.11 aprovado pelo usuário no emulador. F2 dividida em F2-A e F2-B |
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
+| 2026-12-20 | F2-B aprovada pelo usuário; F3 dividida em F3-A, F3-B e F3-C |
+| 2026-12-20 | F3-A concluída: perfil, agenda de Kendo, 7 modelos prontos, semana de shiai, aviso de 48 h, banco versão 3 e 19 testes novos. Decisões D-020 a D-023 |
 | 2026-12-20 | F2-B concluída: aba Painel, evolução por exercício, backup JSON, planilha CSV e importação; pacotes `fl_chart`, `share_plus`, `path_provider` e `file_picker`; 16 testes novos. Decisões D-005 e D-017 a D-019. "Registro de dor" foi para o menu ⋮ junto com exportar e importar. Linha do tempo com sugestões aceitas e marcos (R5) fica para a F3 |
 
 ## Como atualizar

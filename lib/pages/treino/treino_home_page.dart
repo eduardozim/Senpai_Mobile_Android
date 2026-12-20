@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 
 import 'agenda_aba.dart';
 import 'dores_page.dart';
+import 'eventos_page.dart';
 import 'exercicios_aba.dart';
 import 'exportacao_acoes.dart';
 import 'fichas_aba.dart';
 import 'painel_aba.dart';
+import 'perfil_page.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
-enum _AcaoMenu { dores, backup, planilha, importar }
+enum _AcaoMenu { perfil, kendo, dores, backup, planilha, importar }
 
 /// Entrada do módulo Preparação Física: abas Agenda, Fichas, Exercícios e
 /// Painel.
@@ -36,6 +38,10 @@ class TreinoHomePage extends StatelessWidget {
             PopupMenuButton<_AcaoMenu>(
               tooltip: 'Mais opções',
               onSelected: (a) => switch (a) {
+                _AcaoMenu.perfil =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PerfilPage())),
+                _AcaoMenu.kendo =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
                 _AcaoMenu.dores =>
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DoresPage())),
                 _AcaoMenu.backup => exportarBackup(context),
@@ -43,6 +49,8 @@ class TreinoHomePage extends StatelessWidget {
                 _AcaoMenu.importar => importarBackup(context),
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(value: _AcaoMenu.perfil, child: Text('Perfil do kendoca')),
+                PopupMenuItem(value: _AcaoMenu.kendo, child: Text('Agenda de Kendo')),
                 PopupMenuItem(value: _AcaoMenu.dores, child: Text('Registro de dor')),
                 PopupMenuDivider(),
                 PopupMenuItem(value: _AcaoMenu.backup, child: Text('Exportar backup (JSON)')),

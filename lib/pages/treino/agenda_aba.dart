@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../treino/dados/kendo_repositorio.dart';
 import '../../treino/dados/sessao_repositorio.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
+import '../../treino/modelos/kendo.dart';
+import '../../treino/progressao/regras_kendo.dart';
 import '../../treino/treino_servicos.dart';
+import 'eventos_page.dart';
 import 'sessao_page.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
@@ -24,6 +28,15 @@ class AgendaAba extends StatefulWidget {
 class _AgendaAbaState extends State<AgendaAba> {
   final _stream = TreinoServicos.instancia.sessoes.observarResumos();
   final _pendentes = TreinoServicos.instancia.sugestoes.observarPendentes();
+  late final DateTime _hoje = soData(widget.hoje ?? DateTime.now());
+  late final _kendo = TreinoServicos.instancia.kendo.observarAgenda(_hoje);
+
+  @override
+  void initState() {
+    super.initState();
+    // Shiai que entrou na janela desde a última abertura vira sugestão.
+    TreinoServicos.instancia.sugestoes.avaliarShiai(hoje: _hoje);
+  }
   static const _limiteHistorico = 30;
 
   bool _pendente(StatusSessao s) => s == StatusSessao.planejada || s == StatusSessao.andamento;
@@ -53,13 +66,21 @@ class _AgendaAbaState extends State<AgendaAba> {
 
   @override
   Widget build(BuildContext context) {
-    final hoje = soData(widget.hoje ?? DateTime.now());
+    return StreamBuilder<AgendaKendo>(
+      stream: _kendo,
+      initialData: AgendaKendo.vazia,
+      builder: (context, kendo) => _lista(kendo.data!),
+    );
+  }
+
+  Widget _lista(AgendaKendo kendo) {
+    final hoje = _hoje;
     return StreamBuilder<List<ResumoSessao>>(
       stream: _stream,
       builder: (context, snap) {
         if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
         final todas = snap.data!;
-        if (todas.isEmpty) {
+        if (todas.isEmpty && kendo.compromissos.isEmpty) {
           return const ListaVazia(
             icone: Icons.event_note_outlined,
             mensagem: 'Nenhuma sessão agendada.\nMonte uma ficha na aba Fichas e agende seu treino.',
@@ -69,25 +90,38 @@ class _AgendaAbaState extends State<AgendaAba> {
         final doDia = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data == hoje).toList();
         final proximas = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data.isAfter(hoje)).toList();
         final historico = todas.where((r) => !_pendente(r.sessao.status)).toList().reversed.take(_limiteHistorico).toList();
+        final kendoHoje = kendo.compromissos.where((c) => c.data == hoje).toList();
+        // Próximas: sessões e compromissos de Kendo na ordem da data (o
+        // compromisso antes da sessão no mesmo dia).
+        final futuras = <(DateTime, int, Widget)>[
+          for (final c in kendo.compromissos)
+            if (c.data.isAfter(hoje)) (c.data, 0, _tileKendo(c, hoje)),
+          for (final r in proximas) (r.sessao.data, 1, _tile(r, hoje, aviso: kendo.avisos[r.sessao.id])),
+        ]..sort((a, b) {
+            final c = a.$1.compareTo(b.$1);
+            return c != 0 ? c : a.$2.compareTo(b.$2);
+          });
 
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _AvisoSugestoes(stream: _pendentes),
+            if (kendo.proximoShiai case final shiai?) _faixaShiai(shiai, hoje),
             if (atrasadas.isNotEmpty) ...[
               CabecalhoSecao('Atrasadas (${atrasadas.length})', cor: Colors.red.shade800),
               for (final r in atrasadas) _tile(r, hoje, atrasada: true),
             ],
             const CabecalhoSecao('Hoje'),
-            if (doDia.isEmpty)
+            for (final c in kendoHoje) _tileKendo(c, hoje),
+            if (doDia.isEmpty && kendoHoje.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Text('Nenhum treino para hoje.', style: TextStyle(color: Colors.grey.shade600)),
               ),
-            for (final r in doDia) _tile(r, hoje),
-            if (proximas.isNotEmpty) ...[
+            for (final r in doDia) _tile(r, hoje, aviso: kendo.avisos[r.sessao.id]),
+            if (futuras.isNotEmpty) ...[
               const CabecalhoSecao('Próximas'),
-              for (final r in proximas) _tile(r, hoje),
+              for (final f in futuras) f.$3,
             ],
             if (historico.isNotEmpty) ...[
               const CabecalhoSecao('Histórico'),
@@ -99,7 +133,47 @@ class _AgendaAbaState extends State<AgendaAba> {
     );
   }
 
-  Widget _tile(ResumoSessao r, DateTime hoje, {bool atrasada = false}) {
+  /// Faixa com a contagem para o próximo shiai (até 30 dias).
+  Widget _faixaShiai(EventoKendo shiai, DateTime hoje) {
+    final faltam = shiai.data.difference(hoje).inDays;
+    if (faltam > 30) return const SizedBox.shrink();
+    final quando = faltam == 0 ? 'Shiai hoje' : 'Shiai em $faltam ${faltam == 1 ? 'dia' : 'dias'}';
+    final reducao = faltam >= 1 && faltam <= RegrasKendo.diasJanelaShiai;
+    return Container(
+      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.black26))),
+      child: ListTile(
+        leading: const Icon(Icons.emoji_events_outlined, color: Colors.black),
+        title: Text('$quando · ${formatarData(shiai.data, hoje: hoje)}',
+            style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: reducao
+            ? Text('Semana de shiai: volume menor e sem progressão.', style: TextStyle(color: Colors.grey.shade700))
+            : null,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+      ),
+    );
+  }
+
+  Widget _tileKendo(CompromissoKendo c, DateTime hoje) => Column(
+        children: [
+          ListTile(
+            dense: true,
+            leading: Icon(iconeKendo(c.tipo), color: Colors.black54),
+            title: Text(c.tipo.rotulo + (c.forte && c.tipo != TipoEventoKendo.shiai ? ' forte' : '')),
+            subtitle: Text(
+              [
+                formatarData(c.data, hoje: hoje),
+                if (c.recorrente) 'semanal',
+                if (c.evento?.observacao != null) c.evento!.observacao!,
+              ].join(' · '),
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+          ),
+          const Divider(height: 1),
+        ],
+      );
+
+  Widget _tile(ResumoSessao r, DateTime hoje, {bool atrasada = false, String? aviso}) {
     final s = r.sessao;
     final pendente = _pendente(s.status);
     final icone = switch (s.status) {
@@ -120,7 +194,16 @@ class _AgendaAbaState extends State<AgendaAba> {
         ListTile(
           leading: Icon(icone, color: atrasada ? Colors.red.shade800 : Colors.black),
           title: Text(r.nomeFicha),
-          subtitle: Text(detalhes.join(' · '), style: TextStyle(color: Colors.grey.shade700)),
+          subtitle: aviso == null
+              ? Text(detalhes.join(' · '), style: TextStyle(color: Colors.grey.shade700))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(detalhes.join(' · '), style: TextStyle(color: Colors.grey.shade700)),
+                    const SizedBox(height: 2),
+                    Text(aviso, style: TextStyle(fontSize: 12, color: Colors.red.shade800)),
+                  ],
+                ),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => SessaoPage(sessaoId: s.id)),
           ),

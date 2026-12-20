@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../modelos/enums.dart';
 import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
+import '../modelos/kendo.dart';
 import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
 import 'catalogo_inicial.dart';
@@ -41,6 +42,17 @@ class ValoresConverter extends TypeConverter<ValoresItem, String> {
 
   @override
   String toSql(ValoresItem value) => jsonEncode(value.toJson());
+}
+
+/// Guarda o perfil inteiro como JSON (uma linha só).
+class PerfilConverter extends TypeConverter<PerfilKendoca, String> {
+  const PerfilConverter();
+
+  @override
+  PerfilKendoca fromSql(String fromDb) => PerfilKendoca.fromJson(jsonDecode(fromDb)) ?? PerfilKendoca.vazio;
+
+  @override
+  String toSql(PerfilKendoca value) => jsonEncode(value.toJson());
 }
 
 @UseRowClass(Exercicio, generateInsertable: true)
@@ -142,6 +154,7 @@ class SugestoesProgressao extends Table {
   TextColumn get itemFichaId => text().nullable()();
   TextColumn get exercicioId => text().nullable()();
   TextColumn get sessaoId => text().nullable()();
+  TextColumn get eventoId => text().nullable()();
   TextColumn get tipo => textEnum<TipoSugestao>()();
   TextColumn get regra => text()();
   TextColumn get motivo => text()();
@@ -168,22 +181,44 @@ class RegistrosDor extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Perfil do kendoca: uma linha só, com id 1 (D-020).
+class Perfis extends Table {
+  IntColumn get id => integer()();
+  TextColumn get dados => text().map(const PerfilConverter())();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(EventoKendo, generateInsertable: true)
+class EventosKendo extends Table {
+  TextColumn get id => text()();
+  TextColumn get tipo => textEnum<TipoEventoKendo>()();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get intensidade => textEnum<IntensidadeKendo>()();
+  TextColumn get observacao => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Banco local do módulo Preparação Física (arquivo `treino.sqlite`).
 ///
 /// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
 /// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
-@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor])
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo])
 class BancoTreino extends _$BancoTreino {
   /// Sem [executor], abre o arquivo do app. Nos testes, passe
   /// `NativeDatabase.memory()`.
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
   //   2: sugestões de progressão e registros de dor (F2)
+  //   3: perfil, eventos de Kendo e sugestões ligadas a um shiai (F3)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -192,6 +227,13 @@ class BancoTreino extends _$BancoTreino {
           if (de < 2) {
             await m.createTable(sugestoesProgressao);
             await m.createTable(registrosDor);
+          }
+          if (de < 3) {
+            // Na v2 a tabela de sugestões não tinha eventoId; criada agora (de
+            // < 2), ela já nasce com a coluna.
+            if (de >= 2) await m.addColumn(sugestoesProgressao, sugestoesProgressao.eventoId);
+            await m.createTable(perfis);
+            await m.createTable(eventosKendo);
           }
         },
         beforeOpen: (details) async {

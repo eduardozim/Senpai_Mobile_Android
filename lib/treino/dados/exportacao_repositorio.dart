@@ -5,10 +5,11 @@ import '../modelos/sessao.dart';
 import 'backup.dart';
 import 'banco.dart';
 import 'ficha_repositorio.dart';
+import 'kendo_repositorio.dart';
 
 /// Quantidades gravadas por uma importação.
 class ResumoImportacao {
-  final int exercicios, fichas, sessoes, series, sugestoes, dores;
+  final int exercicios, fichas, sessoes, series, sugestoes, dores, eventos;
   const ResumoImportacao({
     required this.exercicios,
     required this.fichas,
@@ -16,6 +17,7 @@ class ResumoImportacao {
     required this.series,
     required this.sugestoes,
     required this.dores,
+    this.eventos = 0,
   });
 }
 
@@ -26,6 +28,7 @@ class ExportacaoRepositorio {
 
   Future<BackupTreino> gerarBackup({DateTime? agora}) async {
     final exercicios = await _db.select(_db.exercicios).get();
+    final kendo = KendoRepositorio(_db);
     final fichaRepo = FichaRepositorio(_db);
     final fichas = [
       for (final f in await fichaRepo.listar(incluirArquivadas: true)) (await fichaRepo.obter(f.id))!,
@@ -38,6 +41,8 @@ class ExportacaoRepositorio {
       sessoes: await _sessoesCompletas(),
       sugestoes: await (_db.select(_db.sugestoesProgressao)..orderBy([(s) => OrderingTerm.asc(s.criadaEm)])).get(),
       dores: await (_db.select(_db.registrosDor)..orderBy([(d) => OrderingTerm.asc(d.data)])).get(),
+      perfil: await kendo.temPerfil() ? await kendo.perfil() : null,
+      eventos: await kendo.eventos(),
     );
   }
 
@@ -154,6 +159,11 @@ class ExportacaoRepositorio {
       for (final d in b.dores) {
         await _db.into(_db.registrosDor).insertOnConflictUpdate(d.toInsertable());
       }
+      final kendo = KendoRepositorio(_db);
+      if (b.perfil != null) await kendo.salvarPerfil(b.perfil!);
+      for (final e in b.eventos) {
+        await kendo.salvarEvento(e);
+      }
     });
     return ResumoImportacao(
       exercicios: b.exercicios.length,
@@ -162,6 +172,7 @@ class ExportacaoRepositorio {
       series: b.totalSeries,
       sugestoes: b.sugestoes.length,
       dores: b.dores.length,
+      eventos: b.eventos.length,
     );
   }
 
