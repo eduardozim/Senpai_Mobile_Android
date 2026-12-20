@@ -3622,6 +3622,266 @@ extension EventoKendoToInsertable on EventoKendo {
   }
 }
 
+class $TestesDesempenhoTable extends TestesDesempenho
+    with TableInfo<$TestesDesempenhoTable, TesteDesempenho> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TestesDesempenhoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TipoTeste, String> tipo =
+      GeneratedColumn<String>(
+        'tipo',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TipoTeste>($TestesDesempenhoTable.$convertertipo);
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<double> valor = GeneratedColumn<double>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _observacaoMeta = const VerificationMeta(
+    'observacao',
+  );
+  @override
+  late final GeneratedColumn<String> observacao = GeneratedColumn<String>(
+    'observacao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, tipo, valor, data, observacao];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'testes_desempenho';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TesteDesempenho> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('observacao')) {
+      context.handle(
+        _observacaoMeta,
+        observacao.isAcceptableOrUnknown(data['observacao']!, _observacaoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TesteDesempenho map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TesteDesempenho(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      tipo: $TestesDesempenhoTable.$convertertipo.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tipo'],
+        )!,
+      ),
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}valor'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data'],
+      )!,
+      observacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacao'],
+      ),
+    );
+  }
+
+  @override
+  $TestesDesempenhoTable createAlias(String alias) {
+    return $TestesDesempenhoTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TipoTeste, String, String> $convertertipo =
+      const EnumNameConverter<TipoTeste>(TipoTeste.values);
+}
+
+class TestesDesempenhoCompanion extends UpdateCompanion<TesteDesempenho> {
+  final Value<String> id;
+  final Value<TipoTeste> tipo;
+  final Value<double> valor;
+  final Value<DateTime> data;
+  final Value<String?> observacao;
+  final Value<int> rowid;
+  const TestesDesempenhoCompanion({
+    this.id = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.data = const Value.absent(),
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TestesDesempenhoCompanion.insert({
+    required String id,
+    required TipoTeste tipo,
+    required double valor,
+    required DateTime data,
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       tipo = Value(tipo),
+       valor = Value(valor),
+       data = Value(data);
+  static Insertable<TesteDesempenho> custom({
+    Expression<String>? id,
+    Expression<String>? tipo,
+    Expression<double>? valor,
+    Expression<DateTime>? data,
+    Expression<String>? observacao,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tipo != null) 'tipo': tipo,
+      if (valor != null) 'valor': valor,
+      if (data != null) 'data': data,
+      if (observacao != null) 'observacao': observacao,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TestesDesempenhoCompanion copyWith({
+    Value<String>? id,
+    Value<TipoTeste>? tipo,
+    Value<double>? valor,
+    Value<DateTime>? data,
+    Value<String?>? observacao,
+    Value<int>? rowid,
+  }) {
+    return TestesDesempenhoCompanion(
+      id: id ?? this.id,
+      tipo: tipo ?? this.tipo,
+      valor: valor ?? this.valor,
+      data: data ?? this.data,
+      observacao: observacao ?? this.observacao,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(
+        $TestesDesempenhoTable.$convertertipo.toSql(tipo.value),
+      );
+    }
+    if (valor.present) {
+      map['valor'] = Variable<double>(valor.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (observacao.present) {
+      map['observacao'] = Variable<String>(observacao.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TestesDesempenhoCompanion(')
+          ..write('id: $id, ')
+          ..write('tipo: $tipo, ')
+          ..write('valor: $valor, ')
+          ..write('data: $data, ')
+          ..write('observacao: $observacao, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$TesteDesempenhoInsertable implements Insertable<TesteDesempenho> {
+  TesteDesempenho _object;
+  _$TesteDesempenhoInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return TestesDesempenhoCompanion(
+      id: Value(_object.id),
+      tipo: Value(_object.tipo),
+      valor: Value(_object.valor),
+      data: Value(_object.data),
+      observacao: Value(_object.observacao),
+    ).toColumns(false);
+  }
+}
+
+extension TesteDesempenhoToInsertable on TesteDesempenho {
+  _$TesteDesempenhoInsertable toInsertable() {
+    return _$TesteDesempenhoInsertable(this);
+  }
+}
+
 abstract class _$BancoTreino extends GeneratedDatabase {
   _$BancoTreino(QueryExecutor e) : super(e);
   $BancoTreinoManager get managers => $BancoTreinoManager(this);
@@ -3635,6 +3895,9 @@ abstract class _$BancoTreino extends GeneratedDatabase {
   late final $RegistrosDorTable registrosDor = $RegistrosDorTable(this);
   late final $PerfisTable perfis = $PerfisTable(this);
   late final $EventosKendoTable eventosKendo = $EventosKendoTable(this);
+  late final $TestesDesempenhoTable testesDesempenho = $TestesDesempenhoTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3649,6 +3912,7 @@ abstract class _$BancoTreino extends GeneratedDatabase {
     registrosDor,
     perfis,
     eventosKendo,
+    testesDesempenho,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -7363,6 +7627,224 @@ typedef $$EventosKendoTableProcessedTableManager =
       EventoKendo,
       PrefetchHooks Function()
     >;
+typedef $$TestesDesempenhoTableCreateCompanionBuilder =
+    TestesDesempenhoCompanion Function({
+      required String id,
+      required TipoTeste tipo,
+      required double valor,
+      required DateTime data,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+typedef $$TestesDesempenhoTableUpdateCompanionBuilder =
+    TestesDesempenhoCompanion Function({
+      Value<String> id,
+      Value<TipoTeste> tipo,
+      Value<double> valor,
+      Value<DateTime> data,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+
+class $$TestesDesempenhoTableFilterComposer
+    extends Composer<_$BancoTreino, $TestesDesempenhoTable> {
+  $$TestesDesempenhoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TipoTeste, TipoTeste, String> get tipo =>
+      $composableBuilder(
+        column: $table.tipo,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<double> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TestesDesempenhoTableOrderingComposer
+    extends Composer<_$BancoTreino, $TestesDesempenhoTable> {
+  $$TestesDesempenhoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TestesDesempenhoTableAnnotationComposer
+    extends Composer<_$BancoTreino, $TestesDesempenhoTable> {
+  $$TestesDesempenhoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TipoTeste, String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<double> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => column,
+  );
+}
+
+class $$TestesDesempenhoTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $TestesDesempenhoTable,
+          TesteDesempenho,
+          $$TestesDesempenhoTableFilterComposer,
+          $$TestesDesempenhoTableOrderingComposer,
+          $$TestesDesempenhoTableAnnotationComposer,
+          $$TestesDesempenhoTableCreateCompanionBuilder,
+          $$TestesDesempenhoTableUpdateCompanionBuilder,
+          (
+            TesteDesempenho,
+            BaseReferences<
+              _$BancoTreino,
+              $TestesDesempenhoTable,
+              TesteDesempenho
+            >,
+          ),
+          TesteDesempenho,
+          PrefetchHooks Function()
+        > {
+  $$TestesDesempenhoTableTableManager(
+    _$BancoTreino db,
+    $TestesDesempenhoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TestesDesempenhoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TestesDesempenhoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TestesDesempenhoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<TipoTeste> tipo = const Value.absent(),
+                Value<double> valor = const Value.absent(),
+                Value<DateTime> data = const Value.absent(),
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TestesDesempenhoCompanion(
+                id: id,
+                tipo: tipo,
+                valor: valor,
+                data: data,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required TipoTeste tipo,
+                required double valor,
+                required DateTime data,
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TestesDesempenhoCompanion.insert(
+                id: id,
+                tipo: tipo,
+                valor: valor,
+                data: data,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TestesDesempenhoTable, TesteDesempenho>(table),
+                  BaseReferences<
+                    _$BancoTreino,
+                    $TestesDesempenhoTable,
+                    TesteDesempenho
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TestesDesempenhoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $TestesDesempenhoTable,
+      TesteDesempenho,
+      $$TestesDesempenhoTableFilterComposer,
+      $$TestesDesempenhoTableOrderingComposer,
+      $$TestesDesempenhoTableAnnotationComposer,
+      $$TestesDesempenhoTableCreateCompanionBuilder,
+      $$TestesDesempenhoTableUpdateCompanionBuilder,
+      (
+        TesteDesempenho,
+        BaseReferences<_$BancoTreino, $TestesDesempenhoTable, TesteDesempenho>,
+      ),
+      TesteDesempenho,
+      PrefetchHooks Function()
+    >;
 
 class $BancoTreinoManager {
   final _$BancoTreino _db;
@@ -7385,4 +7867,6 @@ class $BancoTreinoManager {
       $$PerfisTableTableManager(_db, _db.perfis);
   $$EventosKendoTableTableManager get eventosKendo =>
       $$EventosKendoTableTableManager(_db, _db.eventosKendo);
+  $$TestesDesempenhoTableTableManager get testesDesempenho =>
+      $$TestesDesempenhoTableTableManager(_db, _db.testesDesempenho);
 }

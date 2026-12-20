@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../modelos/desempenho.dart';
 import '../modelos/enums.dart';
 import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
@@ -202,23 +203,36 @@ class EventosKendo extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@UseRowClass(TesteDesempenho, generateInsertable: true)
+class TestesDesempenho extends Table {
+  TextColumn get id => text()();
+  TextColumn get tipo => textEnum<TipoTeste>()();
+  RealColumn get valor => real()();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get observacao => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Banco local do módulo Preparação Física (arquivo `treino.sqlite`).
 ///
 /// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
 /// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
-@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo])
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo, TestesDesempenho])
 class BancoTreino extends _$BancoTreino {
   /// Sem [executor], abre o arquivo do app. Nos testes, passe
   /// `NativeDatabase.memory()`.
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
   //   2: sugestões de progressão e registros de dor (F2)
-  //   3: perfil, eventos de Kendo e sugestões ligadas a um shiai (F3)
+  //   3: perfil, eventos de Kendo e sugestões ligadas a um shiai (F3-A)
+  //   4: testes de desempenho (F3-B)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -235,6 +249,7 @@ class BancoTreino extends _$BancoTreino {
             await m.createTable(perfis);
             await m.createTable(eventosKendo);
           }
+          if (de < 4) await m.createTable(testesDesempenho);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../modelos/comum.dart';
+import '../modelos/desempenho.dart';
 import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
 import '../modelos/kendo.dart';
@@ -33,6 +34,9 @@ class BackupTreino {
   final PerfilKendoca? perfil;
   final List<EventoKendo> eventos;
 
+  /// Testes de desempenho (desde a F3-B; opcional).
+  final List<TesteDesempenho> testes;
+
   const BackupTreino({
     required this.exportadoEm,
     this.exercicios = const [],
@@ -43,6 +47,7 @@ class BackupTreino {
     this.dores = const [],
     this.perfil,
     this.eventos = const [],
+    this.testes = const [],
   });
 
   int get totalSeries => sessoes.fold(0, (n, s) => n + s.registros.length);
@@ -59,6 +64,7 @@ class BackupTreino {
         'dores': dores.map((d) => d.toJson()).toList(),
         'perfil': perfil?.toJson(),
         'eventos': eventos.map((e) => e.toJson()).toList(),
+        'testes': testes.map((t) => t.toJson()).toList(),
       };
 
   String paraTexto() => const JsonEncoder.withIndent('  ').convert(toJson());
@@ -96,6 +102,7 @@ class BackupTreino {
       final sugestoes = _lista(json, 'sugestoes', 'Sugestão', SugestaoProgressao.fromJson, (_) => null);
       final dores = _lista(json, 'dores', 'Registro de dor', RegistroDor.fromJson, (d) => d.validar());
       final eventos = _lista(json, 'eventos', 'Evento de Kendo', EventoKendo.fromJson, (e) => e.validar());
+      final testes = _lista(json, 'testes', 'Teste de desempenho', TesteDesempenho.fromJson, (t) => t.validar());
       final perfil = json['perfil'] == null ? null : PerfilKendoca.fromJson(json['perfil']);
       if (json['perfil'] != null && perfil == null) throw _ErroLeitura('Perfil inválido no backup.');
       final erroPerfil = perfil?.validar();
@@ -122,6 +129,7 @@ class BackupTreino {
           dores: dores,
           perfil: perfil,
           eventos: eventos,
+          testes: testes,
         ),
         erro: null,
       );

@@ -5,12 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:senpaimobile/pages/treino/agenda_aba.dart';
 import 'package:senpaimobile/pages/treino/dores_page.dart';
 import 'package:senpaimobile/pages/treino/evolucao_exercicio_page.dart';
+import 'package:senpaimobile/pages/treino/linha_do_tempo_page.dart';
 import 'package:senpaimobile/pages/treino/painel_aba.dart';
 import 'package:senpaimobile/pages/treino/perfil_page.dart';
 import 'package:senpaimobile/pages/treino/sessao_page.dart';
 import 'package:senpaimobile/pages/treino/sugestoes_page.dart';
 import 'package:senpaimobile/pages/treino/treino_home_page.dart';
 import 'package:senpaimobile/treino/dados/banco.dart';
+import 'package:senpaimobile/treino/modelos/desempenho.dart';
 import 'package:senpaimobile/treino/modelos/enums.dart';
 import 'package:senpaimobile/treino/modelos/ficha.dart';
 import 'package:senpaimobile/treino/modelos/kendo.dart';
@@ -340,6 +342,53 @@ void main() {
     final p = await servicos.kendo.perfil();
     expect(p.diasKeiko, {2});
     expect(p.duracaoSessaoMin, 60);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('registra uma bateria de testes pelo painel', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PainelAba(hoje: DateTime(2026, 12, 21)))));
+    await tester.pumpAndSettle();
+    expect(find.text('Faça sua primeira bateria de testes'), findsOneWidget);
+
+    await tester.tap(find.text('Faça sua primeira bateria de testes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Prancha'), '60');
+    await tester.enterText(find.widgetWithText(TextField, 'Hexágono'), '11,5');
+    await tester.tap(find.byTooltip('Salvar'));
+    await tester.pumpAndSettle();
+
+    final testes = await servicos.desempenho.listar();
+    expect(testes.map((t) => (t.tipo, t.valor)).toSet(), {(TipoTeste.prancha, 60.0), (TipoTeste.hexagono, 11.5)});
+    expect(find.text('Faça sua primeira bateria de testes'), findsNothing);
+    expect(find.text('60 s'), findsOneWidget);
+
+    // Novo hexágono mais rápido: aparece como melhora.
+    await servicos.desempenho.registrar([
+      TesteDesempenho(id: 'h2', tipo: TipoTeste.hexagono, valor: 10.35, data: DateTime(2027, 2, 1)),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('10% melhor'), findsOneWidget);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('linha do tempo agrupa os marcos por mês', (tester) async {
+    await servicos.desempenho.registrar([
+      TesteDesempenho(id: 't1', tipo: TipoTeste.prancha, valor: 60, data: DateTime(2026, 11, 3)),
+      TesteDesempenho(id: 't2', tipo: TipoTeste.prancha, valor: 75, data: DateTime(2026, 12, 15)),
+    ]);
+    await servicos.dores.registrar(
+        RegistroDor(id: 'd', regiao: 'Joelho', intensidade: 4, data: DateTime(2026, 12, 10, 18)));
+
+    await tester.pumpWidget(MaterialApp(home: LinhaDoTempoPage(hoje: DateTime(2026, 12, 21))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('DEZEMBRO DE 2026'), findsOneWidget);
+    expect(find.text('NOVEMBRO DE 2026'), findsOneWidget);
+    expect(find.text('Testes de desempenho'), findsNWidgets(2));
+    expect(find.textContaining('Prancha 75 s (25% melhor)'), findsOneWidget);
+    expect(find.text('Dor: Joelho (4/10)'), findsOneWidget);
 
     await encerrar(tester);
   });

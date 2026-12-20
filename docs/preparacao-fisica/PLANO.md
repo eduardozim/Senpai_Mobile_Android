@@ -92,7 +92,7 @@ Pedido: acompanhar a evolução do kendoca e o resultado dos treinos.
   - teste de agilidade lateral, como o hexágono ou o T-test (ashisabaki);
   - número de suburi em 1 minuto (resistência e velocidade);
   - prancha em segundos (core).
-- Linha do tempo com sugestões aceitas e marcos (PR, shiai).
+- Linha do tempo com sugestões aceitas e marcos (PR, shiai). Implementada na F3-B, junto com os testes (salto horizontal, salto vertical, hexágono, suburi em 1 minuto e prancha; o T-test ficou de fora, D-024).
 - Gráficos com `fl_chart` (D-005). Implementado na F2-B: aba Painel e evolução por exercício.
 
 ### R6. Integração com smartwatch e gadgets
@@ -150,10 +150,11 @@ SugestaoProgressao id, fichaId?, itemFichaId?, exercicioId?, sessaoId?, eventoId
                   de?, para? (séries, alvo, carga, descanso), motivo, regra, status(pendente|aceita|recusada|obsoleta), criadaEm, respondidaEm?
 EventoKendo       id, tipo(keiko|shiai|exame|seminario), data, intensidade(leve|normal|forte), observacao?
 RegistroDor       id, exercicioId?, regiao, intensidade(1-10), data, observacao
-TesteDesempenho   id, tipo, valor, unidade, data
+TesteDesempenho   id, tipo(saltoHorizontal|saltoVertical|hexagono|suburi1min|prancha), valor, data, observacao?
+                  (a unidade e a direção vêm do tipo)
 ```
 
-Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A); `PerfilKendoca`, `EventoKendo` e `SugestaoProgressao.eventoId`, na versão 3 (F3-A).
+Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A); `PerfilKendoca`, `EventoKendo` e `SugestaoProgressao.eventoId`, na versão 3 (F3-A); `TesteDesempenho`, na versão 4 (F3-B).
 
 ## 5. Arquitetura proposta
 

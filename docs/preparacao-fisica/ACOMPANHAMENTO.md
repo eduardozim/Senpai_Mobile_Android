@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F3 em andamento. F3-A (perfil, agenda de Kendo, modelos e semana de shiai) concluída; próxima: F3-B (testes de desempenho e linha do tempo)
+**Fase atual:** F3 em andamento. F3-A e F3-B concluídas; próxima: F3-C (ler ficha impressa)
 **Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -16,7 +16,7 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | ✅ | F1: agenda, repetição semanal, checklist, descanso, RPE. F3-A: keiko semanal, shiai e eventos na Agenda |
 | R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | ✅ | Regras, semana leve, bloqueio por dor e tela de sugestões (F2-A); semana de shiai e aviso de 48 h (F3-A). Valores iniciais precisam de revisão profissional |
 | R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | 🔄 | Perfil e modelos prontos por foco feitos (F3-A). IA depende de um backend (pergunta 1) |
-| R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 🔄 | Painel geral e evolução por exercício prontos (F2-B). Faltam testes de desempenho e linha do tempo com marcos (F3) |
+| R5 | Evolução e resultados | F2 (testes de desempenho em F3) | ✅ | Painel e evolução por exercício (F2-B); testes de desempenho e linha do tempo (F3-B) |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
 | R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Arquivo pronto na F2-B: backup JSON (`senpai.treino`, schemaVersion 1), planilha CSV e importação. Sincronização depende do SenpaiAI (perguntas 1 e 2) |
 | R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 📋 | Incluído em 2026-12-19 |
@@ -66,12 +66,14 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 
 Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do tempo do R5) e **F3-C** (T3.6 a T3.8, ficha impressa).
 
-- [x] T3.1 Perfil do kendoca: graduação, dias de keiko (e quais são fortes), dias de musculação, duração, equipamentos, regiões sensíveis e restrições (`perfil_page.dart`)
-- [x] T3.2 Agenda de Kendo: keiko semanal do perfil e eventos (shiai, exame, keiko extra, seminário) na aba Agenda e em página própria (`eventos_page.dart`)
-- [x] T3.3 Modelos prontos para os 7 focos, ajustados por equipamento e duração; "Nova ficha" com Manual ou A partir de modelo (`lib/treino/dados/modelos_prontos.dart`, `modelos_page.dart`)
-- [x] T3.4 Semana de shiai (sugestão que reduz 50% das séries até a véspera, progressão suspensa na janela) e aviso de pernas pesadas a até 48 h de shiai ou keiko forte (`lib/treino/progressao/regras_kendo.dart`)
-- [x] T3.4a Banco versão 3 (perfil, eventos, `eventoId` nas sugestões), perfil e eventos no backup, testes (`test/treino_kendo_test.dart` e telas)
-- [ ] T3.5 Testes de desempenho periódicos e gráfico de evolução
+- [x] T3.1 Perfil do kendoca: graduação, dias de keiko (e quais são fortes), dias de musculação, duração, equipamentos, regiões sensíveis e restrições (`perfil_page.dart`) (bc3edb4)
+- [x] T3.2 Agenda de Kendo: keiko semanal do perfil e eventos (shiai, exame, keiko extra, seminário) na aba Agenda e em página própria (`eventos_page.dart`) (bc3edb4)
+- [x] T3.3 Modelos prontos para os 7 focos, ajustados por equipamento e duração; "Nova ficha" com Manual ou A partir de modelo (`lib/treino/dados/modelos_prontos.dart`, `modelos_page.dart`) (bc3edb4)
+- [x] T3.4 Semana de shiai (sugestão que reduz 50% das séries até a véspera, progressão suspensa na janela) e aviso de pernas pesadas a até 48 h de shiai ou keiko forte (`lib/treino/progressao/regras_kendo.dart`) (bc3edb4)
+- [x] T3.4a Banco versão 3 (perfil, eventos, `eventoId` nas sugestões), perfil e eventos no backup, testes (`test/treino_kendo_test.dart` e telas) (bc3edb4)
+- [x] T3.5 Testes de desempenho (salto horizontal, salto vertical, hexágono, suburi em 1 min, prancha): registro em bateria, seção no Painel com variação, lembrete a cada 6 semanas, página com gráfico, recorde e instruções (`lib/treino/evolucao/desempenho.dart`, `testes_page.dart`)
+- [x] T3.5a Linha do tempo (pendência do R5): recordes, progressões aceitas, semanas leves e de shiai, shiai e exames, testes, dores e marcos de constância, por mês (`lib/treino/evolucao/linha_do_tempo.dart`, `linha_do_tempo_page.dart`)
+- [x] T3.5b Banco versão 4 (testes), testes no backup e testes automatizados (`test/treino_desempenho_test.dart` e telas)
 - [ ] T3.6 Campo de sinônimos nos exercícios (migração do banco) e busca por nome aproximado
 - [ ] T3.7 Ler ficha impressa no aparelho (R8-A): foto pela câmera ou galeria, OCR, leitor de padrões ("4x10 40kg")
 - [ ] T3.8 Tela de revisão da ficha lida, com texto original, linhas de baixa confiança e escolha de exercício
@@ -119,6 +121,8 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | D-021 | 2026-12-20 | Semana de shiai: de 1 a 10 dias antes do shiai, sugestão que corta 50% das séries (mínimo 1) das sessões planejadas até a véspera; na janela, progressão e semana leve ficam suspensas. Uma sugestão por shiai; shiai removido ou passado deixa a sugestão obsoleta | PLANO, R3 (redução de 40% a 50%, sem exercício novo). Escolhido o lado conservador. Revisar com profissional | Aceita |
 | D-022 | 2026-12-20 | Aviso (sem mudança automática) para sessão com pernas pesadas no dia ou até 2 dias antes de shiai ou keiko forte. Pernas pesadas = membros inferiores ou pliometria com objetivo força ou velocidade. Shiai sempre conta como forte | PLANO, R3 (48 h). O kendoca decide se reagenda | Aceita |
 | D-023 | 2026-12-20 | Modelos: exercícios por duração (30 min = 4, 45 = 5, 60 = 6, 90 = 7); sem o equipamento, troca por substituto ou retira; academia inclui halteres, elástico e caixa; perfil sem equipamento marcado não restringe. Backup ganhou `perfil` e `eventos` opcionais sem mudar o `schemaVersion` | Ficha pronta que cabe na sessão e no que o kendoca tem. Campos opcionais mantêm backups antigos válidos | Aceita |
+| D-024 | 2026-12-20 | Testes fixos: salto horizontal (cm), salto vertical (cm), hexágono (s, menor é melhor), suburi em 1 min (reps) e prancha (s). Registro em bateria, tudo ou nada. Lembrete quando nunca feitos ou o último tem 6 semanas ou mais, exceto na janela de shiai. Variação mostrada como "x% melhor/pior". Fora por enquanto: T-test e testes criados pelo kendoca | Testes que só pedem fita, parede e cronômetro. PLANO pede 4 a 8 semanas | Aceita |
+| D-025 | 2026-12-20 | Linha do tempo: recorde quando carga máxima, 1RM estimado ou melhor série supera todas as sessões anteriores (a primeira é referência; volume não conta). Entram sugestões aceitas, shiai, exame e seminário passados (keiko não), baterias de testes, dores e a 10ª, 25ª, 50ª, 100ª... sessão | Marcos que explicam a evolução sem poluir a lista | Aceita |
 | D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
 
 ## 4. Histórico de mudanças
@@ -132,6 +136,7 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | 2026-12-20 | T1.11 aprovado pelo usuário no emulador. F2 dividida em F2-A e F2-B |
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
 | 2026-12-20 | F2-B aprovada pelo usuário; F3 dividida em F3-A, F3-B e F3-C |
+| 2026-12-20 | F3-B concluída: testes de desempenho, linha do tempo, banco versão 4 e 11 testes novos. Decisões D-024 e D-025 |
 | 2026-12-20 | F3-A concluída: perfil, agenda de Kendo, 7 modelos prontos, semana de shiai, aviso de 48 h, banco versão 3 e 19 testes novos. Decisões D-020 a D-023 |
 | 2026-12-20 | F2-B concluída: aba Painel, evolução por exercício, backup JSON, planilha CSV e importação; pacotes `fl_chart`, `share_plus`, `path_provider` e `file_picker`; 16 testes novos. Decisões D-005 e D-017 a D-019. "Registro de dor" foi para o menu ⋮ junto com exportar e importar. Linha do tempo com sugestões aceitas e marcos (R5) fica para a F3 |
 

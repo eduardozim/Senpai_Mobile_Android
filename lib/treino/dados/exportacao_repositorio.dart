@@ -4,12 +4,13 @@ import '../modelos/enums.dart';
 import '../modelos/sessao.dart';
 import 'backup.dart';
 import 'banco.dart';
+import 'desempenho_repositorio.dart';
 import 'ficha_repositorio.dart';
 import 'kendo_repositorio.dart';
 
 /// Quantidades gravadas por uma importação.
 class ResumoImportacao {
-  final int exercicios, fichas, sessoes, series, sugestoes, dores, eventos;
+  final int exercicios, fichas, sessoes, series, sugestoes, dores, eventos, testes;
   const ResumoImportacao({
     required this.exercicios,
     required this.fichas,
@@ -18,6 +19,7 @@ class ResumoImportacao {
     required this.sugestoes,
     required this.dores,
     this.eventos = 0,
+    this.testes = 0,
   });
 }
 
@@ -43,6 +45,7 @@ class ExportacaoRepositorio {
       dores: await (_db.select(_db.registrosDor)..orderBy([(d) => OrderingTerm.asc(d.data)])).get(),
       perfil: await kendo.temPerfil() ? await kendo.perfil() : null,
       eventos: await kendo.eventos(),
+      testes: await DesempenhoRepositorio(_db).listar(),
     );
   }
 
@@ -164,6 +167,7 @@ class ExportacaoRepositorio {
       for (final e in b.eventos) {
         await kendo.salvarEvento(e);
       }
+      if (b.testes.isNotEmpty) await DesempenhoRepositorio(_db).registrar(b.testes);
     });
     return ResumoImportacao(
       exercicios: b.exercicios.length,
@@ -173,6 +177,7 @@ class ExportacaoRepositorio {
       sugestoes: b.sugestoes.length,
       dores: b.dores.length,
       eventos: b.eventos.length,
+      testes: b.testes.length,
     );
   }
 
