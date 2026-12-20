@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- F4: só no build de depuração, aceita http:// para o Senpai-MS no PC
+         (ambiente dev). O build de release continua só com https. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

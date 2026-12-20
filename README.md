@@ -74,7 +74,14 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 ## 🏋️ Preparação Física (em desenvolvimento)
 
-Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disponível: catálogo de exercícios, fichas, agenda com repetição semanal, execução da sessão em checklist com timer de descanso (F1); sugestões de progressão, registro de dor, painel de evolução, backup JSON, planilha CSV e importação (F2); perfil do kendoca, agenda de keiko e shiai, modelos prontos por foco, semana de shiai, testes de desempenho, linha do tempo e leitura de ficha impressa pela câmera, com bi-set e tri-set (F3). Planejado: treino com IA, wearables e integração com o SenpaiAI.
+Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disponível: catálogo de exercícios, fichas, agenda com repetição semanal, execução da sessão em checklist com timer de descanso (F1); sugestões de progressão, registro de dor, painel de evolução, backup JSON, planilha CSV e importação (F2); perfil do kendoca, agenda de keiko e shiai, modelos prontos por foco, semana de shiai, testes de desempenho, linha do tempo e leitura de ficha impressa pela câmera, com bi-set e tri-set (F3); conta SenpAI opcional com MFA, montar e ler ficha com IA e backup na nuvem pelo Senpai-MS (F4-A, aguardando o lado do servidor). Planejado: wearables.
+
+* **Conta SenpAI e servidor**: o app fala só com a API do Senpai-MS ([contrato](docs/preparacao-fisica/CONTRATO_SENPAI_MS.md)). O ambiente e o endereço vêm do build; em `dev` e `test` o endereço também pode ser trocado no app, em ⋮ > Conta SenpAI. `http://` só funciona no build de depuração; em homologação e prod, só `https://`.
+
+  ```bash
+  flutter run                                   # dev: endereço configurado no app (ex.: http://192.168.0.10:8080)
+  flutter build apk --release --split-per-abi --dart-define=SENPAI_AMBIENTE=prod --dart-define=SENPAI_URL=https://api.exemplo
+  ```
 
 * **Código**: telas em `lib/pages/treino/`, modelos e banco (drift) em `lib/treino/`. Depois de alterar `lib/treino/dados/banco.dart`, rode `dart run build_runner build`.
 

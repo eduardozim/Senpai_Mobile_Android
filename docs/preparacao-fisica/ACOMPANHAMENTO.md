@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F3 concluída no código (F3-A, F3-B e F3-C). Falta testar a leitura de ficha com foto real no aparelho (T3.9); próxima fase: F4 (depende do backend, pergunta 1)
+**Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho)
 **Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -15,11 +15,11 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | R1 | Cadastro de exercícios e fichas | F1 | ✅ | Catálogo com busca e filtro, exercício próprio, editor de ficha com itens reordenáveis |
 | R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | ✅ | F1: agenda, repetição semanal, checklist, descanso, RPE. F3-A: keiko semanal, shiai e eventos na Agenda |
 | R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | ✅ | Regras, semana leve, bloqueio por dor e tela de sugestões (F2-A); semana de shiai e aviso de 48 h (F3-A). Valores iniciais precisam de revisão profissional |
-| R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | 🔄 | Perfil e modelos prontos por foco feitos (F3-A). IA depende de um backend (pergunta 1) |
+| R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | 🔄 | Perfil e modelos prontos por foco feitos (F3-A). "Montar com IA" pronto no app (F4-A); falta o Senpai-MS implementar a proposta F4-B |
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | ✅ | Painel e evolução por exercício (F2-B); testes de desempenho e linha do tempo (F3-B) |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
-| R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Arquivo pronto na F2-B: backup JSON (`senpai.treino`, schemaVersion 1), planilha CSV e importação. Sincronização depende do SenpaiAI (perguntas 1 e 2) |
-| R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 🔄 | Forma A pronta (F3-C): câmera, galeria ou texto colado, leitor de padrões com bi-set/tri-set, sinônimos e revisão. Forma B (IA) na F4 |
+| R7 | Exportação e Senpai-MS | F2 (arquivo) / F4 (nuvem) | 🔄 | Arquivo pronto na F2-B. F4-A: login com MFA e backup na nuvem (documento inteiro com controle de versão) prontos no app; falta o Senpai-MS (F4-B) |
+| R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 🔄 | Forma A pronta (F3-C): câmera, galeria ou texto colado, leitor de padrões com bi-set/tri-set, sinônimos e revisão. Forma B ("Ler com IA") pronta no app (F4-A); falta o Senpai-MS (F4-B) |
 
 ## 2. Tarefas por fase
 
@@ -81,13 +81,17 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 - [x] T3.8a Banco versão 5 (sinônimos e grupo), regras do R8 para o ML Kit no release e testes (`test/treino_leitura_test.dart` e telas)
 - [ ] T3.9 Testar no aparelho a leitura com foto de uma ficha real
 
-### F4: IA e SenpaiAI (R4, R7)
+### F4: IA e Senpai-MS (R4, R7, R8-B)
 
-- [ ] T4.1 Combinar o contrato da API com o time do SenpaiAI
-- [ ] T4.2 Endpoint de geração de ficha no backend (saída estruturada, validação, modelo de reserva)
-- [ ] T4.3 Tela "Montar treino com IA" com consentimento, revisão e edição antes de salvar
-- [ ] T4.4 Sincronização com o SenpaiAI (autenticação, envio e recebimento, conflitos)
-- [ ] T4.5 Ler ficha impressa com IA (R8-B): envio da foto ao backend com consentimento, mesma tela de revisão
+F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (metas do professor e compartilhamento, depois).
+
+- [x] T4.1 Contrato v1 proposto ([CONTRATO_SENPAI_MS.md](CONTRATO_SENPAI_MS.md)) e proposta de issues/ADRs ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)); cópia das rotas do OpenAPI e teste de conferência
+- [ ] T4.2 Senpai-MS: implementar A1 a A5 da proposta (autenticação móvel, domínio `preparacao`, tarefas e fotos, IA por adaptador, limites)
+- [x] T4.3 Tela "Montar com IA": consentimento, pedido e foco, progresso com cancelar, explicação e avisos, revisão no editor antes de salvar
+- [x] T4.4 Conta SenpAI (servidor por ambiente, login com MFA, token no cofre do Android) e backup na nuvem com conflito
+- [x] T4.5 "Ler com IA" (R8-B): foto em três passos, mesma tela de revisão
+- [ ] T4.6 Senpai-MS: aprovar e registrar a trilha "SenpAI Mobile" no roadmap de lá
+- [ ] T4.7 Teste de ponta a ponta do app com o Senpai-MS real (dev), depois em homologação
 
 ### F5: Wearables (R6)
 
@@ -108,7 +112,12 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | D-004b | 2026-12-19 | Ficha com sessões não é excluída, só arquivada; exercícios do catálogo só podem ser arquivados | Preservar o histórico; ids do catálogo são fixos e referenciados por fichas e pela IA | Aceita |
 | D-005 | 2026-12-20 | Gráficos com `fl_chart` (1.3) | Mais usada no Flutter, Dart puro sem código nativo, tem linha e barras | Aceita |
 | D-006 | — | Wearable inicial: Health Connect ou BLE | Depende do aparelho do usuário | Aberta |
-| D-007 | — | Backend da IA: SenpaiAI ou serviço separado | Depende do estágio do SenpaiAI | Aberta |
+| D-007 | 2026-12-20 | Backend da IA e da nuvem: o Senpai-MS (`D:\Projetos\Senpai-MS`), como trilha nova aprovada lá. O app fala só com a API dele | Já tem identidade com MFA, fila, armazenamento, consentimento e plano de nuvem; evita um segundo servidor | Aceita |
+| D-028 | 2026-12-20 | Contrato v1 com o Senpai-MS: convenções de lá (RFC 9457, `snake_case`, `Idempotency-Key`, tarefas com consulta), cliente identificado por `X-Senpai-Cliente: senpai-mobile` e sessão por `Authorization: Bearer` (mesma sessão opaca do site, MFA obrigatório; ativação do MFA pelo site). Token no Keystore (`flutter_secure_storage`); 401 apaga a credencial | Reaproveita a identidade de lá sem criar outro tipo de token | Aceita (lado do app) |
+| D-029 | 2026-12-20 | Consentimento `preparacao-ia` (termo `preparacao-ia-v1`) antes do primeiro uso da IA, registrado no servidor e revogável. Enviado: pedido, perfil de treino sem identificação (inclui restrições) e catálogo; na leitura, a foto. Não enviado: nome, histórico, dores, testes. A foto é apagada após a leitura | LGPD: dado de saúde, mínimo necessário | Aceita |
+| D-030 | 2026-12-20 | Pronto para AWS ou Azure: o app só conhece o endereço base, por ambiente (dev, test, homologação, prod, iguais aos do Senpai-MS), via `--dart-define`; em dev e test o endereço é editável no app. HTTPS obrigatório em homologação e prod; `http://` só no build de depuração. Fotos por URL temporária (S3 ou Blob sem mudar o app). IA atrás de adaptador no servidor (Claude direto, Bedrock ou Foundry) | Trocar de nuvem não pode exigir nova versão do app | Aceita |
+| D-031 | 2026-12-20 | Backup na nuvem = documento `senpai.treino` v1 inteiro com `If-Match`. Conflito (outro celular enviou depois): o kendoca escolhe substituir ou baixar antes. Baixar junta, nunca apaga (D-018). Sincronização registro a registro só se fizer falta | Simples, reaproveita o backup da F2-B | Aceita |
+| D-032 | 2026-12-20 | Resposta da IA validada no app: no máximo 12 itens; exercício fora do catálogo ou valor fora dos limites sai com aviso; ausentes usam o padrão do objetivo; grupos normalizados. A ficha abre no editor (origem `ia`) e só é salva com confirmação. A leitura com IA cai na mesma revisão da F3-C | A IA nunca grava nada sozinha | Aceita |
 | D-009 | 2026-12-19 | Repetição semanal cria todas as sessões de uma vez (dias da semana × número de semanas, até 12) | Simples e visível na agenda; regra de repetição sem fim fica para depois, se fizer falta | Aceita |
 | D-010 | 2026-12-19 | Valores iniciais por objetivo: força 3×8 (8–12) 90 s; velocidade 4×5 (3–6) 150 s; resistência 3×15 (12–20) 45 s; prevenção 3×12 60 s | Ponto de partida editável, alinhado às regras do R3 | Aceita |
 | D-011 | 2026-12-19 | Listas das telas observam o banco (streams do drift); acesso ao banco por `TreinoServicos`, trocado por banco em memória nos testes | Abas se atualizam sozinhas sem gerenciador de estado extra | Aceita |
@@ -142,6 +151,7 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
 | 2026-12-20 | F2-B aprovada pelo usuário; F3 dividida em F3-A, F3-B e F3-C |
 | 2026-12-20 | Distribuição por APK por arquitetura (D-008); comando no README |
+| 2026-12-20 | F4 replanejada com o Senpai-MS como servidor e preparada para AWS/Azure; dividida em F4-A (app), F4-B (Senpai-MS) e F4-C. F4-A concluída: `lib/senpai/` (configuração, cliente, erros, conta com MFA, tarefas, backup na nuvem), `lib/treino/ia/` (contrato e serviço), telas Conta SenpAI, Montar com IA e Ler com IA; pacotes `http`, `flutter_secure_storage` e `crypto`; 26 testes novos com servidor falso. Decisões D-007 (aceita) e D-028 a D-032. Perguntas 1 e 2 do PLANO respondidas |
 | 2026-12-20 | F3-C concluída: leitura de ficha impressa (câmera, galeria ou texto), sinônimos, busca aproximada, bi-set/tri-set, banco versão 5 e 19 testes novos. Decisões D-008 (aceita), D-026 e D-027 |
 | 2026-12-20 | F3-B concluída: testes de desempenho, linha do tempo, banco versão 4 e 11 testes novos. Decisões D-024 e D-025 |
 | 2026-12-20 | F3-A concluída: perfil, agenda de Kendo, 7 modelos prontos, semana de shiai, aviso de 48 h, banco versão 3 e 19 testes novos. Decisões D-020 a D-023 |

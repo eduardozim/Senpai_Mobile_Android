@@ -7,11 +7,12 @@ import 'exercicios_aba.dart';
 import 'exportacao_acoes.dart';
 import 'fichas_aba.dart';
 import 'painel_aba.dart';
+import 'conta_senpai_page.dart';
 import 'perfil_page.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
-enum _AcaoMenu { perfil, kendo, dores, backup, planilha, importar }
+enum _AcaoMenu { perfil, kendo, dores, conta, backup, planilha, importar }
 
 /// Entrada do módulo Preparação Física: abas Agenda, Fichas, Exercícios e
 /// Painel.
@@ -44,6 +45,8 @@ class TreinoHomePage extends StatelessWidget {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
                 _AcaoMenu.dores =>
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DoresPage())),
+                _AcaoMenu.conta =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ContaSenpaiPage())),
                 _AcaoMenu.backup => exportarBackup(context),
                 _AcaoMenu.planilha => exportarPlanilha(context),
                 _AcaoMenu.importar => importarBackup(context),
@@ -53,6 +56,7 @@ class TreinoHomePage extends StatelessWidget {
                 PopupMenuItem(value: _AcaoMenu.kendo, child: Text('Agenda de Kendo')),
                 PopupMenuItem(value: _AcaoMenu.dores, child: Text('Registro de dor')),
                 PopupMenuDivider(),
+                PopupMenuItem(value: _AcaoMenu.conta, child: Text('Conta SenpAI')),
                 PopupMenuItem(value: _AcaoMenu.backup, child: Text('Exportar backup (JSON)')),
                 PopupMenuItem(value: _AcaoMenu.planilha, child: Text('Exportar planilha (CSV)')),
                 PopupMenuItem(value: _AcaoMenu.importar, child: Text('Importar backup')),

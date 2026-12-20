@@ -4,6 +4,7 @@ import '../../treino/modelos/ficha.dart';
 import '../../treino/treino_servicos.dart';
 import 'agendar_page.dart';
 import 'ficha_editor_page.dart';
+import 'ia_acoes.dart';
 import 'ler_ficha_page.dart';
 import 'modelos_page.dart';
 import 'treino_comum.dart';
@@ -53,7 +54,7 @@ class _FichasAbaState extends State<FichasAba> {
   }
 
   /// Nova ficha: manual, a partir de um modelo por foco ou lida de uma
-  /// ficha impressa.
+  /// ficha impressa, ou montada com IA.
   Future<void> _novaFicha() async {
     final opcao = await showModalBottomSheet<int>(
       context: context,
@@ -80,6 +81,12 @@ class _FichasAbaState extends State<FichasAba> {
               subtitle: const Text('Foto, print ou texto de uma ficha pronta'),
               onTap: () => Navigator.of(ctx).pop(2),
             ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined, color: Colors.black),
+              title: const Text('Montar com IA'),
+              subtitle: const Text('Descreva o treino; requer conta SenpAI'),
+              onTap: () => Navigator.of(ctx).pop(3),
+            ),
           ],
         ),
       ),
@@ -90,8 +97,10 @@ class _FichasAbaState extends State<FichasAba> {
         await _abrirEditor(null);
       case 1:
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelosPage()));
-      default:
+      case 2:
         await lerFichaImpressa(context);
+      default:
+        await montarComIa(context);
     }
   }
 

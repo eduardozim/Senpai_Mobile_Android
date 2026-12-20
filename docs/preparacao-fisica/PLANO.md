@@ -77,7 +77,7 @@ Pedido: montar um treino conforme a necessidade (ashisabaki, velocidade do golpe
 - **Focos**: ashisabaki, velocidade do datotsu, explosão do fumikomi, resistência de shiai, controle de punho e antebraço (tenouchi), prevenção de lesões (Aquiles, panturrilha, ombro, punho, lombar), postura e core.
 - **Primeiro passo, sem IA**: modelos prontos por foco, montados a partir do catálogo. Funcionam sem internet e servem de reserva quando a IA não estiver disponível.
 - **Com IA**: o kendoca descreve a necessidade ("quero chegar mais rápido no men e cansar menos no terceiro shiai"). A IA devolve uma ficha em **formato estruturado (JSON)** usando **apenas exercícios do catálogo**. O app valida, mostra para revisão e o kendoca aceita ou edita antes de salvar.
-- **Arquitetura**: a chamada à IA passa por um **backend** (provavelmente o SenpaiAI). **Nenhuma chave de API fica dentro do app**, porque um APK pode ser descompilado.
+- **Arquitetura**: a chamada à IA passa por um **backend**: o Senpai-MS (D-007; contrato em [CONTRATO_SENPAI_MS.md](CONTRATO_SENPAI_MS.md)). **Nenhuma chave de API fica dentro do app**, porque um APK pode ser descompilado.
   - Recomendação: Claude API (`claude-opus-5-5`) com saída estruturada (`output_config.format`), validação do JSON no backend e no app, e um modelo de reserva configurado no servidor. O modelo e o custo ficam isolados no backend e podem ser trocados sem atualizar o app.
 - Enviar o perfil para a IA exige consentimento. Mandar só o necessário: sem nome nem dados de identificação.
 
@@ -113,8 +113,7 @@ Pedido: exportar dados ou conectar com o SenpaiAI, que está em desenvolvimento.
 
 - **Formato de troca versionado** (`schemaVersion`) definido desde o início. O mesmo JSON serve para backup, exportação e futura sincronização.
 - **Exportar** para arquivo JSON (completo) e CSV (sessões e séries, para planilha), com compartilhamento pelo Android. **Importar** o JSON (backup e restauração ao trocar de celular).
-- **SenpaiAI**: sincronização por API autenticada quando o backend existir. Definir junto com o time do SenpaiAI: autenticação, contrato da API, quem vence em caso de conflito, e se o SenpaiAI também é o backend da IA (R4).
-- Como o SenpaiAI está em desenvolvimento, o contrato JSON deste módulo pode servir de proposta inicial para o lado deles.
+- **Senpai-MS**: login com MFA (sessão por Bearer) e backup na nuvem do documento `senpai.treino` inteiro, com controle de versão e escolha do kendoca em caso de conflito (D-028, D-031). O Senpai-MS também é o backend da IA (R4). Proposta de implementação do lado de lá: [PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md).
 
 ### R8. Ler ficha impressa pela câmera
 
@@ -166,8 +165,9 @@ lib/treino/
   dados/            banco local (repositórios), catálogo inicial, export/import
   progressao/       motor de regras de progressão (Dart puro, 100% testado)
   evolucao/         cálculos de evolução e do painel (Dart puro)
-  ia/               cliente do backend de IA (só HTTP para o SenpaiAI, sem chave no app)
+  ia/               contrato da IA (pedido e validação da resposta) e serviço (sem chave no app)
   wearable/         adaptadores Health Connect / BLE (atrás de uma interface)
+lib/senpai/                cliente do Senpai-MS: ambientes, HTTP, erros RFC 9457, conta com MFA, tarefas, backup na nuvem
 lib/pages/treino/         telas
 test/treino_*_test.dart   testes
 ```
@@ -184,7 +184,7 @@ test/treino_*_test.dart   testes
 | **F1: MVP** | Fichas e exercícios, agendamento, sessão em checklist por série, timer de descanso, card no menu | R1, R2 | F0 |
 | **F2: Evolução e progressão** | Motor de regras + tela de sugestões, gráficos por exercício, aderência, exportação/importação JSON e CSV | R3, R5, R7 (arquivo) | F1 |
 | **F3: Treino por foco** | Perfil do kendoca, agenda de keiko/shiai, modelos prontos por foco, redução antes de shiai, testes de desempenho, leitura de ficha impressa no aparelho (OCR) | R4 (sem IA), R2, R3, R5, R8 (A) | F2 |
-| **F4: IA e SenpaiAI** | Geração de ficha com IA via backend, leitura de ficha impressa com IA, sincronização com o SenpaiAI | R4, R7, R8 (B) | backend do SenpaiAI |
+| **F4: IA e Senpai-MS** | F4-A (app): conta SenpAI, montar e ler ficha com IA, backup na nuvem. F4-B (Senpai-MS): autenticação móvel, domínio `preparacao`, IA por adaptador (Claude, Bedrock, Foundry). F4-C: metas do professor e compartilhamento | R4, R7, R8 (B) | aprovação no Senpai-MS |
 | **F5: Wearables** | Health Connect (pós-sessão) e depois FC ao vivo via BLE | R6 | F1; aparelho para teste |
 
 O MVP (F1) já é útil sozinho: substitui a ficha de papel e o caderno. A exportação entra cedo (F2) porque também é o backup dos dados.
@@ -208,8 +208,8 @@ O catálogo de exercícios, as faixas de repetição e as regras de progressão 
 
 ## 9. Perguntas em aberto
 
-1. **SenpaiAI**: já existe API, linguagem e hospedagem definidas? Ele pode ser o backend da IA (R4)?
-2. **Contas**: o app vai ter login de verdade (hoje o botão "ENTRAR" só abre o menu)? A sincronização com o SenpaiAI depende disso.
+1. ~~**SenpaiAI**: já existe API?~~ Respondida: o Senpai-MS (FastAPI, PostgreSQL, AWS na F12 e Azure por adaptadores) é o backend da IA e da nuvem (D-007).
+2. ~~**Contas**~~ Respondida: login opcional com a conta do Senpai-MS, com MFA, em "Conta SenpAI" (D-028). O app continua funcionando sem conta.
 3. **Smartwatch**: qual relógio ou cinta você usa? Isso decide entre Health Connect e BLE primeiro.
 4. **Plataforma**: só Android, ou iOS também (afeta wearables: Apple Health em vez de Health Connect)?
 5. **Usuários**: o app é para você, para um dojo (sensei acompanhando alunos) ou público? Acompanhamento pelo sensei muda bastante o modelo de dados.

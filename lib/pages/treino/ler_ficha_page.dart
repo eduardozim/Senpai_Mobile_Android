@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../treino/ia/contrato_ia.dart';
 import '../../treino/leitura/leitor_ficha.dart';
 import '../../treino/leitura/leitor_texto.dart';
 import '../../treino/modelos/comum.dart';
@@ -13,9 +14,10 @@ import '../../treino/treino_servicos.dart';
 import 'exercicio_form_page.dart';
 import 'exercicios_aba.dart';
 import 'ficha_editor_page.dart';
+import 'ia_acoes.dart';
 import 'treino_comum.dart';
 
-enum _Fonte { camera, galeria, texto }
+enum _Fonte { camera, galeria, texto, ia }
 
 /// Leitor de texto das fotos. Trocável nos testes.
 LeitorTexto leitorTextoPadrao = const LeitorTextoMlKit();
@@ -48,11 +50,18 @@ Future<void> lerFichaImpressa(BuildContext context) async {
             subtitle: const Text('Ficha recebida como mensagem'),
             onTap: () => Navigator.of(ctx).pop(_Fonte.texto),
           ),
+          ListTile(
+            leading: const Icon(Icons.auto_awesome_outlined, color: Colors.black),
+            title: const Text('Ler com IA'),
+            subtitle: const Text('Para fotos difíceis; requer conta SenpAI'),
+            onTap: () => Navigator.of(ctx).pop(_Fonte.ia),
+          ),
         ],
       ),
     ),
   );
   if (fonte == null || !context.mounted) return;
+  if (fonte == _Fonte.ia) return _lerComIa(context);
 
   List<LinhaTexto>? linhas;
   if (fonte == _Fonte.texto) {
@@ -69,22 +78,68 @@ Future<void> lerFichaImpressa(BuildContext context) async {
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoLeituraPage(linhas: linhas!)));
 }
 
-Future<List<LinhaTexto>?> _lerFoto(BuildContext context, ImageSource origem) async {
+/// Ler com IA (R8-B): a foto vai ao Senpai-MS e a resposta cai na mesma
+/// revisão da leitura no aparelho.
+Future<void> _lerComIa(BuildContext context) async {
+  final ia = await prepararIa(context);
+  if (ia == null || !context.mounted) return;
+  final origem = await showModalBottomSheet<ImageSource>(
+    context: context,
+    shape: bordaReta,
+    builder: (ctx) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const Icon(Icons.photo_camera_outlined, color: Colors.black),
+          title: const Text('Câmera'),
+          onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+        ),
+        ListTile(
+          leading: const Icon(Icons.photo_library_outlined, color: Colors.black),
+          title: const Text('Galeria'),
+          onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+        ),
+      ]),
+    ),
+  );
+  if (origem == null || !context.mounted) return;
+  final foto = await _escolherFoto(context, origem, lado: 1600);
+  if (foto == null || !context.mounted) return;
+  final bytes = await foto.readAsBytes();
+  final exercicios = await TreinoServicos.instancia.exercicios.listar();
+  if (!context.mounted) return;
+  final resposta = await comProgresso(
+    context,
+    (aoMudar, cancelado) =>
+        ia.lerFoto(bytes, catalogoParaIa(exercicios), aoMudar: aoMudar, cancelado: cancelado),
+  );
+  if (resposta == null || !context.mounted) return;
+  final leitura = leituraDaResposta(resposta, {for (final e in exercicios) e.id: e});
+  if (leitura.itens.isEmpty) {
+    avisar(context, 'A IA não encontrou exercícios na foto.');
+    return;
+  }
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoLeituraPage(leitura: leitura)));
+}
+
+Future<XFile?> _escolherFoto(BuildContext context, ImageSource origem, {double lado = 2400}) async {
   // O app declara a permissão de câmera (SenpAI Camera); por isso o Android
   // exige a permissão também para abrir a câmera do sistema.
   if (origem == ImageSource.camera && !(await Permission.camera.request()).isGranted) {
     if (context.mounted) avisar(context, 'Sem permissão para usar a câmera.');
     return null;
   }
-  final XFile? foto;
   try {
-    foto = await ImagePicker().pickImage(source: origem, maxWidth: 2400, maxHeight: 2400, imageQuality: 90);
+    return await ImagePicker().pickImage(source: origem, maxWidth: lado, maxHeight: lado, imageQuality: 85);
   } catch (_) {
     if (context.mounted) {
       avisar(context, 'Não foi possível abrir a ${origem == ImageSource.camera ? 'câmera' : 'galeria'}.');
     }
     return null;
   }
+}
+
+Future<List<LinhaTexto>?> _lerFoto(BuildContext context, ImageSource origem) async {
+  final foto = await _escolherFoto(context, origem);
   if (foto == null || !context.mounted) return null;
   showDialog<void>(
     context: context,
@@ -195,8 +250,13 @@ class _Revisao {
 /// Revisão obrigatória da ficha lida: texto original, exercício, valores e
 /// dúvidas. "Continuar" abre o editor da ficha, onde ela é salva.
 class RevisaoLeituraPage extends StatefulWidget {
-  final List<LinhaTexto> linhas;
-  const RevisaoLeituraPage({super.key, required this.linhas});
+  /// Texto lido no aparelho (o leitor monta a leitura) ...
+  final List<LinhaTexto>? linhas;
+
+  /// ... ou leitura já pronta (Ler com IA).
+  final LeituraFicha? leitura;
+  const RevisaoLeituraPage({super.key, this.linhas, this.leitura})
+      : assert((linhas == null) != (leitura == null), 'informe linhas ou leitura');
 
   @override
   State<RevisaoLeituraPage> createState() => _RevisaoLeituraPageState();
@@ -211,7 +271,7 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
     super.initState();
     TreinoServicos.instancia.exercicios.listar().then((exercicios) {
       if (!mounted) return;
-      final leitura = lerFicha(widget.linhas, exercicios);
+      final leitura = widget.leitura ?? lerFicha(widget.linhas!, exercicios);
       setState(() {
         _leitura = leitura;
         _itens.addAll([for (final l in leitura.itens) _Revisao(l, l.exercicio)]);

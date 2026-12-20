@@ -1,0 +1,347 @@
+import 'package:flutter/material.dart';
+
+import '../../senpai/config_senpai.dart';
+import '../../senpai/conta_senpai.dart';
+import '../../senpai/erros_senpai.dart';
+import '../../senpai/senpai_servicos.dart';
+import '../../treino/ia/contrato_ia.dart';
+import '../../treino/ia/servico_ia.dart';
+import '../../treino/modelos/datas.dart';
+import 'treino_comum.dart';
+
+/// Conta SenpAI (F4): servidor, login com MFA, autorização da IA e backup na
+/// nuvem. Tudo opcional.
+class ContaSenpaiPage extends StatefulWidget {
+  const ContaSenpaiPage({super.key});
+
+  @override
+  State<ContaSenpaiPage> createState() => _ContaSenpaiPageState();
+}
+
+class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
+  final _s = SenpaiServicos.instancia;
+  final _url = TextEditingController();
+  final _email = TextEditingController();
+  final _senha = TextEditingController();
+  final _codigo = TextEditingController();
+  bool _carregado = false;
+  bool _ocupado = false;
+  bool _pedirCodigo = false;
+  bool? _consentiu;
+  UsoIa? _uso;
+  DateTime? _sincronizadoEm;
+
+  @override
+  void initState() {
+    super.initState();
+    _s.carregar().then((_) async {
+      _url.text = _s.config.urlBase?.toString() ?? '';
+      if (!mounted) return;
+      setState(() => _carregado = true);
+      await _atualizarConectado();
+    });
+    _s.usuario.addListener(_mudouUsuario);
+  }
+
+  @override
+  void dispose() {
+    _s.usuario.removeListener(_mudouUsuario);
+    for (final c in [_url, _email, _senha, _codigo]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _mudouUsuario() {
+    if (mounted) setState(() {});
+  }
+
+  /// Consentimento, uso da IA e última sincronização (falhas não bloqueiam).
+  Future<void> _atualizarConectado() async {
+    if (_s.usuario.value == null) return;
+    final sincronizado = await _s.backup.sincronizadoEm();
+    bool? consentiu;
+    UsoIa? uso;
+    try {
+      consentiu = await _s.ia.temConsentimento();
+      uso = await _s.ia.uso();
+    } on ErroSenpai {
+      // Servidor sem a parte da F4-B ainda, ou fora do ar.
+    }
+    if (!mounted) return;
+    setState(() {
+      _consentiu = consentiu;
+      _uso = uso;
+      _sincronizadoEm = sincronizado;
+    });
+  }
+
+  Future<void> _executar(Future<void> Function() acao) async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    try {
+      await acao();
+    } on ErroSenpai catch (e) {
+      if (mounted) avisar(context, e.mensagem);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  Future<void> _salvarUrl() async {
+    final erro = ConfigSenpai.validarUrl(_url.text, _s.config.ambiente);
+    if (erro != null) {
+      avisar(context, erro);
+      return;
+    }
+    await _executar(() async {
+      await _s.definirUrl(_url.text);
+      if (mounted) avisar(context, 'Servidor salvo.');
+    });
+  }
+
+  Future<void> _entrar() async {
+    if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
+      avisar(context, 'Informe e-mail e senha.');
+      return;
+    }
+    await _executar(() async {
+      final etapa = await _s.conta.entrar(_email.text, _senha.text);
+      if (!mounted) return;
+      if (etapa == EtapaEntrada.configurarMfaNoSite) {
+        avisar(context, 'Ative a verificação em duas etapas pelo site do SenpAI e depois entre pelo app.');
+        return;
+      }
+      setState(() => _pedirCodigo = true);
+    });
+  }
+
+  Future<void> _verificar() async {
+    if (_codigo.text.trim().isEmpty) {
+      avisar(context, 'Informe o código do aplicativo autenticador.');
+      return;
+    }
+    await _executar(() async {
+      final u = await _s.conta.verificarMfa(_codigo.text);
+      _s.usuario.value = u;
+      _senha.clear();
+      _codigo.clear();
+      _pedirCodigo = false;
+      await _atualizarConectado();
+    });
+  }
+
+  Future<void> _sair() async {
+    final ok = await confirmar(context,
+        titulo: 'Sair da conta?', mensagem: 'Os dados deste celular continuam aqui.', acao: 'SAIR');
+    if (ok) await _executar(_s.sair);
+  }
+
+  Future<void> _alternarConsentimento() async {
+    if (_consentiu == true) {
+      final ok = await confirmar(context,
+          titulo: 'Retirar autorização?',
+          mensagem: 'O app deixa de enviar dados para a IA até você autorizar de novo.',
+          acao: 'RETIRAR');
+      if (!ok) return;
+      await _executar(() async {
+        await _s.ia.revogarConsentimento();
+        setState(() => _consentiu = false);
+      });
+    } else {
+      if (!await mostrarTermoIa(context)) return;
+      await _executar(() async {
+        await _s.ia.consentir();
+        setState(() => _consentiu = true);
+      });
+    }
+  }
+
+  Future<void> _enviarBackup() => _executar(() async {
+        try {
+          await _s.backup.enviar();
+        } on ErroSenpai catch (e) {
+          if (e.tipo != TipoErroSenpai.conflito || !mounted) rethrow;
+          final substituir = await confirmar(context,
+              titulo: 'A nuvem tem dados mais novos',
+              mensagem: 'Outro celular enviou um backup depois deste. Substituir pelo deste celular? '
+                  'Para juntar os dois, baixe primeiro e depois envie.',
+              acao: 'SUBSTITUIR');
+          if (!substituir) return;
+          await _s.backup.enviar(substituir: true);
+        }
+        _sincronizadoEm = await _s.backup.sincronizadoEm();
+        if (mounted) avisar(context, 'Backup enviado para a nuvem.');
+      });
+
+  Future<void> _baixarBackup() async {
+    final ok = await confirmar(context,
+        titulo: 'Baixar da nuvem?',
+        mensagem: 'O backup da nuvem é juntado aos dados deste celular. Nada daqui é apagado.',
+        acao: 'BAIXAR');
+    if (!ok) return;
+    await _executar(() async {
+      final r = await _s.backup.baixar();
+      _sincronizadoEm = await _s.backup.sincronizadoEm();
+      if (mounted) {
+        avisar(context, 'Baixado: ${r.fichas} fichas, ${r.sessoes} sessões, ${r.testes} testes.');
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final usuario = _s.usuario.value;
+    final ambiente = _s.config.ambiente;
+    return Scaffold(
+      appBar: AppBar(title: tituloAppBar('CONTA SENPAI')),
+      body: !_carregado
+          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          : AbsorbPointer(
+              absorbing: _ocupado,
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  if (_ocupado) const LinearProgressIndicator(color: Colors.black),
+                  const Text(
+                    'A conta SenpAI é opcional. Com ela, você monta e lê fichas com IA e guarda '
+                    'um backup na nuvem. Sem ela, tudo continua funcionando neste celular.',
+                  ),
+                  const CabecalhoSecao('Servidor'),
+                  Text('Ambiente: ${ambiente.rotulo}', style: TextStyle(color: Colors.grey.shade700)),
+                  const SizedBox(height: 8),
+                  if (ambiente.enderecoEditavel)
+                    Row(children: [
+                      Expanded(
+                        child: TextField(
+                          key: const Key('url'),
+                          controller: _url,
+                          keyboardType: TextInputType.url,
+                          decoration: const InputDecoration(
+                            labelText: 'Endereço',
+                            hintText: 'http://192.168.0.10:8080',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                          ),
+                        ),
+                      ),
+                      IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar servidor', onPressed: _salvarUrl),
+                    ])
+                  else
+                    Text(_s.config.urlBase?.toString() ?? 'Não configurado neste build'),
+                  const CabecalhoSecao('Conta'),
+                  if (usuario != null) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.verified_user_outlined, color: Colors.black),
+                      title: Text(usuario.nome ?? usuario.email),
+                      subtitle: usuario.nome == null ? null : Text(usuario.email),
+                      trailing: TextButton(onPressed: _sair, child: const Text('SAIR')),
+                    ),
+                    const CabecalhoSecao('IA'),
+                    if (_consentiu == null)
+                      const Text('A IA ainda não está disponível neste servidor.')
+                    else ...[
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        activeThumbColor: Colors.black,
+                        title: const Text('Autorizo enviar dados para a IA'),
+                        subtitle: Text(_consentiu! ? 'Autorizado ($versaoTermoIa)' : 'Não autorizado'),
+                        value: _consentiu!,
+                        onChanged: (_) => _alternarConsentimento(),
+                      ),
+                      TextButton(onPressed: () => mostrarTermoIa(context, somenteLer: true), child: const Text('LER O TERMO')),
+                      if (_uso != null)
+                        Text(
+                          'Hoje: ${_uso!.fichasUsadas}/${_uso!.fichasLimite} fichas com IA, '
+                          '${_uso!.leiturasUsadas}/${_uso!.leiturasLimite} leituras.',
+                          style: TextStyle(color: Colors.grey.shade700),
+                        ),
+                    ],
+                    const CabecalhoSecao('Backup na nuvem'),
+                    Text(
+                      _sincronizadoEm == null
+                          ? 'Este celular ainda não sincronizou.'
+                          : 'Última sincronização: ${formatarData(_sincronizadoEm!)}',
+                      style: TextStyle(color: Colors.grey.shade700),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(shape: bordaReta, foregroundColor: Colors.black),
+                          onPressed: _enviarBackup,
+                          icon: const Icon(Icons.cloud_upload_outlined),
+                          label: const Text('ENVIAR'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(shape: bordaReta, foregroundColor: Colors.black),
+                          onPressed: _baixarBackup,
+                          icon: const Icon(Icons.cloud_download_outlined),
+                          label: const Text('BAIXAR'),
+                        ),
+                      ),
+                    ]),
+                  ] else if (!_s.config.configurado)
+                    const Text('Configure o servidor para entrar.')
+                  else if (!_pedirCodigo) ...[
+                    TextField(
+                      key: const Key('email'),
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'E-mail'),
+                    ),
+                    TextField(
+                      key: const Key('senha'),
+                      controller: _senha,
+                      obscureText: true,
+                      autofillHints: const [AutofillHints.password],
+                      decoration: const InputDecoration(labelText: 'Senha'),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(onPressed: _entrar, child: const Text('ENTRAR')),
+                  ] else ...[
+                    const Text('Digite o código de 6 dígitos do seu aplicativo autenticador '
+                        '(ou um código de recuperação).'),
+                    TextField(
+                      key: const Key('codigo'),
+                      controller: _codigo,
+                      keyboardType: TextInputType.visiblePassword,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      decoration: const InputDecoration(labelText: 'Código'),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(onPressed: _verificar, child: const Text('VERIFICAR')),
+                    TextButton(
+                      onPressed: () => setState(() => _pedirCodigo = false),
+                      child: const Text('VOLTAR'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+/// Mostra o termo da IA. Devolve true se o kendoca autorizou.
+Future<bool> mostrarTermoIa(BuildContext context, {bool somenteLer = false}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: bordaReta,
+      title: const Text('Envio de dados para a IA'),
+      content: const SingleChildScrollView(child: Text(termoIa)),
+      actions: somenteLer
+          ? [TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('FECHAR'))]
+          : [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('AGORA NÃO')),
+              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('AUTORIZO')),
+            ],
+    ),
+  );
+  return ok ?? false;
+}
