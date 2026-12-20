@@ -5,6 +5,7 @@ import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/treino_servicos.dart';
 import 'dores_page.dart';
+import 'evolucao_exercicio_page.dart';
 import 'exercicio_form_page.dart';
 import 'treino_comum.dart';
 
@@ -199,6 +200,19 @@ class ExercicioDetalhePage extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 32),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        shape: bordaReta,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.show_chart),
+                      label: const Text('EVOLUÇÃO'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => EvolucaoExercicioPage(exercicioId: e.id)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         shape: bordaReta,

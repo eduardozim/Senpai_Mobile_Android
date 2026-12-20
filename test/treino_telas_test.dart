@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:senpaimobile/pages/treino/agenda_aba.dart';
 import 'package:senpaimobile/pages/treino/dores_page.dart';
+import 'package:senpaimobile/pages/treino/evolucao_exercicio_page.dart';
+import 'package:senpaimobile/pages/treino/painel_aba.dart';
 import 'package:senpaimobile/pages/treino/sessao_page.dart';
 import 'package:senpaimobile/pages/treino/sugestoes_page.dart';
 import 'package:senpaimobile/pages/treino/treino_home_page.dart';
@@ -221,6 +223,39 @@ void main() {
     expect(dores.single.regiao, 'Joelho');
     expect(dores.single.intensidade, 3);
     expect(dores.single, isA<RegistroDor>());
+
+    await encerrar(tester);
+  });
+
+  testWidgets('painel mostra indicadores e abre a evolução do exercício', (tester) async {
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: PainelAba(hoje: DateTime(2026, 12, 23)))));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nenhuma sessão finalizada'), findsOneWidget);
+
+    await criarFicha();
+    final s = await servicos.sessoes.agendar(fichaId: 'f1', data: DateTime(2026, 12, 21));
+    for (final r in s.registros) {
+      await servicos.sessoes.atualizarRegistro(r.concluir());
+    }
+    await servicos.sessoes.finalizar(s.sessao.id, rpe: 7);
+    await servicos.sessoes.agendar(fichaId: 'f1', data: DateTime(2026, 12, 22)); // atrasada
+    await tester.pumpAndSettle();
+
+    expect(find.text('ADERÊNCIA'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('semanas seguidas'), findsOneWidget);
+    expect(find.text('SESSÕES POR SEMANA'), findsOneWidget);
+    expect(find.text('Membros inferiores'), findsNothing);
+    expect(find.text('Pliometria'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('Remada'), 200);
+    await tester.tap(find.text('Remada'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EvolucaoExercicioPage), findsOneWidget);
+    expect(find.text('1 sessão com séries feitas'), findsOneWidget);
+    expect(find.text('1RM estimado'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('RECORDES'), 200);
+    expect(find.text('20 kg'), findsOneWidget); // carga máxima
 
     await encerrar(tester);
   });

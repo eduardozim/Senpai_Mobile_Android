@@ -74,7 +74,7 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 ## 🏋️ Preparação Física (em desenvolvimento)
 
-Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disponível (F1): catálogo de exercícios, fichas, agenda com repetição semanal e execução da sessão em checklist com timer de descanso. Planejado: progressão de carga, evolução, treino por foco com IA, leitura de ficha impressa, wearables e integração com o SenpaiAI.
+Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disponível: catálogo de exercícios, fichas, agenda com repetição semanal, execução da sessão em checklist com timer de descanso (F1); sugestões de progressão, registro de dor, painel de evolução, backup JSON, planilha CSV e importação (F2). Planejado: treino por foco com IA, leitura de ficha impressa, wearables e integração com o SenpaiAI.
 
 * **Código**: telas em `lib/pages/treino/`, modelos e banco (drift) em `lib/treino/`. Depois de alterar `lib/treino/dados/banco.dart`, rode `dart run build_runner build`.
 

@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F2 em andamento. F2-A (progressão e dor) concluída; próxima: F2-B (gráficos, painel, exportação e importação)
+**Fase atual:** F2 concluída (F2-A e F2-B), aguardando teste do usuário. Próxima: F3, treino por foco
 **Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -16,9 +16,9 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | 🔄 | Parte da F1 concluída (agenda, repetição semanal, checklist, descanso, RPE). Agenda de keiko/shiai fica para a F3 |
 | R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | 🔄 | Regras, semana leve, bloqueio por dor e tela de sugestões prontos (F2-A). Redução antes de shiai fica para a F3. Valores iniciais precisam de revisão profissional |
 | R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | ⏸️ | IA depende de um backend (pergunta 1) |
-| R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 📋 | |
+| R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 🔄 | Painel geral e evolução por exercício prontos (F2-B). Faltam testes de desempenho e linha do tempo com marcos (F3) |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
-| R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Sincronização depende do SenpaiAI (perguntas 1 e 2). Modelos já têm toJson/fromJson |
+| R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Arquivo pronto na F2-B: backup JSON (`senpai.treino`, schemaVersion 1), planilha CSV e importação. Sincronização depende do SenpaiAI (perguntas 1 e 2) |
 | R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 📋 | Incluído em 2026-12-19 |
 
 ## 2. Tarefas por fase
@@ -51,15 +51,16 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 
 Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** (T2.5 a T2.8, gráficos, painel e arquivo).
 
-- [x] T2.1 Motor de regras de progressão (Dart puro) para força, velocidade, resistência e prevenção (`lib/treino/progressao/regras_progressao.dart`)
-- [x] T2.2 Regras de falha, semana leve (deload) e bloqueio por dor
-- [x] T2.3 Tela de sugestões: aceitar ou recusar, com o motivo explicado; aviso na Agenda e resumo ao finalizar a sessão
-- [x] T2.4 Registro de dor: tela própria, botão na sessão e no detalhe do exercício
-- [x] T2.4a Banco versão 2 (tabelas de sugestões e de dor, migração da v1) e testes (`test/treino_progressao_test.dart`, `test/treino_sugestoes_test.dart`, telas em `test/treino_telas_test.dart`)
-- [ ] T2.5 Gráficos por exercício: carga, 1RM estimado, volume
-- [ ] T2.6 Painel geral: aderência, sessões por semana, volume por categoria
-- [ ] T2.7 Exportação JSON (com `schemaVersion`) e CSV, compartilhamento
-- [ ] T2.8 Importação do JSON (restauração de backup)
+- [x] T2.1 Motor de regras de progressão (Dart puro) para força, velocidade, resistência e prevenção (`lib/treino/progressao/regras_progressao.dart`) (ac1ffd7)
+- [x] T2.2 Regras de falha, semana leve (deload) e bloqueio por dor (ac1ffd7)
+- [x] T2.3 Tela de sugestões: aceitar ou recusar, com o motivo explicado; aviso na Agenda e resumo ao finalizar a sessão (ac1ffd7)
+- [x] T2.4 Registro de dor: tela própria, botão na sessão e no detalhe do exercício (ac1ffd7)
+- [x] T2.4a Banco versão 2 (tabelas de sugestões e de dor, migração da v1) e testes (`test/treino_progressao_test.dart`, `test/treino_sugestoes_test.dart`, telas em `test/treino_telas_test.dart`) (ac1ffd7)
+- [x] T2.5 Evolução por exercício: gráfico de 1RM estimado, carga máxima, volume e melhor série, recordes e últimas sessões (`lib/treino/evolucao/estatisticas.dart`, `evolucao_exercicio_page.dart`)
+- [x] T2.6 Aba Painel: aderência (30 dias e total), semanas seguidas, RPE médio, sessões por semana, séries por categoria e exercícios com histórico
+- [x] T2.7 Exportação: backup JSON (`formato: senpai.treino`, `schemaVersion: 1`) e planilha CSV, compartilhados pelo Android (`lib/treino/dados/backup.dart`, `exportacao_repositorio.dart`)
+- [x] T2.8 Importação do backup: validação completa antes de gravar, resumo para confirmar e mesclagem pelo id
+- [x] T2.9 Testes: `test/treino_evolucao_test.dart`, `test/treino_backup_test.dart` e painel em `test/treino_telas_test.dart`
 
 ### F3: Treino por foco (R4 sem IA, R2, R3, R5)
 
@@ -97,7 +98,7 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 | D-004 | 2026-12-19 | Armazenamento local com drift (SQLite); código gerado (`banco.g.dart`) versionado no git | Consultas tipadas e migrações versionadas; `shared_preferences` não atende o histórico | Aceita |
 | D-004a | 2026-12-19 | Ao agendar, o planejado de cada série é copiado da ficha para a sessão | Editar a ficha não pode reescrever o histórico nem sessões já agendadas | Aceita |
 | D-004b | 2026-12-19 | Ficha com sessões não é excluída, só arquivada; exercícios do catálogo só podem ser arquivados | Preservar o histórico; ids do catálogo são fixos e referenciados por fichas e pela IA | Aceita |
-| D-005 | — | Biblioteca de gráficos | Escolher na F2 | Aberta |
+| D-005 | 2026-12-20 | Gráficos com `fl_chart` (1.3) | Mais usada no Flutter, Dart puro sem código nativo, tem linha e barras | Aceita |
 | D-006 | — | Wearable inicial: Health Connect ou BLE | Depende do aparelho do usuário | Aberta |
 | D-007 | — | Backend da IA: SenpaiAI ou serviço separado | Depende do estágio do SenpaiAI | Aberta |
 | D-009 | 2026-12-19 | Repetição semanal cria todas as sessões de uma vez (dias da semana × número de semanas, até 12) | Simples e visível na agenda; regra de repetição sem fim fica para depois, se fizer falta | Aceita |
@@ -108,6 +109,9 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 | D-014 | 2026-12-20 | Semana leve sugerida depois de 5 semanas seguidas com treino (contadas depois da última semana leve aceita, sem repetir em menos de 7 dias). Ao aceitar, as sessões planejadas dos próximos 7 dias ficam com 40% menos séries (mínimo 1), sem mudar a ficha | PLANO, R3 (4 a 6 semanas, −40%). Revisar com profissional | Aceita |
 | D-015 | 2026-12-20 | As regras só contam sessões com o planejado igual ao atual do item; sessões em que o item não foi feito são ignoradas. Sem RPE por série, vale o RPE da sessão | Depois de uma mudança na ficha a contagem recomeça, o que evita sugerir duas vezes a mesma progressão | Aceita |
 | D-016 | 2026-12-20 | Detalhes das regras: força e resistência sobem +1 repetição (ou direto ao menor realizado) até o topo da faixa; sem faixa, +10% no alvo; prevenção +1 repetição ou +10% e +1 kg no topo; velocidade +2,5 kg ou troca de variação; falha 3× reduz 10% da carga (arredondado a 0,5 kg) ou do alvo. Sugestão de um item que mudou antes da resposta vira "obsoleta" | Complementa o R3 onde o PLANO não define. Valores iniciais, para revisão profissional | Aceita |
+| D-017 | 2026-12-20 | Volume semanal por categoria contado em séries feitas, não em kg. Volume em kg e 1RM estimado (Epley) só para exercícios medidos em repetições com carga. Aderência = feitas (concluídas ou parciais) ÷ sessões com data antes de hoje mais as de hoje já finalizadas | Séries valem para qualquer exercício (prancha, corda, saltos). Sessão de hoje ainda não feita não conta como falta | Aceita |
+| D-018 | 2026-12-20 | Importação mescla pelo id: o registro com o mesmo id fica igual ao do backup (ficha com os itens dele, sessão com as séries dele) e nada que exista só no aparelho é apagado. Tudo é validado antes de gravar (tudo ou nada). Backup de versão de formato mais nova é recusado | Atende a troca de celular sem risco de apagar dados | Aceita |
+| D-019 | 2026-12-20 | Backup exporta só exercícios criados pelo kendoca e os ids do catálogo arquivados. CSV com uma linha por série das sessões não planejadas, separador `;`, vírgula decimal, BOM UTF-8 e data dd/mm/aaaa | O catálogo vem com o app. O CSV abre direto no Excel em português | Aceita |
 | D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
 
 ## 4. Histórico de mudanças
@@ -120,6 +124,7 @@ Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** 
 | 2026-12-19 | F1 concluída: telas do módulo (`lib/pages/treino/`), card no menu, ações de sessão no repositório e 13 testes novos. Falta o teste no aparelho (T1.11) |
 | 2026-12-20 | T1.11 aprovado pelo usuário no emulador. F2 dividida em F2-A e F2-B |
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
+| 2026-12-20 | F2-B concluída: aba Painel, evolução por exercício, backup JSON, planilha CSV e importação; pacotes `fl_chart`, `share_plus`, `path_provider` e `file_picker`; 16 testes novos. Decisões D-005 e D-017 a D-019. "Registro de dor" foi para o menu ⋮ junto com exportar e importar. Linha do tempo com sugestões aceitas e marcos (R5) fica para a F3 |
 
 ## Como atualizar
 

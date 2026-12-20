@@ -93,7 +93,7 @@ Pedido: acompanhar a evolução do kendoca e o resultado dos treinos.
   - número de suburi em 1 minuto (resistência e velocidade);
   - prancha em segundos (core).
 - Linha do tempo com sugestões aceitas e marcos (PR, shiai).
-- Gráficos com uma biblioteca leve (a definir em D-005).
+- Gráficos com `fl_chart` (D-005). Implementado na F2-B: aba Painel e evolução por exercício.
 
 ### R6. Integração com smartwatch e gadgets
 
@@ -161,9 +161,10 @@ lib/treino/
   modelos/          classes puras + toJson/fromJson (como tabata_config.dart)
   dados/            banco local (repositórios), catálogo inicial, export/import
   progressao/       motor de regras de progressão (Dart puro, 100% testado)
+  evolucao/         cálculos de evolução e do painel (Dart puro)
   ia/               cliente do backend de IA (só HTTP para o SenpaiAI, sem chave no app)
   wearable/         adaptadores Health Connect / BLE (atrás de uma interface)
-lib/pages/treino_*.dart   telas
+lib/pages/treino/         telas
 test/treino_*_test.dart   testes
 ```
 

@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import 'agenda_aba.dart';
 import 'dores_page.dart';
 import 'exercicios_aba.dart';
+import 'exportacao_acoes.dart';
 import 'fichas_aba.dart';
+import 'painel_aba.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
-/// Entrada do módulo Preparação Física: abas Agenda, Fichas e Exercícios.
+enum _AcaoMenu { dores, backup, planilha, importar }
+
+/// Entrada do módulo Preparação Física: abas Agenda, Fichas, Exercícios e
+/// Painel.
 class TreinoHomePage extends StatelessWidget {
   final int abaInicial;
   const TreinoHomePage({super.key, this.abaInicial = 0});
@@ -15,7 +20,7 @@ class TreinoHomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       initialIndex: abaInicial,
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -28,26 +33,40 @@ class TreinoHomePage extends StatelessWidget {
               tooltip: 'Sugestões de progressão',
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
             ),
-            IconButton(
-              icon: const Icon(Icons.healing_outlined),
-              tooltip: 'Registro de dor',
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DoresPage())),
+            PopupMenuButton<_AcaoMenu>(
+              tooltip: 'Mais opções',
+              onSelected: (a) => switch (a) {
+                _AcaoMenu.dores =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DoresPage())),
+                _AcaoMenu.backup => exportarBackup(context),
+                _AcaoMenu.planilha => exportarPlanilha(context),
+                _AcaoMenu.importar => importarBackup(context),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: _AcaoMenu.dores, child: Text('Registro de dor')),
+                PopupMenuDivider(),
+                PopupMenuItem(value: _AcaoMenu.backup, child: Text('Exportar backup (JSON)')),
+                PopupMenuItem(value: _AcaoMenu.planilha, child: Text('Exportar planilha (CSV)')),
+                PopupMenuItem(value: _AcaoMenu.importar, child: Text('Importar backup')),
+              ],
             ),
           ],
           bottom: const TabBar(
             indicatorColor: Colors.white,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white60,
-            labelStyle: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+            labelPadding: EdgeInsets.symmetric(horizontal: 4),
+            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
             tabs: [
               Tab(text: 'AGENDA'),
               Tab(text: 'FICHAS'),
               Tab(text: 'EXERCÍCIOS'),
+              Tab(text: 'PAINEL'),
             ],
           ),
         ),
         body: const TabBarView(
-          children: [AgendaAba(), FichasAba(), ExerciciosAba()],
+          children: [AgendaAba(), FichasAba(), ExerciciosAba(), PainelAba()],
         ),
       ),
     );

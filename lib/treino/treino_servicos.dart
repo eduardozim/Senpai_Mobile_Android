@@ -1,6 +1,8 @@
 import 'dados/banco.dart';
 import 'dados/dor_repositorio.dart';
+import 'dados/evolucao_repositorio.dart';
 import 'dados/exercicio_repositorio.dart';
+import 'dados/exportacao_repositorio.dart';
 import 'dados/ficha_repositorio.dart';
 import 'dados/sessao_repositorio.dart';
 import 'dados/sugestao_repositorio.dart';
@@ -16,6 +18,8 @@ class TreinoServicos {
   late final sessoes = SessaoRepositorio(banco);
   late final sugestoes = SugestaoRepositorio(banco);
   late final dores = DorRepositorio(banco);
+  late final evolucao = EvolucaoRepositorio(banco);
+  late final exportacao = ExportacaoRepositorio(banco);
 
   TreinoServicos(this.banco);
 
