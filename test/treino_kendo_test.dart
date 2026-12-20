@@ -263,7 +263,10 @@ void main() {
         final v2 = BancoTreino(NativeDatabase(arquivo));
         await v2.customStatement('DROP TABLE perfis');
         await v2.customStatement('DROP TABLE eventos_kendo');
+        await v2.customStatement('DROP TABLE testes_desempenho');
         await v2.customStatement('ALTER TABLE sugestoes_progressao DROP COLUMN evento_id');
+        await v2.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
+        await v2.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
         await v2.customStatement('PRAGMA user_version = 2');
         await v2.close();
 

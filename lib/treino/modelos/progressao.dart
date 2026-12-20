@@ -65,6 +65,7 @@ class ValoresItem {
         faixaMax: i.faixaMax,
         cargaKg: cargaKg,
         descansoS: descansoS,
+        grupo: i.grupo,
       );
 
   @override

@@ -183,6 +183,10 @@ class ExercicioDetalhePage extends StatelessWidget {
                       ].join(' · '),
                       style: TextStyle(color: Colors.grey.shade700),
                     ),
+                    if (e.sinonimos.isNotEmpty) ...[
+                      const CabecalhoSecao('Outros nomes'),
+                      Text(e.sinonimos.join(', ')),
+                    ],
                     if (e.equipamento.isNotEmpty) ...[
                       const CabecalhoSecao('Equipamento'),
                       Text(e.equipamento),

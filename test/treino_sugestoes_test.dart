@@ -185,6 +185,9 @@ void main() {
       await v1.customStatement('DROP TABLE registros_dor');
       await v1.customStatement('DROP TABLE perfis');
       await v1.customStatement('DROP TABLE eventos_kendo');
+      await v1.customStatement('DROP TABLE testes_desempenho');
+      await v1.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
+      await v1.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
       await v1.customStatement('PRAGMA user_version = 1');
       await v1.close();
 

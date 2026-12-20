@@ -35,9 +35,9 @@ class FichaRepositorio {
     final erro = completa.validar();
     if (erro != null) throw ArgumentError(erro);
     final ficha = completa.ficha;
+    final normalizados = normalizarGrupos(completa.itens);
     final itens = [
-      for (var i = 0; i < completa.itens.length; i++)
-        completa.itens[i].copyWith(fichaId: ficha.id, ordem: i),
+      for (var i = 0; i < normalizados.length; i++) normalizados[i].copyWith(fichaId: ficha.id, ordem: i),
     ];
     final ids = itens.map((i) => i.id).toSet();
     if (ids.length != itens.length) throw ArgumentError('Itens com id repetido');
@@ -82,6 +82,7 @@ class FichaRepositorio {
             faixaMax: item.faixaMax,
             cargaKg: item.cargaKg,
             descansoS: item.descansoS,
+            grupo: item.grupo,
           ),
       ],
     );

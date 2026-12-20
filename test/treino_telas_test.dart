@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:senpaimobile/pages/treino/agenda_aba.dart';
 import 'package:senpaimobile/pages/treino/dores_page.dart';
 import 'package:senpaimobile/pages/treino/evolucao_exercicio_page.dart';
+import 'package:senpaimobile/pages/treino/ficha_editor_page.dart';
 import 'package:senpaimobile/pages/treino/linha_do_tempo_page.dart';
 import 'package:senpaimobile/pages/treino/painel_aba.dart';
 import 'package:senpaimobile/pages/treino/perfil_page.dart';
@@ -389,6 +390,98 @@ void main() {
     expect(find.text('Testes de desempenho'), findsNWidgets(2));
     expect(find.textContaining('Prancha 75 s (25% melhor)'), findsOneWidget);
     expect(find.text('Dor: Joelho (4/10)'), findsOneWidget);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('lê uma ficha colada, revisa, cria o exercício que falta e salva com bi-set', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: TreinoHomePage(abaInicial: 1)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Nova ficha'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ler ficha impressa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Colar texto'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField),
+      'Treino B - costas\nBi-set: Remada 3x12 + Face pull 3x15\nSupino inclinado 4x10 30kg\nPrancha 3x30s',
+    );
+    await tester.tap(find.text('LER'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 exercícios lidos, 1 para conferir.'), findsOneWidget);
+    expect(find.text('BI-SET'), findsNWidgets(2));
+    expect(find.text('Escolher exercício'), findsOneWidget);
+
+    // Sem exercício escolhido, não continua.
+    await tester.tap(find.byTooltip('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha o exercício de "Supino inclinado".'), findsOneWidget);
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Escolher exercício'));
+    await tester.tap(find.text('Escolher exercício'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criar "Supino inclinado"'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Salvar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Supino inclinado'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('4 exercícios lidos.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Continuar'));
+    await tester.pumpAndSettle();
+    expect(find.text('NOVA FICHA'), findsOneWidget);
+    expect(find.text('BI-SET 1/2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Salvar'));
+    await tester.pumpAndSettle();
+
+    final ficha = (await servicos.fichas.listar()).single;
+    expect(ficha.nome, 'Treino B - costas');
+    expect(ficha.origem, OrigemFicha.foto);
+    final itens = (await servicos.fichas.obter(ficha.id))!.itens;
+    expect(itens.map((i) => (i.series, i.alvo, i.cargaKg, i.grupo)), [
+      (3, 12, null, 1),
+      (3, 15, null, 1),
+      (4, 10, 30.0, null),
+      (3, 30, null, null),
+    ]);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('junta exercícios em bi-set no editor e a sessão não descansa entre eles', (tester) async {
+    final ficha = await criarFicha();
+    await tester.pumpWidget(MaterialApp(home: FichaEditorPage(original: ficha)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Juntar com o próximo (bi-set/tri-set)'));
+    await tester.pumpAndSettle();
+    expect(find.text('BI-SET 1/2'), findsOneWidget);
+    expect(find.text('BI-SET 2/2'), findsOneWidget);
+    await tester.tap(find.byTooltip('Salvar'));
+    await tester.pumpAndSettle();
+    expect((await servicos.fichas.obter('f1'))!.itens.map((i) => i.grupo), [1, 1]);
+
+    final s = await servicos.sessoes.agendar(fichaId: 'f1', data: DateTime(2026, 12, 21));
+    await tester.pumpWidget(const SizedBox()); // o editor fechou a única rota
+    await tester.pumpWidget(MaterialApp(home: SessaoPage(sessaoId: s.sessao.id)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('BI-SET 1/2'), findsOneWidget);
+
+    // 1º exercício do bi-set: sem descanso. Último: descanso normal.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pump();
+    expect(find.text('DESCANSO'), findsNothing);
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pump();
+    expect(find.text('DESCANSO'), findsOneWidget);
+    expect(find.text('1:00'), findsOneWidget);
+    await tester.tap(find.text('PULAR'));
+    await tester.pump();
 
     await encerrar(tester);
   });

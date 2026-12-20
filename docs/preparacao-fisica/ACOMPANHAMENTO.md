@@ -3,7 +3,7 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F3 em andamento. F3-A e F3-B concluídas; próxima: F3-C (ler ficha impressa)
+**Fase atual:** F3 concluída no código (F3-A, F3-B e F3-C). Falta testar a leitura de ficha com foto real no aparelho (T3.9); próxima fase: F4 (depende do backend, pergunta 1)
 **Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
@@ -19,7 +19,7 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | ✅ | Painel e evolução por exercício (F2-B); testes de desempenho e linha do tempo (F3-B) |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
 | R7 | Exportação e SenpaiAI | F2 (arquivo) / F4 (sincronização) | ⏸️ | Arquivo pronto na F2-B: backup JSON (`senpai.treino`, schemaVersion 1), planilha CSV e importação. Sincronização depende do SenpaiAI (perguntas 1 e 2) |
-| R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 📋 | Incluído em 2026-12-19 |
+| R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 🔄 | Forma A pronta (F3-C): câmera, galeria ou texto colado, leitor de padrões com bi-set/tri-set, sinônimos e revisão. Forma B (IA) na F4 |
 
 ## 2. Tarefas por fase
 
@@ -71,12 +71,15 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 - [x] T3.3 Modelos prontos para os 7 focos, ajustados por equipamento e duração; "Nova ficha" com Manual ou A partir de modelo (`lib/treino/dados/modelos_prontos.dart`, `modelos_page.dart`) (bc3edb4)
 - [x] T3.4 Semana de shiai (sugestão que reduz 50% das séries até a véspera, progressão suspensa na janela) e aviso de pernas pesadas a até 48 h de shiai ou keiko forte (`lib/treino/progressao/regras_kendo.dart`) (bc3edb4)
 - [x] T3.4a Banco versão 3 (perfil, eventos, `eventoId` nas sugestões), perfil e eventos no backup, testes (`test/treino_kendo_test.dart` e telas) (bc3edb4)
-- [x] T3.5 Testes de desempenho (salto horizontal, salto vertical, hexágono, suburi em 1 min, prancha): registro em bateria, seção no Painel com variação, lembrete a cada 6 semanas, página com gráfico, recorde e instruções (`lib/treino/evolucao/desempenho.dart`, `testes_page.dart`)
-- [x] T3.5a Linha do tempo (pendência do R5): recordes, progressões aceitas, semanas leves e de shiai, shiai e exames, testes, dores e marcos de constância, por mês (`lib/treino/evolucao/linha_do_tempo.dart`, `linha_do_tempo_page.dart`)
-- [x] T3.5b Banco versão 4 (testes), testes no backup e testes automatizados (`test/treino_desempenho_test.dart` e telas)
-- [ ] T3.6 Campo de sinônimos nos exercícios (migração do banco) e busca por nome aproximado
-- [ ] T3.7 Ler ficha impressa no aparelho (R8-A): foto pela câmera ou galeria, OCR, leitor de padrões ("4x10 40kg")
-- [ ] T3.8 Tela de revisão da ficha lida, com texto original, linhas de baixa confiança e escolha de exercício
+- [x] T3.5 Testes de desempenho (salto horizontal, salto vertical, hexágono, suburi em 1 min, prancha): registro em bateria, seção no Painel com variação, lembrete a cada 6 semanas, página com gráfico, recorde e instruções (`lib/treino/evolucao/desempenho.dart`, `testes_page.dart`) (a04d111)
+- [x] T3.5a Linha do tempo (pendência do R5): recordes, progressões aceitas, semanas leves e de shiai, shiai e exames, testes, dores e marcos de constância, por mês (`lib/treino/evolucao/linha_do_tempo.dart`, `linha_do_tempo_page.dart`) (a04d111)
+- [x] T3.5b Banco versão 4 (testes), testes no backup e testes automatizados (`test/treino_desempenho_test.dart` e telas) (a04d111)
+- [x] T3.6 Sinônimos nos exercícios (catálogo com sinônimos prontos, campo "Outros nomes" no formulário) e busca por nome aproximado no catálogo (`lib/treino/leitura/busca_exercicio.dart`)
+- [x] T3.7 Ler ficha impressa no aparelho (R8-A): câmera, galeria ou texto colado; OCR com ML Kit (alfabeto latino); leitor de padrões ("4x10 40kg", "3x8-12", "desc. 1'30\"", tabelas em colunas ou em duas linhas) (`lib/treino/leitura/leitor_ficha.dart`, `leitor_texto.dart`)
+- [x] T3.7a Bi-set e tri-set: lidos da ficha ("Bi-set:", "Tri-set", "conjugado", "superset", "A + B" na mesma linha, rótulos A1/A2), guardados no item da ficha, editáveis no editor (juntar/separar) e mostrados na sessão, sem descanso entre os exercícios do grupo
+- [x] T3.8 Tela de revisão: texto original, exercício (parecidos, catálogo ou criar na hora), séries, alvo, carga e descanso editáveis, dúvidas em destaque, texto ignorado; continua no editor da ficha, onde ela é salva com origem `foto` (`ler_ficha_page.dart`)
+- [x] T3.8a Banco versão 5 (sinônimos e grupo), regras do R8 para o ML Kit no release e testes (`test/treino_leitura_test.dart` e telas)
+- [ ] T3.9 Testar no aparelho a leitura com foto de uma ficha real
 
 ### F4: IA e SenpaiAI (R4, R7)
 
@@ -123,7 +126,9 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | D-023 | 2026-12-20 | Modelos: exercícios por duração (30 min = 4, 45 = 5, 60 = 6, 90 = 7); sem o equipamento, troca por substituto ou retira; academia inclui halteres, elástico e caixa; perfil sem equipamento marcado não restringe. Backup ganhou `perfil` e `eventos` opcionais sem mudar o `schemaVersion` | Ficha pronta que cabe na sessão e no que o kendoca tem. Campos opcionais mantêm backups antigos válidos | Aceita |
 | D-024 | 2026-12-20 | Testes fixos: salto horizontal (cm), salto vertical (cm), hexágono (s, menor é melhor), suburi em 1 min (reps) e prancha (s). Registro em bateria, tudo ou nada. Lembrete quando nunca feitos ou o último tem 6 semanas ou mais, exceto na janela de shiai. Variação mostrada como "x% melhor/pior". Fora por enquanto: T-test e testes criados pelo kendoca | Testes que só pedem fita, parede e cronômetro. PLANO pede 4 a 8 semanas | Aceita |
 | D-025 | 2026-12-20 | Linha do tempo: recorde quando carga máxima, 1RM estimado ou melhor série supera todas as sessões anteriores (a primeira é referência; volume não conta). Entram sugestões aceitas, shiai, exame e seminário passados (keiko não), baterias de testes, dores e a 10ª, 25ª, 50ª, 100ª... sessão | Marcos que explicam a evolução sem poluir a lista | Aceita |
-| D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
+| D-008 | 2026-12-20 | Leitura de ficha impressa: OCR no aparelho (ML Kit, `google_mlkit_text_recognition`, modelo latino embutido) primeiro e IA depois; foto por `image_picker`, com a permissão de câmera pedida antes (o app já declara `CAMERA`). Também aceita texto colado. Custo medido no APK release: +12,4 MB por arquitetura (biblioteca nativa de 11 MB e 1,3 MB de modelos); o APK universal passou de 22,3 MB para 52,3 MB | Funciona sem internet e a foto não sai do aparelho. Alternativa, se o tamanho pesar: modelo pelo Google Play Services (APK cerca de 1 MB maior, modelo baixado uma vez) ou APK por arquitetura | Aceita |
+| D-026 | 2026-12-20 | Leitor de ficha: exercício aceito sem destaque com nota a partir de 0,8 (nome ou sinônimo; acentos, ordem das palavras, abreviações e erros de OCR considerados). Linha destacada quando: exercício não reconhecido ou empatado com outro, séries ou alvo ausentes (usa o padrão do objetivo sugerido pela categoria), valor fora dos limites (ignorado), valores lidos por colunas, unidade diferente da do exercício ou confiança do OCR abaixo de 0,7. Descanso sem unidade: até 10 é minuto, acima é segundo. Nada é salvo antes do editor da ficha | Revisão obrigatória com o que pode estar errado à vista | Aceita |
+| D-027 | 2026-12-20 | Bi-set e tri-set: campo `grupo` no item da ficha; itens seguidos com o mesmo grupo são feitos juntos (2 ou 3; maior é partido, um só deixa de ser grupo). Na sessão, o descanso só começa depois do último exercício do grupo. Pedido do usuário ao aprovar a F3-C | Comum em fichas de academia; sem o campo, a informação se perderia na leitura | Aceita |
 
 ## 4. Histórico de mudanças
 
@@ -136,6 +141,7 @@ Dividida em três entregas: **F3-A** (T3.1 a T3.4), **F3-B** (T3.5 e a linha do 
 | 2026-12-20 | T1.11 aprovado pelo usuário no emulador. F2 dividida em F2-A e F2-B |
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
 | 2026-12-20 | F2-B aprovada pelo usuário; F3 dividida em F3-A, F3-B e F3-C |
+| 2026-12-20 | F3-C concluída: leitura de ficha impressa (câmera, galeria ou texto), sinônimos, busca aproximada, bi-set/tri-set, banco versão 5 e 19 testes novos. Decisões D-008 (aceita), D-026 e D-027 |
 | 2026-12-20 | F3-B concluída: testes de desempenho, linha do tempo, banco versão 4 e 11 testes novos. Decisões D-024 e D-025 |
 | 2026-12-20 | F3-A concluída: perfil, agenda de Kendo, 7 modelos prontos, semana de shiai, aviso de 48 h, banco versão 3 e 19 testes novos. Decisões D-020 a D-023 |
 | 2026-12-20 | F2-B concluída: aba Painel, evolução por exercício, backup JSON, planilha CSV e importação; pacotes `fl_chart`, `share_plus`, `path_provider` e `file_picker`; 16 testes novos. Decisões D-005 e D-017 a D-019. "Registro de dor" foi para o menu ⋮ junto com exportar e importar. Linha do tempo com sugestões aceitas e marcos (R5) fica para a F3 |

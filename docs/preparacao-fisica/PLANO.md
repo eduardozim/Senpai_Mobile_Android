@@ -130,6 +130,7 @@ Pedido (2026-12-19): ao cadastrar um novo plano de treino, dar a opção de ler 
 - **Tela de revisão**: mostra cada linha lida ao lado do texto original, com séries, alvo, carga e descanso editáveis, e destaca as linhas de baixa confiança. Nada é salvo sem confirmação. Campos que a ficha impressa não traz (objetivo, faixa alvo) recebem um valor padrão sugerido pela categoria do exercício.
 - **Privacidade**: na forma A a foto não sai do aparelho. Na forma B, pede consentimento, e a foto não é guardada no servidor depois da leitura.
 - **Câmera**: o projeto já usa o pacote `camera` (na SenpAI Camera). Para esta tela, `image_picker` é mais simples, porque abre a câmera ou a galeria do próprio sistema (decisão D-008).
+- **Implementado na F3-C (forma A)**: além da câmera e da galeria, **colar texto** (ficha recebida como mensagem). O leitor entende séries × repetições, faixas, carga, descanso, tempo e distância, tabelas e **bi-set/tri-set** ("Bi-set:", "Tri-set", "conjugado", "A + B", rótulos A1/A2), que viram um grupo no item da ficha e mudam o descanso na sessão (D-026, D-027). A revisão segue para o editor da ficha, onde a ficha é salva.
 
 ## 4. Modelo de dados (rascunho)
 
@@ -137,10 +138,11 @@ Pedido (2026-12-19): ao cadastrar um novo plano de treino, dar a opção de ler 
 PerfilKendoca     graduacao?, diasKeiko[], diasKeikoForte[], diasTreino[], duracaoSessaoMin, equipamentos[], regioesSensiveis[], restricoes
                   (o próximo shiai vem dos eventos)
 Exercicio         id, nome, categoria, tipoMedida(reps|tempo|distancia), unilateral, equipamento, instrucoes, focos[], personalizado, arquivado,
-                  sinonimos[] (R8, migração futura)
+                  sinonimos[] (R8, banco versão 5)
 FichaTreino       id, nome, foco?, origem(manual|modelo|ia|foto), arquivada, criadaEm, itens[]
 ItemFicha         id, fichaId, exercicioId, ordem, objetivo(forca|velocidade|resistencia|prevencao),
-                  series, alvo (reps, segundos ou metros, conforme o tipoMedida do exercício), faixaMin?, faixaMax?, cargaKg?, descansoS
+                  series, alvo (reps, segundos ou metros, conforme o tipoMedida do exercício), faixaMin?, faixaMax?, cargaKg?, descansoS,
+                  grupo? (bi-set/tri-set: itens seguidos com o mesmo grupo; banco versão 5)
 Sessao            id, fichaId, data, status(planejada|andamento|concluida|parcial|pulada),
                   iniciadaEm?, concluidaEm?, rpeSessao?, observacao?, fcMedia?, fcMax?, fonteWearable?
 RegistroSerie     id, sessaoId, itemFichaId, exercicioId, ordemItem, numero, objetivo,
@@ -154,7 +156,7 @@ TesteDesempenho   id, tipo(saltoHorizontal|saltoVertical|hexagono|suburi1min|pra
                   (a unidade e a direção vêm do tipo)
 ```
 
-Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A); `PerfilKendoca`, `EventoKendo` e `SugestaoProgressao.eventoId`, na versão 3 (F3-A); `TesteDesempenho`, na versão 4 (F3-B).
+Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A); `PerfilKendoca`, `EventoKendo` e `SugestaoProgressao.eventoId`, na versão 3 (F3-A); `TesteDesempenho`, na versão 4 (F3-B); `Exercicio.sinonimos` e `ItemFicha.grupo`, na versão 5 (F3-C).
 
 ## 5. Arquitetura proposta
 

@@ -9,14 +9,18 @@ import 'treino_comum.dart';
 /// Criação ou edição de um exercício personalizado.
 class ExercicioFormPage extends StatefulWidget {
   final Exercicio? exercicio;
-  const ExercicioFormPage({super.key, this.exercicio});
+
+  /// Nome sugerido para um exercício novo (ex.: lido de uma ficha impressa).
+  final String? nomeInicial;
+  const ExercicioFormPage({super.key, this.exercicio, this.nomeInicial});
 
   @override
   State<ExercicioFormPage> createState() => _ExercicioFormPageState();
 }
 
 class _ExercicioFormPageState extends State<ExercicioFormPage> {
-  late final _nome = TextEditingController(text: widget.exercicio?.nome);
+  late final _nome = TextEditingController(text: widget.exercicio?.nome ?? widget.nomeInicial);
+  late final _sinonimos = TextEditingController(text: widget.exercicio?.sinonimos.join(', '));
   late final _equipamento = TextEditingController(text: widget.exercicio?.equipamento);
   late final _instrucoes = TextEditingController(text: widget.exercicio?.instrucoes);
   late var _categoria = widget.exercicio?.categoria ?? CategoriaExercicio.membrosInferiores;
@@ -27,6 +31,7 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
   @override
   void dispose() {
     _nome.dispose();
+    _sinonimos.dispose();
     _equipamento.dispose();
     _instrucoes.dispose();
     super.dispose();
@@ -42,6 +47,7 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
       equipamento: _equipamento.text.trim(),
       instrucoes: _instrucoes.text.trim(),
       focos: FocoKendo.values.where(_focos.contains).toList(),
+      sinonimos: lerSinonimos(_sinonimos.text),
       arquivado: widget.exercicio?.arquivado ?? false,
     );
     final erro = e.validar();
@@ -70,6 +76,16 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
             controller: _nome,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Nome', border: borda),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _sinonimos,
+            decoration: const InputDecoration(
+              labelText: 'Outros nomes (opcional)',
+              hintText: 'Separados por vírgula. Ex.: stiff, RDL',
+              helperText: 'Ajudam na busca e na leitura de fichas impressas',
+              border: borda,
+            ),
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<CategoriaExercicio>(

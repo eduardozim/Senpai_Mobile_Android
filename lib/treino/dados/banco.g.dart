@@ -94,6 +94,16 @@ class $ExerciciosTable extends Exercicios
         requiredDuringInsert: false,
         defaultValue: const Constant('[]'),
       ).withConverter<List<FocoKendo>>($ExerciciosTable.$converterfocos);
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> sinonimos =
+      GeneratedColumn<String>(
+        'sinonimos',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>($ExerciciosTable.$convertersinonimos);
   static const VerificationMeta _personalizadoMeta = const VerificationMeta(
     'personalizado',
   );
@@ -134,6 +144,7 @@ class $ExerciciosTable extends Exercicios
     equipamento,
     instrucoes,
     focos,
+    sinonimos,
     personalizado,
     arquivado,
   ];
@@ -245,6 +256,12 @@ class $ExerciciosTable extends Exercicios
           data['${effectivePrefix}focos'],
         )!,
       ),
+      sinonimos: $ExerciciosTable.$convertersinonimos.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}sinonimos'],
+        )!,
+      ),
       personalizado: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}personalizado'],
@@ -269,6 +286,8 @@ class $ExerciciosTable extends Exercicios
       const EnumNameConverter<TipoMedida>(TipoMedida.values);
   static TypeConverter<List<FocoKendo>, String> $converterfocos =
       const FocosConverter();
+  static TypeConverter<List<String>, String> $convertersinonimos =
+      const TextosConverter();
 }
 
 class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
@@ -280,6 +299,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
   final Value<String> equipamento;
   final Value<String> instrucoes;
   final Value<List<FocoKendo>> focos;
+  final Value<List<String>> sinonimos;
   final Value<bool> personalizado;
   final Value<bool> arquivado;
   final Value<int> rowid;
@@ -292,6 +312,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
     this.equipamento = const Value.absent(),
     this.instrucoes = const Value.absent(),
     this.focos = const Value.absent(),
+    this.sinonimos = const Value.absent(),
     this.personalizado = const Value.absent(),
     this.arquivado = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -305,6 +326,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
     this.equipamento = const Value.absent(),
     this.instrucoes = const Value.absent(),
     this.focos = const Value.absent(),
+    this.sinonimos = const Value.absent(),
     this.personalizado = const Value.absent(),
     this.arquivado = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -321,6 +343,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
     Expression<String>? equipamento,
     Expression<String>? instrucoes,
     Expression<String>? focos,
+    Expression<String>? sinonimos,
     Expression<bool>? personalizado,
     Expression<bool>? arquivado,
     Expression<int>? rowid,
@@ -334,6 +357,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
       if (equipamento != null) 'equipamento': equipamento,
       if (instrucoes != null) 'instrucoes': instrucoes,
       if (focos != null) 'focos': focos,
+      if (sinonimos != null) 'sinonimos': sinonimos,
       if (personalizado != null) 'personalizado': personalizado,
       if (arquivado != null) 'arquivado': arquivado,
       if (rowid != null) 'rowid': rowid,
@@ -349,6 +373,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
     Value<String>? equipamento,
     Value<String>? instrucoes,
     Value<List<FocoKendo>>? focos,
+    Value<List<String>>? sinonimos,
     Value<bool>? personalizado,
     Value<bool>? arquivado,
     Value<int>? rowid,
@@ -362,6 +387,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
       equipamento: equipamento ?? this.equipamento,
       instrucoes: instrucoes ?? this.instrucoes,
       focos: focos ?? this.focos,
+      sinonimos: sinonimos ?? this.sinonimos,
       personalizado: personalizado ?? this.personalizado,
       arquivado: arquivado ?? this.arquivado,
       rowid: rowid ?? this.rowid,
@@ -401,6 +427,11 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
         $ExerciciosTable.$converterfocos.toSql(focos.value),
       );
     }
+    if (sinonimos.present) {
+      map['sinonimos'] = Variable<String>(
+        $ExerciciosTable.$convertersinonimos.toSql(sinonimos.value),
+      );
+    }
     if (personalizado.present) {
       map['personalizado'] = Variable<bool>(personalizado.value);
     }
@@ -424,6 +455,7 @@ class ExerciciosCompanion extends UpdateCompanion<Exercicio> {
           ..write('equipamento: $equipamento, ')
           ..write('instrucoes: $instrucoes, ')
           ..write('focos: $focos, ')
+          ..write('sinonimos: $sinonimos, ')
           ..write('personalizado: $personalizado, ')
           ..write('arquivado: $arquivado, ')
           ..write('rowid: $rowid')
@@ -446,6 +478,7 @@ class _$ExercicioInsertable implements Insertable<Exercicio> {
       equipamento: Value(_object.equipamento),
       instrucoes: Value(_object.instrucoes),
       focos: Value(_object.focos),
+      sinonimos: Value(_object.sinonimos),
       personalizado: Value(_object.personalizado),
       arquivado: Value(_object.arquivado),
     ).toColumns(false);
@@ -886,6 +919,15 @@ class $ItensFichaTable extends ItensFicha
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _grupoMeta = const VerificationMeta('grupo');
+  @override
+  late final GeneratedColumn<int> grupo = GeneratedColumn<int>(
+    'grupo',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -899,6 +941,7 @@ class $ItensFichaTable extends ItensFicha
     faixaMax,
     cargaKg,
     descansoS,
+    grupo,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -986,6 +1029,12 @@ class $ItensFichaTable extends ItensFicha
     } else if (isInserting) {
       context.missing(_descansoSMeta);
     }
+    if (data.containsKey('grupo')) {
+      context.handle(
+        _grupoMeta,
+        grupo.isAcceptableOrUnknown(data['grupo']!, _grupoMeta),
+      );
+    }
     return context;
   }
 
@@ -1041,6 +1090,10 @@ class $ItensFichaTable extends ItensFicha
         DriftSqlType.int,
         data['${effectivePrefix}descanso_s'],
       )!,
+      grupo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grupo'],
+      ),
     );
   }
 
@@ -1065,6 +1118,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
   final Value<int?> faixaMax;
   final Value<double?> cargaKg;
   final Value<int> descansoS;
+  final Value<int?> grupo;
   final Value<int> rowid;
   const ItensFichaCompanion({
     this.id = const Value.absent(),
@@ -1078,6 +1132,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     this.faixaMax = const Value.absent(),
     this.cargaKg = const Value.absent(),
     this.descansoS = const Value.absent(),
+    this.grupo = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItensFichaCompanion.insert({
@@ -1092,6 +1147,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     this.faixaMax = const Value.absent(),
     this.cargaKg = const Value.absent(),
     required int descansoS,
+    this.grupo = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        fichaId = Value(fichaId),
@@ -1113,6 +1169,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     Expression<int>? faixaMax,
     Expression<double>? cargaKg,
     Expression<int>? descansoS,
+    Expression<int>? grupo,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1127,6 +1184,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
       if (faixaMax != null) 'faixa_max': faixaMax,
       if (cargaKg != null) 'carga_kg': cargaKg,
       if (descansoS != null) 'descanso_s': descansoS,
+      if (grupo != null) 'grupo': grupo,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1143,6 +1201,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     Value<int?>? faixaMax,
     Value<double?>? cargaKg,
     Value<int>? descansoS,
+    Value<int?>? grupo,
     Value<int>? rowid,
   }) {
     return ItensFichaCompanion(
@@ -1157,6 +1216,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
       faixaMax: faixaMax ?? this.faixaMax,
       cargaKg: cargaKg ?? this.cargaKg,
       descansoS: descansoS ?? this.descansoS,
+      grupo: grupo ?? this.grupo,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1199,6 +1259,9 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     if (descansoS.present) {
       map['descanso_s'] = Variable<int>(descansoS.value);
     }
+    if (grupo.present) {
+      map['grupo'] = Variable<int>(grupo.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1219,6 +1282,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
           ..write('faixaMax: $faixaMax, ')
           ..write('cargaKg: $cargaKg, ')
           ..write('descansoS: $descansoS, ')
+          ..write('grupo: $grupo, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1242,6 +1306,7 @@ class _$ItemFichaInsertable implements Insertable<ItemFicha> {
       faixaMax: Value(_object.faixaMax),
       cargaKg: Value(_object.cargaKg),
       descansoS: Value(_object.descansoS),
+      grupo: Value(_object.grupo),
     ).toColumns(false);
   }
 }
@@ -3942,6 +4007,7 @@ typedef $$ExerciciosTableCreateCompanionBuilder = ExerciciosCompanion Function({
   Value<String> equipamento,
   Value<String> instrucoes,
   Value<List<FocoKendo>> focos,
+  Value<List<String>> sinonimos,
   Value<bool> personalizado,
   Value<bool> arquivado,
   Value<int> rowid,
@@ -3955,6 +4021,7 @@ typedef $$ExerciciosTableUpdateCompanionBuilder = ExerciciosCompanion Function({
   Value<String> equipamento,
   Value<String> instrucoes,
   Value<List<FocoKendo>> focos,
+  Value<List<String>> sinonimos,
   Value<bool> personalizado,
   Value<bool> arquivado,
   Value<int> rowid,
@@ -4068,6 +4135,12 @@ class $$ExerciciosTableFilterComposer
   ColumnWithTypeConverterFilters<List<FocoKendo>, List<FocoKendo>, String>
   get focos => $composableBuilder(
     column: $table.focos,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get sinonimos => $composableBuilder(
+    column: $table.sinonimos,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
@@ -4206,6 +4279,11 @@ class $$ExerciciosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sinonimos => $composableBuilder(
+    column: $table.sinonimos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get personalizado => $composableBuilder(
     column: $table.personalizado,
     builder: (column) => ColumnOrderings(column),
@@ -4258,6 +4336,9 @@ class $$ExerciciosTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<List<FocoKendo>, String> get focos =>
       $composableBuilder(column: $table.focos, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get sinonimos =>
+      $composableBuilder(column: $table.sinonimos, builder: (column) => column);
 
   GeneratedColumn<bool> get personalizado => $composableBuilder(
     column: $table.personalizado,
@@ -4383,6 +4464,7 @@ class $$ExerciciosTableTableManager
                 Value<String> equipamento = const Value.absent(),
                 Value<String> instrucoes = const Value.absent(),
                 Value<List<FocoKendo>> focos = const Value.absent(),
+                Value<List<String>> sinonimos = const Value.absent(),
                 Value<bool> personalizado = const Value.absent(),
                 Value<bool> arquivado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4395,6 +4477,7 @@ class $$ExerciciosTableTableManager
                 equipamento: equipamento,
                 instrucoes: instrucoes,
                 focos: focos,
+                sinonimos: sinonimos,
                 personalizado: personalizado,
                 arquivado: arquivado,
                 rowid: rowid,
@@ -4409,6 +4492,7 @@ class $$ExerciciosTableTableManager
                 Value<String> equipamento = const Value.absent(),
                 Value<String> instrucoes = const Value.absent(),
                 Value<List<FocoKendo>> focos = const Value.absent(),
+                Value<List<String>> sinonimos = const Value.absent(),
                 Value<bool> personalizado = const Value.absent(),
                 Value<bool> arquivado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -4421,6 +4505,7 @@ class $$ExerciciosTableTableManager
                 equipamento: equipamento,
                 instrucoes: instrucoes,
                 focos: focos,
+                sinonimos: sinonimos,
                 personalizado: personalizado,
                 arquivado: arquivado,
                 rowid: rowid,
@@ -4961,6 +5046,7 @@ typedef $$ItensFichaTableCreateCompanionBuilder = ItensFichaCompanion Function({
   Value<int?> faixaMax,
   Value<double?> cargaKg,
   required int descansoS,
+  Value<int?> grupo,
   Value<int> rowid,
 });
 typedef $$ItensFichaTableUpdateCompanionBuilder = ItensFichaCompanion Function({
@@ -4975,6 +5061,7 @@ typedef $$ItensFichaTableUpdateCompanionBuilder = ItensFichaCompanion Function({
   Value<int?> faixaMax,
   Value<double?> cargaKg,
   Value<int> descansoS,
+  Value<int?> grupo,
   Value<int> rowid,
 });
 
@@ -5069,6 +5156,11 @@ class $$ItensFichaTableFilterComposer
 
   ColumnFilters<int> get descansoS => $composableBuilder(
     column: $table.descansoS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get grupo => $composableBuilder(
+    column: $table.grupo,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5173,6 +5265,11 @@ class $$ItensFichaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get grupo => $composableBuilder(
+    column: $table.grupo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FichasTableOrderingComposer get fichaId {
     final $$FichasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5255,6 +5352,9 @@ class $$ItensFichaTableAnnotationComposer
 
   GeneratedColumn<int> get descansoS =>
       $composableBuilder(column: $table.descansoS, builder: (column) => column);
+
+  GeneratedColumn<int> get grupo =>
+      $composableBuilder(column: $table.grupo, builder: (column) => column);
 
   $$FichasTableAnnotationComposer get fichaId {
     final $$FichasTableAnnotationComposer composer = $composerBuilder(
@@ -5342,6 +5442,7 @@ class $$ItensFichaTableTableManager
                 Value<int?> faixaMax = const Value.absent(),
                 Value<double?> cargaKg = const Value.absent(),
                 Value<int> descansoS = const Value.absent(),
+                Value<int?> grupo = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItensFichaCompanion(
                 id: id,
@@ -5355,6 +5456,7 @@ class $$ItensFichaTableTableManager
                 faixaMax: faixaMax,
                 cargaKg: cargaKg,
                 descansoS: descansoS,
+                grupo: grupo,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5370,6 +5472,7 @@ class $$ItensFichaTableTableManager
                 Value<int?> faixaMax = const Value.absent(),
                 Value<double?> cargaKg = const Value.absent(),
                 required int descansoS,
+                Value<int?> grupo = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItensFichaCompanion.insert(
                 id: id,
@@ -5383,6 +5486,7 @@ class $$ItensFichaTableTableManager
                 faixaMax: faixaMax,
                 cargaKg: cargaKg,
                 descansoS: descansoS,
+                grupo: grupo,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

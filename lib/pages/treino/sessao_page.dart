@@ -6,6 +6,7 @@ import '../../treino/execucao/descanso_timer.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
+import '../../treino/modelos/ficha.dart';
 import '../../treino/modelos/sessao.dart';
 import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/treino_servicos.dart';
@@ -29,6 +30,9 @@ class _SessaoPageState extends State<SessaoPage> {
   SessaoCompleta? _sessao;
   String _nomeFicha = '';
   Map<String, Exercicio> _exercicios = {};
+
+  /// Bi-set/tri-set de cada item da ficha (pelo id do item).
+  Map<String, ({int posicao, int tamanho})> _posicaoGrupo = {};
 
   bool get _finalizada {
     final s = _sessao?.sessao.status;
@@ -67,6 +71,8 @@ class _SessaoPageState extends State<SessaoPage> {
       _sessao = sessao;
       _nomeFicha = ficha?.ficha.nome ?? '';
       _exercicios = {for (final e in exercicios) e.id: e};
+      final itens = ficha?.itens ?? const <ItemFicha>[];
+      _posicaoGrupo = {for (var i = 0; i < itens.length; i++) itens[i].id: ?posicaoNoGrupo(itens, i)};
     });
   }
 
@@ -90,7 +96,11 @@ class _SessaoPageState extends State<SessaoPage> {
     }
     await _gravar(r.concluir());
     final faltam = _sessao!.registros.any((x) => !x.concluida);
-    if (faltam) {
+    final pos = _posicaoGrupo[r.itemFichaId];
+    if (faltam && pos != null && pos.posicao < pos.tamanho) {
+      // Bi-set/tri-set: segue para o próximo exercício do grupo sem descanso.
+      _timer.pular();
+    } else if (faltam) {
       _timer.iniciar(r.descansoS);
     } else {
       _timer.pular();
@@ -263,9 +273,19 @@ class _SessaoPageState extends State<SessaoPage> {
     final primeira = series.first;
     final e = _exercicios[primeira.exercicioId];
     if (e == null) return const [];
+    final pos = _posicaoGrupo[primeira.itemFichaId];
     return [
+      if (pos != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Text(
+            '${rotuloGrupo(pos.tamanho).toUpperCase()} ${pos.posicao}/${pos.tamanho}'
+            '${pos.posicao < pos.tamanho ? ' · sem descanso, siga para o próximo' : ' · descanse depois deste'}',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+          ),
+        ),
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 2),
+        padding: EdgeInsets.fromLTRB(16, pos == null ? 18 : 2, 16, 2),
         child: Text(e.nome, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       Padding(

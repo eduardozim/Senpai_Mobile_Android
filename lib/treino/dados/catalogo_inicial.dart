@@ -15,6 +15,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-agachamento-bulgaro',
     nome: 'Agachamento búlgaro',
+    sinonimos: ['Búlgaro', 'Agachamento bulgaro', 'Split squat búlgaro', 'Bulgarian split squat'],
     categoria: CategoriaExercicio.membrosInferiores,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -26,6 +27,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-afundo-lateral',
     nome: 'Afundo lateral',
+    sinonimos: ['Lunge lateral', 'Passada lateral', 'Agachamento lateral'],
     categoria: CategoriaExercicio.membrosInferiores,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -37,6 +39,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-terra-romeno',
     nome: 'Levantamento terra romeno',
+    sinonimos: ['Stiff', 'RDL', 'Terra romeno', 'Romanian deadlift'],
     categoria: CategoriaExercicio.membrosInferiores,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Barra ou halteres',
@@ -47,6 +50,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-panturrilha-unilateral',
     nome: 'Elevação de panturrilha unilateral',
+    sinonimos: ['Panturrilha em pé', 'Panturrilha unilateral', 'Elevação de panturrilha', 'Gêmeos'],
     categoria: CategoriaExercicio.membrosInferiores,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -60,6 +64,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-saltos-laterais',
     nome: 'Saltos laterais',
+    sinonimos: ['Salto lateral', 'Lateral hops'],
     categoria: CategoriaExercicio.pliometria,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Linha no chão ou obstáculo baixo',
@@ -70,6 +75,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-salto-caixa',
     nome: 'Salto na caixa',
+    sinonimos: ['Box jump', 'Salto no caixote', 'Salto na plataforma'],
     categoria: CategoriaExercicio.pliometria,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Caixa ou plataforma estável',
@@ -80,6 +86,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-salto-unilateral-frente',
     nome: 'Salto unilateral à frente',
+    sinonimos: ['Salto unipodal', 'Hop unilateral'],
     categoria: CategoriaExercicio.pliometria,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -91,6 +98,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-skipping',
     nome: 'Skipping',
+    sinonimos: ['Skip', 'Skipping alto', 'Corrida estacionária'],
     categoria: CategoriaExercicio.pliometria,
     tipoMedida: TipoMedida.tempo,
     equipamento: 'Peso corporal',
@@ -103,6 +111,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-sprint-curto',
     nome: 'Sprint curto',
+    sinonimos: ['Sprint', 'Tiro curto', 'Tiro'],
     categoria: CategoriaExercicio.condicionamento,
     tipoMedida: TipoMedida.distancia,
     equipamento: 'Espaço livre',
@@ -113,6 +122,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-corda',
     nome: 'Pular corda',
+    sinonimos: ['Corda', 'Jump rope'],
     categoria: CategoriaExercicio.condicionamento,
     tipoMedida: TipoMedida.tempo,
     equipamento: 'Corda',
@@ -123,6 +133,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-suburi-suburito',
     nome: 'Suburi com suburito',
+    sinonimos: ['Suburi', 'Suburito'],
     categoria: CategoriaExercicio.condicionamento,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Suburito (bokken pesado)',
@@ -135,6 +146,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-farmer-walk',
     nome: 'Farmer walk',
+    sinonimos: ["Farmer's walk", 'Caminhada do fazendeiro', 'Farmer'],
     categoria: CategoriaExercicio.antebracoPunho,
     tipoMedida: TipoMedida.distancia,
     equipamento: 'Halteres ou kettlebells',
@@ -145,6 +157,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-rosca-punho',
     nome: 'Rosca de punho',
+    sinonimos: ['Rosca punho', 'Flexão de punho', 'Wrist curl'],
     categoria: CategoriaExercicio.antebracoPunho,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Halter ou barra',
@@ -155,6 +168,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-extensao-punho',
     nome: 'Extensão de punho',
+    sinonimos: ['Rosca punho inversa', 'Rosca inversa de punho', 'Wrist extension'],
     categoria: CategoriaExercicio.antebracoPunho,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Halter leve',
@@ -165,6 +179,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-pronacao-supinacao',
     nome: 'Pronação e supinação com martelo',
+    sinonimos: ['Pronação e supinação', 'Pronossupinação', 'Rotação de punho com martelo'],
     categoria: CategoriaExercicio.antebracoPunho,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Martelo ou halter com carga numa ponta',
@@ -177,6 +192,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-remada',
     nome: 'Remada',
+    sinonimos: ['Remada curvada', 'Remada unilateral', 'Remada com halter', 'Remada baixa', 'Serrote'],
     categoria: CategoriaExercicio.ombro,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Halter, barra ou elástico',
@@ -187,6 +203,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-desenvolvimento',
     nome: 'Desenvolvimento',
+    sinonimos: ['Desenvolvimento de ombros', 'Desenvolvimento com halteres', 'Desenvolvimento militar', 'Shoulder press'],
     categoria: CategoriaExercicio.ombro,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Halteres',
@@ -197,6 +214,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-face-pull',
     nome: 'Face pull',
+    sinonimos: ['Facepull', 'Face pull na polia', 'Puxada para o rosto'],
     categoria: CategoriaExercicio.ombro,
     tipoMedida: TipoMedida.repeticoes,
     equipamento: 'Polia ou elástico',
@@ -209,6 +227,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-prancha',
     nome: 'Prancha',
+    sinonimos: ['Prancha frontal', 'Prancha abdominal', 'Plank'],
     categoria: CategoriaExercicio.core,
     tipoMedida: TipoMedida.tempo,
     equipamento: 'Peso corporal',
@@ -219,6 +238,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-prancha-lateral',
     nome: 'Prancha lateral',
+    sinonimos: ['Side plank', 'Prancha de lado'],
     categoria: CategoriaExercicio.core,
     tipoMedida: TipoMedida.tempo,
     unilateral: true,
@@ -230,6 +250,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-pallof-press',
     nome: 'Pallof press',
+    sinonimos: ['Pallof', 'Antirrotação'],
     categoria: CategoriaExercicio.core,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -243,6 +264,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-panturrilha-excentrica',
     nome: 'Panturrilha excêntrica no degrau',
+    sinonimos: ['Panturrilha excêntrica', 'Excêntrico de panturrilha'],
     categoria: CategoriaExercicio.mobilidadePrevencao,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,
@@ -254,6 +276,7 @@ const catalogoInicial = <Exercicio>[
   Exercicio(
     id: 'cat-mobilidade-tornozelo',
     nome: 'Mobilidade de tornozelo',
+    sinonimos: ['Mobilidade tornozelo', 'Dorsiflexão de tornozelo', 'Ankle mobility'],
     categoria: CategoriaExercicio.mobilidadePrevencao,
     tipoMedida: TipoMedida.repeticoes,
     unilateral: true,

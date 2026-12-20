@@ -77,6 +77,10 @@ class ItemFicha {
   final double? cargaKg;
   final int descansoS;
 
+  /// Itens seguidos com o mesmo grupo são feitos em conjunto: bi-set (2) ou
+  /// tri-set (3), sem descanso entre eles. null = item sozinho.
+  final int? grupo;
+
   const ItemFicha({
     required this.id,
     required this.fichaId,
@@ -89,6 +93,7 @@ class ItemFicha {
     this.faixaMax,
     this.cargaKg,
     this.descansoS = 60,
+    this.grupo,
   });
 
   ItemFicha copyWith({
@@ -101,8 +106,10 @@ class ItemFicha {
     int? faixaMax,
     double? cargaKg,
     int? descansoS,
+    int? grupo,
     bool limparFaixa = false,
     bool limparCarga = false,
+    bool limparGrupo = false,
   }) =>
       ItemFicha(
         id: id,
@@ -116,6 +123,7 @@ class ItemFicha {
         faixaMax: limparFaixa ? null : (faixaMax ?? this.faixaMax),
         cargaKg: limparCarga ? null : (cargaKg ?? this.cargaKg),
         descansoS: descansoS ?? this.descansoS,
+        grupo: limparGrupo ? null : (grupo ?? this.grupo),
       );
 
   String? validar() {
@@ -127,6 +135,7 @@ class ItemFicha {
         validarFaixa('Descanso', descansoS, 0, LimitesTreino.descansoMaxS) ??
         validarCarga(cargaKg);
     if (erro != null) return erro;
+    if (grupo != null && grupo! < 1) return 'Grupo inválido';
     if ((faixaMin == null) != (faixaMax == null)) return 'Informe o mínimo e o máximo da faixa';
     if (faixaMin != null && faixaMin! > faixaMax!) return 'Faixa mínima maior que a máxima';
     return null;
@@ -143,6 +152,7 @@ class ItemFicha {
         'faixaMax': faixaMax,
         'cargaKg': cargaKg,
         'descansoS': descansoS,
+        if (grupo != null) 'grupo': grupo,
       };
 
   /// [fichaId] vem do contexto (o item fica aninhado na ficha no JSON).
@@ -167,8 +177,60 @@ class ItemFicha {
       faixaMax: intDeJson(json['faixaMax']),
       cargaKg: doubleDeJson(json['cargaKg']),
       descansoS: intDeJson(json['descansoS']) ?? 60,
+      grupo: intDeJson(json['grupo']),
     );
   }
+}
+
+/// Maior bi-set/tri-set aceito.
+const maxItensGrupo = 3;
+
+/// "Bi-set" para 2 itens, "Tri-set" para 3.
+String rotuloGrupo(int tamanho) => tamanho >= 3 ? 'Tri-set' : 'Bi-set';
+
+/// Deixa os grupos coerentes com a ordem: só itens seguidos formam grupo,
+/// grupo de um item só deixa de ser grupo, grupo maior que [maxItensGrupo]
+/// é partido, e os números são refeitos a partir de 1.
+List<ItemFicha> normalizarGrupos(List<ItemFicha> itens) {
+  final saida = <ItemFicha>[];
+  var proximo = 1;
+  var i = 0;
+  while (i < itens.length) {
+    final g = itens[i].grupo;
+    var fim = i + 1;
+    if (g != null) {
+      while (fim < itens.length && itens[fim].grupo == g) {
+        fim++;
+      }
+    }
+    for (var inicio = i; inicio < fim; inicio += maxItensGrupo) {
+      final pedaco = itens.sublist(inicio, inicio + maxItensGrupo < fim ? inicio + maxItensGrupo : fim);
+      if (g == null || pedaco.length < 2) {
+        saida.addAll(pedaco.map((x) => x.copyWith(limparGrupo: true)));
+      } else {
+        final n = proximo++;
+        saida.addAll(pedaco.map((x) => x.copyWith(grupo: n)));
+      }
+    }
+    i = fim;
+  }
+  return saida;
+}
+
+/// Posição do item [i] no seu grupo (de 1) e o tamanho do grupo, ou null se
+/// o item está sozinho. Espera itens normalizados.
+({int posicao, int tamanho})? posicaoNoGrupo(List<ItemFicha> itens, int i) {
+  final g = itens[i].grupo;
+  if (g == null) return null;
+  var inicio = i, fim = i;
+  while (inicio > 0 && itens[inicio - 1].grupo == g) {
+    inicio--;
+  }
+  while (fim < itens.length - 1 && itens[fim + 1].grupo == g) {
+    fim++;
+  }
+  if (fim == inicio) return null;
+  return (posicao: i - inicio + 1, tamanho: fim - inicio + 1);
 }
 
 class FichaCompleta {

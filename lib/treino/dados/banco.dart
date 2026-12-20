@@ -33,6 +33,20 @@ class FocosConverter extends TypeConverter<List<FocoKendo>, String> {
   String toSql(List<FocoKendo> value) => jsonEncode(value.map((f) => f.name).toList());
 }
 
+/// Guarda uma lista de textos como JSON (ex.: sinônimos do exercício).
+class TextosConverter extends TypeConverter<List<String>, String> {
+  const TextosConverter();
+
+  @override
+  List<String> fromSql(String fromDb) {
+    final lista = jsonDecode(fromDb);
+    return lista is List ? lista.whereType<String>().toList() : const [];
+  }
+
+  @override
+  String toSql(List<String> value) => jsonEncode(value);
+}
+
 /// Guarda os valores de um item (de/para da sugestão) como JSON.
 class ValoresConverter extends TypeConverter<ValoresItem, String> {
   const ValoresConverter();
@@ -66,6 +80,7 @@ class Exercicios extends Table {
   TextColumn get equipamento => text().withDefault(const Constant(''))();
   TextColumn get instrucoes => text().withDefault(const Constant(''))();
   TextColumn get focos => text().map(const FocosConverter()).withDefault(const Constant('[]'))();
+  TextColumn get sinonimos => text().map(const TextosConverter()).withDefault(const Constant('[]'))();
   BoolColumn get personalizado => boolean().withDefault(const Constant(true))();
   BoolColumn get arquivado => boolean().withDefault(const Constant(false))();
 
@@ -99,6 +114,7 @@ class ItensFicha extends Table {
   IntColumn get faixaMax => integer().nullable()();
   RealColumn get cargaKg => real().nullable()();
   IntColumn get descansoS => integer()();
+  IntColumn get grupo => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -226,13 +242,14 @@ class BancoTreino extends _$BancoTreino {
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
   //   2: sugestões de progressão e registros de dor (F2)
   //   3: perfil, eventos de Kendo e sugestões ligadas a um shiai (F3-A)
   //   4: testes de desempenho (F3-B)
+  //   5: sinônimos dos exercícios e bi-set/tri-set nos itens da ficha (F3-C)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -250,6 +267,10 @@ class BancoTreino extends _$BancoTreino {
             await m.createTable(eventosKendo);
           }
           if (de < 4) await m.createTable(testesDesempenho);
+          if (de < 5) {
+            await m.addColumn(exercicios, exercicios.sinonimos);
+            await m.addColumn(itensFicha, itensFicha.grupo);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -260,6 +281,14 @@ class BancoTreino extends _$BancoTreino {
                 catalogoInicial.map((e) => e.toInsertable()),
                 mode: InsertMode.insertOrIgnore,
               ));
+          // Os sinônimos do catálogo acompanham a versão do app (o kendoca
+          // não edita exercícios do catálogo).
+          await batch((b) {
+            for (final e in catalogoInicial) {
+              b.update(exercicios, ExerciciosCompanion(sinonimos: Value(e.sinonimos)),
+                  where: (t) => t.id.equals(e.id) & t.personalizado.equals(false));
+            }
+          });
         },
       );
 }

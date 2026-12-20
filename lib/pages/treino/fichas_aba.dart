@@ -4,6 +4,7 @@ import '../../treino/modelos/ficha.dart';
 import '../../treino/treino_servicos.dart';
 import 'agendar_page.dart';
 import 'ficha_editor_page.dart';
+import 'ler_ficha_page.dart';
 import 'modelos_page.dart';
 import 'treino_comum.dart';
 
@@ -51,9 +52,10 @@ class _FichasAbaState extends State<FichasAba> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => FichaEditorPage(original: completa)));
   }
 
-  /// Nova ficha: manual ou a partir de um modelo por foco.
+  /// Nova ficha: manual, a partir de um modelo por foco ou lida de uma
+  /// ficha impressa.
   Future<void> _novaFicha() async {
-    final modelo = await showModalBottomSheet<bool>(
+    final opcao = await showModalBottomSheet<int>(
       context: context,
       shape: bordaReta,
       builder: (ctx) => SafeArea(
@@ -64,23 +66,32 @@ class _FichasAbaState extends State<FichasAba> {
               leading: const Icon(Icons.edit_note, color: Colors.black),
               title: const Text('Manual'),
               subtitle: const Text('Escolha os exercícios um a um'),
-              onTap: () => Navigator.of(ctx).pop(false),
+              onTap: () => Navigator.of(ctx).pop(0),
             ),
             ListTile(
               leading: const Icon(Icons.auto_awesome_motion_outlined, color: Colors.black),
               title: const Text('A partir de modelo'),
               subtitle: const Text('Ficha pronta por foco, ajustada ao seu perfil'),
-              onTap: () => Navigator.of(ctx).pop(true),
+              onTap: () => Navigator.of(ctx).pop(1),
+            ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined, color: Colors.black),
+              title: const Text('Ler ficha impressa'),
+              subtitle: const Text('Foto, print ou texto de uma ficha pronta'),
+              onTap: () => Navigator.of(ctx).pop(2),
             ),
           ],
         ),
       ),
     );
-    if (modelo == null || !mounted) return;
-    if (modelo) {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelosPage()));
-    } else {
-      await _abrirEditor(null);
+    if (opcao == null || !mounted) return;
+    switch (opcao) {
+      case 0:
+        await _abrirEditor(null);
+      case 1:
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ModelosPage()));
+      default:
+        await lerFichaImpressa(context);
     }
   }
 
