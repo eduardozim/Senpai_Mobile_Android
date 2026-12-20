@@ -3,8 +3,8 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F1 concluída (MVP com telas), aguardando teste no aparelho. Próxima: F2, evolução e progressão
-**Última atualização:** 2026-12-19
+**Fase atual:** F2 em andamento. F2-A (progressão e dor) concluída; próxima: F2-B (gráficos, painel, exportação e importação)
+**Última atualização:** 2026-12-20
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
 
@@ -14,7 +14,7 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 |---|---|---|---|---|
 | R1 | Cadastro de exercícios e fichas | F1 | ✅ | Catálogo com busca e filtro, exercício próprio, editor de ficha com itens reordenáveis |
 | R2 | Sessões com checklist por série | F1 (agenda de Kendo em F3) | 🔄 | Parte da F1 concluída (agenda, repetição semanal, checklist, descanso, RPE). Agenda de keiko/shiai fica para a F3 |
-| R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | 📋 | Valores iniciais precisam de revisão profissional |
+| R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | 🔄 | Regras, semana leve, bloqueio por dor e tela de sugestões prontos (F2-A). Redução antes de shiai fica para a F3. Valores iniciais precisam de revisão profissional |
 | R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | ⏸️ | IA depende de um backend (pergunta 1) |
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | 📋 | |
 | R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
@@ -45,14 +45,17 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 - [x] T1.8 Timer de descanso automático com bipes do Tabata, +15 s e pular; tela acesa durante a sessão
 - [x] T1.9 RPE e observação ao finalizar; status automático concluída/parcial/pulada; sessão em andamento pode ser retomada
 - [x] T1.10 Testes: `test/treino_execucao_test.dart` (timer, datas, valores iniciais, ações de sessão) e `test/treino_telas_test.dart` (criar ficha, agenda, executar sessão)
-- [ ] T1.11 Teste no aparelho pelo usuário e ajustes de uso
+- [x] T1.11 Teste pelo usuário (no emulador), aprovado em 2026-12-20
 
 ### F2: Evolução e progressão (R3, R5, R7 arquivo)
 
-- [ ] T2.1 Motor de regras de progressão (Dart puro) para força, velocidade, resistência e prevenção
-- [ ] T2.2 Regras de falha, deload e bloqueio por dor
-- [ ] T2.3 Tela de sugestões: aceitar ou recusar, com o motivo explicado
-- [ ] T2.4 Registro de dor e lesão
+Dividida em duas entregas: **F2-A** (T2.1 a T2.4, progressão e dor) e **F2-B** (T2.5 a T2.8, gráficos, painel e arquivo).
+
+- [x] T2.1 Motor de regras de progressão (Dart puro) para força, velocidade, resistência e prevenção (`lib/treino/progressao/regras_progressao.dart`)
+- [x] T2.2 Regras de falha, semana leve (deload) e bloqueio por dor
+- [x] T2.3 Tela de sugestões: aceitar ou recusar, com o motivo explicado; aviso na Agenda e resumo ao finalizar a sessão
+- [x] T2.4 Registro de dor: tela própria, botão na sessão e no detalhe do exercício
+- [x] T2.4a Banco versão 2 (tabelas de sugestões e de dor, migração da v1) e testes (`test/treino_progressao_test.dart`, `test/treino_sugestoes_test.dart`, telas em `test/treino_telas_test.dart`)
 - [ ] T2.5 Gráficos por exercício: carga, 1RM estimado, volume
 - [ ] T2.6 Painel geral: aderência, sessões por semana, volume por categoria
 - [ ] T2.7 Exportação JSON (com `schemaVersion`) e CSV, compartilhamento
@@ -100,6 +103,11 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | D-009 | 2026-12-19 | Repetição semanal cria todas as sessões de uma vez (dias da semana × número de semanas, até 12) | Simples e visível na agenda; regra de repetição sem fim fica para depois, se fizer falta | Aceita |
 | D-010 | 2026-12-19 | Valores iniciais por objetivo: força 3×8 (8–12) 90 s; velocidade 4×5 (3–6) 150 s; resistência 3×15 (12–20) 45 s; prevenção 3×12 60 s | Ponto de partida editável, alinhado às regras do R3 | Aceita |
 | D-011 | 2026-12-19 | Listas das telas observam o banco (streams do drift); acesso ao banco por `TreinoServicos`, trocado por banco em memória nos testes | Abas se atualizam sozinhas sem gerenciador de estado extra | Aceita |
+| D-012 | 2026-12-20 | Aceitar uma sugestão muda o item da ficha e também as sessões ainda planejadas dessa ficha (inclusive o número de séries) | A repetição semanal agenda até 12 semanas de uma vez; sem isso, a progressão só apareceria semanas depois. Histórico e sessões em andamento não mudam | Aceita |
+| D-013 | 2026-12-20 | Dor registrada em um exercício bloqueia a progressão dele por 14 dias desde o último registro. Dor sem exercício não bloqueia | Conservador e simples. Revisar com profissional | Aceita |
+| D-014 | 2026-12-20 | Semana leve sugerida depois de 5 semanas seguidas com treino (contadas depois da última semana leve aceita, sem repetir em menos de 7 dias). Ao aceitar, as sessões planejadas dos próximos 7 dias ficam com 40% menos séries (mínimo 1), sem mudar a ficha | PLANO, R3 (4 a 6 semanas, −40%). Revisar com profissional | Aceita |
+| D-015 | 2026-12-20 | As regras só contam sessões com o planejado igual ao atual do item; sessões em que o item não foi feito são ignoradas. Sem RPE por série, vale o RPE da sessão | Depois de uma mudança na ficha a contagem recomeça, o que evita sugerir duas vezes a mesma progressão | Aceita |
+| D-016 | 2026-12-20 | Detalhes das regras: força e resistência sobem +1 repetição (ou direto ao menor realizado) até o topo da faixa; sem faixa, +10% no alvo; prevenção +1 repetição ou +10% e +1 kg no topo; velocidade +2,5 kg ou troca de variação; falha 3× reduz 10% da carga (arredondado a 0,5 kg) ou do alvo. Sugestão de um item que mudou antes da resposta vira "obsoleta" | Complementa o R3 onde o PLANO não define. Valores iniciais, para revisão profissional | Aceita |
 | D-008 | — | Leitura de ficha impressa: OCR no aparelho (ML Kit) primeiro e IA depois; foto por `image_picker` | Recomendação no PLANO, R8. Confirmar ao iniciar a F3 | Aberta |
 
 ## 4. Histórico de mudanças
@@ -110,6 +118,8 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | 2026-12-19 | F0 concluída: drift adicionado, modelos, banco versão 1, repositórios, catálogo inicial e 27 testes. Modelo de dados ajustado (`alvo` único no item; planejado copiado para o registro de série) |
 | 2026-12-19 | Incluído R8 (ler ficha impressa pela câmera) nas fases F3 e F4, com tarefas T3.6 a T3.8 e T4.5 e decisão D-008 |
 | 2026-12-19 | F1 concluída: telas do módulo (`lib/pages/treino/`), card no menu, ações de sessão no repositório e 13 testes novos. Falta o teste no aparelho (T1.11) |
+| 2026-12-20 | T1.11 aprovado pelo usuário no emulador. F2 dividida em F2-A e F2-B |
+| 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
 
 ## Como atualizar
 

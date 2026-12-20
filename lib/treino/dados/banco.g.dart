@@ -2274,6 +2274,869 @@ extension RegistroSerieToInsertable on RegistroSerie {
   }
 }
 
+class $SugestoesProgressaoTable extends SugestoesProgressao
+    with TableInfo<$SugestoesProgressaoTable, SugestaoProgressao> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SugestoesProgressaoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fichaIdMeta = const VerificationMeta(
+    'fichaId',
+  );
+  @override
+  late final GeneratedColumn<String> fichaId = GeneratedColumn<String>(
+    'ficha_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _itemFichaIdMeta = const VerificationMeta(
+    'itemFichaId',
+  );
+  @override
+  late final GeneratedColumn<String> itemFichaId = GeneratedColumn<String>(
+    'item_ficha_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exercicioIdMeta = const VerificationMeta(
+    'exercicioId',
+  );
+  @override
+  late final GeneratedColumn<String> exercicioId = GeneratedColumn<String>(
+    'exercicio_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sessaoIdMeta = const VerificationMeta(
+    'sessaoId',
+  );
+  @override
+  late final GeneratedColumn<String> sessaoId = GeneratedColumn<String>(
+    'sessao_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TipoSugestao, String> tipo =
+      GeneratedColumn<String>(
+        'tipo',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TipoSugestao>($SugestoesProgressaoTable.$convertertipo);
+  static const VerificationMeta _regraMeta = const VerificationMeta('regra');
+  @override
+  late final GeneratedColumn<String> regra = GeneratedColumn<String>(
+    'regra',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _motivoMeta = const VerificationMeta('motivo');
+  @override
+  late final GeneratedColumn<String> motivo = GeneratedColumn<String>(
+    'motivo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<ValoresItem?, String> de =
+      GeneratedColumn<String>(
+        'de',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ValoresItem?>($SugestoesProgressaoTable.$converterden);
+  @override
+  late final GeneratedColumnWithTypeConverter<ValoresItem?, String> para =
+      GeneratedColumn<String>(
+        'para',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<ValoresItem?>($SugestoesProgressaoTable.$converterparan);
+  @override
+  late final GeneratedColumnWithTypeConverter<StatusSugestao, String> status =
+      GeneratedColumn<String>(
+        'status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<StatusSugestao>(
+        $SugestoesProgressaoTable.$converterstatus,
+      );
+  static const VerificationMeta _criadaEmMeta = const VerificationMeta(
+    'criadaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> criadaEm = GeneratedColumn<DateTime>(
+    'criada_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _respondidaEmMeta = const VerificationMeta(
+    'respondidaEm',
+  );
+  @override
+  late final GeneratedColumn<DateTime> respondidaEm = GeneratedColumn<DateTime>(
+    'respondida_em',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fichaId,
+    itemFichaId,
+    exercicioId,
+    sessaoId,
+    tipo,
+    regra,
+    motivo,
+    de,
+    para,
+    status,
+    criadaEm,
+    respondidaEm,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sugestoes_progressao';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SugestaoProgressao> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('ficha_id')) {
+      context.handle(
+        _fichaIdMeta,
+        fichaId.isAcceptableOrUnknown(data['ficha_id']!, _fichaIdMeta),
+      );
+    }
+    if (data.containsKey('item_ficha_id')) {
+      context.handle(
+        _itemFichaIdMeta,
+        itemFichaId.isAcceptableOrUnknown(
+          data['item_ficha_id']!,
+          _itemFichaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exercicio_id')) {
+      context.handle(
+        _exercicioIdMeta,
+        exercicioId.isAcceptableOrUnknown(
+          data['exercicio_id']!,
+          _exercicioIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sessao_id')) {
+      context.handle(
+        _sessaoIdMeta,
+        sessaoId.isAcceptableOrUnknown(data['sessao_id']!, _sessaoIdMeta),
+      );
+    }
+    if (data.containsKey('regra')) {
+      context.handle(
+        _regraMeta,
+        regra.isAcceptableOrUnknown(data['regra']!, _regraMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_regraMeta);
+    }
+    if (data.containsKey('motivo')) {
+      context.handle(
+        _motivoMeta,
+        motivo.isAcceptableOrUnknown(data['motivo']!, _motivoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_motivoMeta);
+    }
+    if (data.containsKey('criada_em')) {
+      context.handle(
+        _criadaEmMeta,
+        criadaEm.isAcceptableOrUnknown(data['criada_em']!, _criadaEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_criadaEmMeta);
+    }
+    if (data.containsKey('respondida_em')) {
+      context.handle(
+        _respondidaEmMeta,
+        respondidaEm.isAcceptableOrUnknown(
+          data['respondida_em']!,
+          _respondidaEmMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SugestaoProgressao map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SugestaoProgressao(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fichaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ficha_id'],
+      ),
+      itemFichaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_ficha_id'],
+      ),
+      exercicioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercicio_id'],
+      ),
+      sessaoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sessao_id'],
+      ),
+      tipo: $SugestoesProgressaoTable.$convertertipo.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tipo'],
+        )!,
+      ),
+      regra: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}regra'],
+      )!,
+      motivo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}motivo'],
+      )!,
+      de: $SugestoesProgressaoTable.$converterden.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}de'],
+        ),
+      ),
+      para: $SugestoesProgressaoTable.$converterparan.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}para'],
+        ),
+      ),
+      status: $SugestoesProgressaoTable.$converterstatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}status'],
+        )!,
+      ),
+      criadaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}criada_em'],
+      )!,
+      respondidaEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}respondida_em'],
+      ),
+    );
+  }
+
+  @override
+  $SugestoesProgressaoTable createAlias(String alias) {
+    return $SugestoesProgressaoTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TipoSugestao, String, String> $convertertipo =
+      const EnumNameConverter<TipoSugestao>(TipoSugestao.values);
+  static TypeConverter<ValoresItem, String> $converterde =
+      const ValoresConverter();
+  static TypeConverter<ValoresItem?, String?> $converterden =
+      NullAwareTypeConverter.wrap($converterde);
+  static TypeConverter<ValoresItem, String> $converterpara =
+      const ValoresConverter();
+  static TypeConverter<ValoresItem?, String?> $converterparan =
+      NullAwareTypeConverter.wrap($converterpara);
+  static JsonTypeConverter2<StatusSugestao, String, String> $converterstatus =
+      const EnumNameConverter<StatusSugestao>(StatusSugestao.values);
+}
+
+class SugestoesProgressaoCompanion extends UpdateCompanion<SugestaoProgressao> {
+  final Value<String> id;
+  final Value<String?> fichaId;
+  final Value<String?> itemFichaId;
+  final Value<String?> exercicioId;
+  final Value<String?> sessaoId;
+  final Value<TipoSugestao> tipo;
+  final Value<String> regra;
+  final Value<String> motivo;
+  final Value<ValoresItem?> de;
+  final Value<ValoresItem?> para;
+  final Value<StatusSugestao> status;
+  final Value<DateTime> criadaEm;
+  final Value<DateTime?> respondidaEm;
+  final Value<int> rowid;
+  const SugestoesProgressaoCompanion({
+    this.id = const Value.absent(),
+    this.fichaId = const Value.absent(),
+    this.itemFichaId = const Value.absent(),
+    this.exercicioId = const Value.absent(),
+    this.sessaoId = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.regra = const Value.absent(),
+    this.motivo = const Value.absent(),
+    this.de = const Value.absent(),
+    this.para = const Value.absent(),
+    this.status = const Value.absent(),
+    this.criadaEm = const Value.absent(),
+    this.respondidaEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SugestoesProgressaoCompanion.insert({
+    required String id,
+    this.fichaId = const Value.absent(),
+    this.itemFichaId = const Value.absent(),
+    this.exercicioId = const Value.absent(),
+    this.sessaoId = const Value.absent(),
+    required TipoSugestao tipo,
+    required String regra,
+    required String motivo,
+    this.de = const Value.absent(),
+    this.para = const Value.absent(),
+    required StatusSugestao status,
+    required DateTime criadaEm,
+    this.respondidaEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       tipo = Value(tipo),
+       regra = Value(regra),
+       motivo = Value(motivo),
+       status = Value(status),
+       criadaEm = Value(criadaEm);
+  static Insertable<SugestaoProgressao> custom({
+    Expression<String>? id,
+    Expression<String>? fichaId,
+    Expression<String>? itemFichaId,
+    Expression<String>? exercicioId,
+    Expression<String>? sessaoId,
+    Expression<String>? tipo,
+    Expression<String>? regra,
+    Expression<String>? motivo,
+    Expression<String>? de,
+    Expression<String>? para,
+    Expression<String>? status,
+    Expression<DateTime>? criadaEm,
+    Expression<DateTime>? respondidaEm,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fichaId != null) 'ficha_id': fichaId,
+      if (itemFichaId != null) 'item_ficha_id': itemFichaId,
+      if (exercicioId != null) 'exercicio_id': exercicioId,
+      if (sessaoId != null) 'sessao_id': sessaoId,
+      if (tipo != null) 'tipo': tipo,
+      if (regra != null) 'regra': regra,
+      if (motivo != null) 'motivo': motivo,
+      if (de != null) 'de': de,
+      if (para != null) 'para': para,
+      if (status != null) 'status': status,
+      if (criadaEm != null) 'criada_em': criadaEm,
+      if (respondidaEm != null) 'respondida_em': respondidaEm,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SugestoesProgressaoCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? fichaId,
+    Value<String?>? itemFichaId,
+    Value<String?>? exercicioId,
+    Value<String?>? sessaoId,
+    Value<TipoSugestao>? tipo,
+    Value<String>? regra,
+    Value<String>? motivo,
+    Value<ValoresItem?>? de,
+    Value<ValoresItem?>? para,
+    Value<StatusSugestao>? status,
+    Value<DateTime>? criadaEm,
+    Value<DateTime?>? respondidaEm,
+    Value<int>? rowid,
+  }) {
+    return SugestoesProgressaoCompanion(
+      id: id ?? this.id,
+      fichaId: fichaId ?? this.fichaId,
+      itemFichaId: itemFichaId ?? this.itemFichaId,
+      exercicioId: exercicioId ?? this.exercicioId,
+      sessaoId: sessaoId ?? this.sessaoId,
+      tipo: tipo ?? this.tipo,
+      regra: regra ?? this.regra,
+      motivo: motivo ?? this.motivo,
+      de: de ?? this.de,
+      para: para ?? this.para,
+      status: status ?? this.status,
+      criadaEm: criadaEm ?? this.criadaEm,
+      respondidaEm: respondidaEm ?? this.respondidaEm,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fichaId.present) {
+      map['ficha_id'] = Variable<String>(fichaId.value);
+    }
+    if (itemFichaId.present) {
+      map['item_ficha_id'] = Variable<String>(itemFichaId.value);
+    }
+    if (exercicioId.present) {
+      map['exercicio_id'] = Variable<String>(exercicioId.value);
+    }
+    if (sessaoId.present) {
+      map['sessao_id'] = Variable<String>(sessaoId.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(
+        $SugestoesProgressaoTable.$convertertipo.toSql(tipo.value),
+      );
+    }
+    if (regra.present) {
+      map['regra'] = Variable<String>(regra.value);
+    }
+    if (motivo.present) {
+      map['motivo'] = Variable<String>(motivo.value);
+    }
+    if (de.present) {
+      map['de'] = Variable<String>(
+        $SugestoesProgressaoTable.$converterden.toSql(de.value),
+      );
+    }
+    if (para.present) {
+      map['para'] = Variable<String>(
+        $SugestoesProgressaoTable.$converterparan.toSql(para.value),
+      );
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(
+        $SugestoesProgressaoTable.$converterstatus.toSql(status.value),
+      );
+    }
+    if (criadaEm.present) {
+      map['criada_em'] = Variable<DateTime>(criadaEm.value);
+    }
+    if (respondidaEm.present) {
+      map['respondida_em'] = Variable<DateTime>(respondidaEm.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SugestoesProgressaoCompanion(')
+          ..write('id: $id, ')
+          ..write('fichaId: $fichaId, ')
+          ..write('itemFichaId: $itemFichaId, ')
+          ..write('exercicioId: $exercicioId, ')
+          ..write('sessaoId: $sessaoId, ')
+          ..write('tipo: $tipo, ')
+          ..write('regra: $regra, ')
+          ..write('motivo: $motivo, ')
+          ..write('de: $de, ')
+          ..write('para: $para, ')
+          ..write('status: $status, ')
+          ..write('criadaEm: $criadaEm, ')
+          ..write('respondidaEm: $respondidaEm, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$SugestaoProgressaoInsertable implements Insertable<SugestaoProgressao> {
+  SugestaoProgressao _object;
+  _$SugestaoProgressaoInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return SugestoesProgressaoCompanion(
+      id: Value(_object.id),
+      fichaId: Value(_object.fichaId),
+      itemFichaId: Value(_object.itemFichaId),
+      exercicioId: Value(_object.exercicioId),
+      sessaoId: Value(_object.sessaoId),
+      tipo: Value(_object.tipo),
+      regra: Value(_object.regra),
+      motivo: Value(_object.motivo),
+      de: Value(_object.de),
+      para: Value(_object.para),
+      status: Value(_object.status),
+      criadaEm: Value(_object.criadaEm),
+      respondidaEm: Value(_object.respondidaEm),
+    ).toColumns(false);
+  }
+}
+
+extension SugestaoProgressaoToInsertable on SugestaoProgressao {
+  _$SugestaoProgressaoInsertable toInsertable() {
+    return _$SugestaoProgressaoInsertable(this);
+  }
+}
+
+class $RegistrosDorTable extends RegistrosDor
+    with TableInfo<$RegistrosDorTable, RegistroDor> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RegistrosDorTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exercicioIdMeta = const VerificationMeta(
+    'exercicioId',
+  );
+  @override
+  late final GeneratedColumn<String> exercicioId = GeneratedColumn<String>(
+    'exercicio_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES exercicios (id)',
+    ),
+  );
+  static const VerificationMeta _regiaoMeta = const VerificationMeta('regiao');
+  @override
+  late final GeneratedColumn<String> regiao = GeneratedColumn<String>(
+    'regiao',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _intensidadeMeta = const VerificationMeta(
+    'intensidade',
+  );
+  @override
+  late final GeneratedColumn<int> intensidade = GeneratedColumn<int>(
+    'intensidade',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _observacaoMeta = const VerificationMeta(
+    'observacao',
+  );
+  @override
+  late final GeneratedColumn<String> observacao = GeneratedColumn<String>(
+    'observacao',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    exercicioId,
+    regiao,
+    intensidade,
+    data,
+    observacao,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'registros_dor';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RegistroDor> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('exercicio_id')) {
+      context.handle(
+        _exercicioIdMeta,
+        exercicioId.isAcceptableOrUnknown(
+          data['exercicio_id']!,
+          _exercicioIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('regiao')) {
+      context.handle(
+        _regiaoMeta,
+        regiao.isAcceptableOrUnknown(data['regiao']!, _regiaoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_regiaoMeta);
+    }
+    if (data.containsKey('intensidade')) {
+      context.handle(
+        _intensidadeMeta,
+        intensidade.isAcceptableOrUnknown(
+          data['intensidade']!,
+          _intensidadeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_intensidadeMeta);
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('observacao')) {
+      context.handle(
+        _observacaoMeta,
+        observacao.isAcceptableOrUnknown(data['observacao']!, _observacaoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RegistroDor map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RegistroDor(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      exercicioId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercicio_id'],
+      ),
+      regiao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}regiao'],
+      )!,
+      intensidade: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}intensidade'],
+      )!,
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data'],
+      )!,
+      observacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacao'],
+      ),
+    );
+  }
+
+  @override
+  $RegistrosDorTable createAlias(String alias) {
+    return $RegistrosDorTable(attachedDatabase, alias);
+  }
+}
+
+class RegistrosDorCompanion extends UpdateCompanion<RegistroDor> {
+  final Value<String> id;
+  final Value<String?> exercicioId;
+  final Value<String> regiao;
+  final Value<int> intensidade;
+  final Value<DateTime> data;
+  final Value<String?> observacao;
+  final Value<int> rowid;
+  const RegistrosDorCompanion({
+    this.id = const Value.absent(),
+    this.exercicioId = const Value.absent(),
+    this.regiao = const Value.absent(),
+    this.intensidade = const Value.absent(),
+    this.data = const Value.absent(),
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RegistrosDorCompanion.insert({
+    required String id,
+    this.exercicioId = const Value.absent(),
+    required String regiao,
+    required int intensidade,
+    required DateTime data,
+    this.observacao = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       regiao = Value(regiao),
+       intensidade = Value(intensidade),
+       data = Value(data);
+  static Insertable<RegistroDor> custom({
+    Expression<String>? id,
+    Expression<String>? exercicioId,
+    Expression<String>? regiao,
+    Expression<int>? intensidade,
+    Expression<DateTime>? data,
+    Expression<String>? observacao,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (exercicioId != null) 'exercicio_id': exercicioId,
+      if (regiao != null) 'regiao': regiao,
+      if (intensidade != null) 'intensidade': intensidade,
+      if (data != null) 'data': data,
+      if (observacao != null) 'observacao': observacao,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RegistrosDorCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? exercicioId,
+    Value<String>? regiao,
+    Value<int>? intensidade,
+    Value<DateTime>? data,
+    Value<String?>? observacao,
+    Value<int>? rowid,
+  }) {
+    return RegistrosDorCompanion(
+      id: id ?? this.id,
+      exercicioId: exercicioId ?? this.exercicioId,
+      regiao: regiao ?? this.regiao,
+      intensidade: intensidade ?? this.intensidade,
+      data: data ?? this.data,
+      observacao: observacao ?? this.observacao,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (exercicioId.present) {
+      map['exercicio_id'] = Variable<String>(exercicioId.value);
+    }
+    if (regiao.present) {
+      map['regiao'] = Variable<String>(regiao.value);
+    }
+    if (intensidade.present) {
+      map['intensidade'] = Variable<int>(intensidade.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (observacao.present) {
+      map['observacao'] = Variable<String>(observacao.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RegistrosDorCompanion(')
+          ..write('id: $id, ')
+          ..write('exercicioId: $exercicioId, ')
+          ..write('regiao: $regiao, ')
+          ..write('intensidade: $intensidade, ')
+          ..write('data: $data, ')
+          ..write('observacao: $observacao, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$RegistroDorInsertable implements Insertable<RegistroDor> {
+  RegistroDor _object;
+  _$RegistroDorInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return RegistrosDorCompanion(
+      id: Value(_object.id),
+      exercicioId: Value(_object.exercicioId),
+      regiao: Value(_object.regiao),
+      intensidade: Value(_object.intensidade),
+      data: Value(_object.data),
+      observacao: Value(_object.observacao),
+    ).toColumns(false);
+  }
+}
+
+extension RegistroDorToInsertable on RegistroDor {
+  _$RegistroDorInsertable toInsertable() {
+    return _$RegistroDorInsertable(this);
+  }
+}
+
 abstract class _$BancoTreino extends GeneratedDatabase {
   _$BancoTreino(QueryExecutor e) : super(e);
   $BancoTreinoManager get managers => $BancoTreinoManager(this);
@@ -2282,6 +3145,9 @@ abstract class _$BancoTreino extends GeneratedDatabase {
   late final $ItensFichaTable itensFicha = $ItensFichaTable(this);
   late final $SessoesTable sessoes = $SessoesTable(this);
   late final $RegistrosSerieTable registrosSerie = $RegistrosSerieTable(this);
+  late final $SugestoesProgressaoTable sugestoesProgressao =
+      $SugestoesProgressaoTable(this);
+  late final $RegistrosDorTable registrosDor = $RegistrosDorTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2292,6 +3158,8 @@ abstract class _$BancoTreino extends GeneratedDatabase {
     itensFicha,
     sessoes,
     registrosSerie,
+    sugestoesProgressao,
+    registrosDor,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2374,6 +3242,24 @@ final class $$ExerciciosTableReferences
     ).filter((f) => f.exercicioId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_registrosSerieRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RegistrosDorTable, List<RegistroDor>>
+  _registrosDorRefsTable(_$BancoTreino db) => MultiTypedResultKey.fromTable(
+    db.registrosDor,
+    aliasName: 'exercicios__id__registros_dor__exercicio_id',
+  );
+
+  $$RegistrosDorTableProcessedTableManager get registrosDorRefs {
+    final manager = $$RegistrosDorTableTableManager(
+      $_db,
+      $_db.registrosDor,
+    ).filter((f) => f.exercicioId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_registrosDorRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2483,6 +3369,31 @@ class $$ExerciciosTableFilterComposer
           }) => $$RegistrosSerieTableFilterComposer(
             $db: $db,
             $table: $db.registrosSerie,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> registrosDorRefs(
+    Expression<bool> Function($$RegistrosDorTableFilterComposer f) f,
+  ) {
+    final $$RegistrosDorTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.registrosDor,
+      getReferencedColumn: (t) => t.exercicioId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RegistrosDorTableFilterComposer(
+            $db: $db,
+            $table: $db.registrosDor,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2652,6 +3563,31 @@ class $$ExerciciosTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> registrosDorRefs<T extends Object>(
+    Expression<T> Function($$RegistrosDorTableAnnotationComposer a) f,
+  ) {
+    final $$RegistrosDorTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.registrosDor,
+      getReferencedColumn: (t) => t.exercicioId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RegistrosDorTableAnnotationComposer(
+            $db: $db,
+            $table: $db.registrosDor,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ExerciciosTableTableManager
@@ -2667,7 +3603,11 @@ class $$ExerciciosTableTableManager
           $$ExerciciosTableUpdateCompanionBuilder,
           (Exercicio, $$ExerciciosTableReferences),
           Exercicio,
-          PrefetchHooks Function({bool itensFichaRefs, bool registrosSerieRefs})
+          PrefetchHooks Function({
+            bool itensFichaRefs,
+            bool registrosSerieRefs,
+            bool registrosDorRefs,
+          })
         > {
   $$ExerciciosTableTableManager(_$BancoTreino db, $ExerciciosTable table)
     : super(
@@ -2741,12 +3681,17 @@ class $$ExerciciosTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({itensFichaRefs = false, registrosSerieRefs = false}) {
+              ({
+                itensFichaRefs = false,
+                registrosSerieRefs = false,
+                registrosDorRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (itensFichaRefs) db.itensFicha,
                     if (registrosSerieRefs) db.registrosSerie,
+                    if (registrosDorRefs) db.registrosDor,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -2791,6 +3736,26 @@ class $$ExerciciosTableTableManager
                           referencedColumn: 'exercicio_id',
                           typedResults: items,
                         ),
+                      if (registrosDorRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Exercicio,
+                          $ExerciciosTable,
+                          RegistroDor,
+                          $RegistrosDorTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ExerciciosTableReferences
+                              ._registrosDorRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ExerciciosTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).registrosDorRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'exercicio_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -2811,7 +3776,11 @@ typedef $$ExerciciosTableProcessedTableManager =
       $$ExerciciosTableUpdateCompanionBuilder,
       (Exercicio, $$ExerciciosTableReferences),
       Exercicio,
-      PrefetchHooks Function({bool itensFichaRefs, bool registrosSerieRefs})
+      PrefetchHooks Function({
+        bool itensFichaRefs,
+        bool registrosSerieRefs,
+        bool registrosDorRefs,
+      })
     >;
 typedef $$FichasTableCreateCompanionBuilder = FichasCompanion Function({
   required String id,
@@ -4812,6 +5781,733 @@ typedef $$RegistrosSerieTableProcessedTableManager =
       RegistroSerie,
       PrefetchHooks Function({bool sessaoId, bool exercicioId})
     >;
+typedef $$SugestoesProgressaoTableCreateCompanionBuilder =
+    SugestoesProgressaoCompanion Function({
+      required String id,
+      Value<String?> fichaId,
+      Value<String?> itemFichaId,
+      Value<String?> exercicioId,
+      Value<String?> sessaoId,
+      required TipoSugestao tipo,
+      required String regra,
+      required String motivo,
+      Value<ValoresItem?> de,
+      Value<ValoresItem?> para,
+      required StatusSugestao status,
+      required DateTime criadaEm,
+      Value<DateTime?> respondidaEm,
+      Value<int> rowid,
+    });
+typedef $$SugestoesProgressaoTableUpdateCompanionBuilder =
+    SugestoesProgressaoCompanion Function({
+      Value<String> id,
+      Value<String?> fichaId,
+      Value<String?> itemFichaId,
+      Value<String?> exercicioId,
+      Value<String?> sessaoId,
+      Value<TipoSugestao> tipo,
+      Value<String> regra,
+      Value<String> motivo,
+      Value<ValoresItem?> de,
+      Value<ValoresItem?> para,
+      Value<StatusSugestao> status,
+      Value<DateTime> criadaEm,
+      Value<DateTime?> respondidaEm,
+      Value<int> rowid,
+    });
+
+class $$SugestoesProgressaoTableFilterComposer
+    extends Composer<_$BancoTreino, $SugestoesProgressaoTable> {
+  $$SugestoesProgressaoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fichaId => $composableBuilder(
+    column: $table.fichaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemFichaId => $composableBuilder(
+    column: $table.itemFichaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exercicioId => $composableBuilder(
+    column: $table.exercicioId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessaoId => $composableBuilder(
+    column: $table.sessaoId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TipoSugestao, TipoSugestao, String> get tipo =>
+      $composableBuilder(
+        column: $table.tipo,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get regra => $composableBuilder(
+    column: $table.regra,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<ValoresItem?, ValoresItem, String> get de =>
+      $composableBuilder(
+        column: $table.de,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<ValoresItem?, ValoresItem, String> get para =>
+      $composableBuilder(
+        column: $table.para,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnWithTypeConverterFilters<StatusSugestao, StatusSugestao, String>
+  get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get respondidaEm => $composableBuilder(
+    column: $table.respondidaEm,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SugestoesProgressaoTableOrderingComposer
+    extends Composer<_$BancoTreino, $SugestoesProgressaoTable> {
+  $$SugestoesProgressaoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fichaId => $composableBuilder(
+    column: $table.fichaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemFichaId => $composableBuilder(
+    column: $table.itemFichaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exercicioId => $composableBuilder(
+    column: $table.exercicioId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessaoId => $composableBuilder(
+    column: $table.sessaoId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get regra => $composableBuilder(
+    column: $table.regra,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get motivo => $composableBuilder(
+    column: $table.motivo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get de => $composableBuilder(
+    column: $table.de,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get para => $composableBuilder(
+    column: $table.para,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get criadaEm => $composableBuilder(
+    column: $table.criadaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get respondidaEm => $composableBuilder(
+    column: $table.respondidaEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SugestoesProgressaoTableAnnotationComposer
+    extends Composer<_$BancoTreino, $SugestoesProgressaoTable> {
+  $$SugestoesProgressaoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get fichaId =>
+      $composableBuilder(column: $table.fichaId, builder: (column) => column);
+
+  GeneratedColumn<String> get itemFichaId => $composableBuilder(
+    column: $table.itemFichaId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exercicioId => $composableBuilder(
+    column: $table.exercicioId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sessaoId =>
+      $composableBuilder(column: $table.sessaoId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TipoSugestao, String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get regra =>
+      $composableBuilder(column: $table.regra, builder: (column) => column);
+
+  GeneratedColumn<String> get motivo =>
+      $composableBuilder(column: $table.motivo, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ValoresItem?, String> get de =>
+      $composableBuilder(column: $table.de, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<ValoresItem?, String> get para =>
+      $composableBuilder(column: $table.para, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<StatusSugestao, String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get criadaEm =>
+      $composableBuilder(column: $table.criadaEm, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get respondidaEm => $composableBuilder(
+    column: $table.respondidaEm,
+    builder: (column) => column,
+  );
+}
+
+class $$SugestoesProgressaoTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $SugestoesProgressaoTable,
+          SugestaoProgressao,
+          $$SugestoesProgressaoTableFilterComposer,
+          $$SugestoesProgressaoTableOrderingComposer,
+          $$SugestoesProgressaoTableAnnotationComposer,
+          $$SugestoesProgressaoTableCreateCompanionBuilder,
+          $$SugestoesProgressaoTableUpdateCompanionBuilder,
+          (
+            SugestaoProgressao,
+            BaseReferences<
+              _$BancoTreino,
+              $SugestoesProgressaoTable,
+              SugestaoProgressao
+            >,
+          ),
+          SugestaoProgressao,
+          PrefetchHooks Function()
+        > {
+  $$SugestoesProgressaoTableTableManager(
+    _$BancoTreino db,
+    $SugestoesProgressaoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SugestoesProgressaoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SugestoesProgressaoTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SugestoesProgressaoTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> fichaId = const Value.absent(),
+                Value<String?> itemFichaId = const Value.absent(),
+                Value<String?> exercicioId = const Value.absent(),
+                Value<String?> sessaoId = const Value.absent(),
+                Value<TipoSugestao> tipo = const Value.absent(),
+                Value<String> regra = const Value.absent(),
+                Value<String> motivo = const Value.absent(),
+                Value<ValoresItem?> de = const Value.absent(),
+                Value<ValoresItem?> para = const Value.absent(),
+                Value<StatusSugestao> status = const Value.absent(),
+                Value<DateTime> criadaEm = const Value.absent(),
+                Value<DateTime?> respondidaEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SugestoesProgressaoCompanion(
+                id: id,
+                fichaId: fichaId,
+                itemFichaId: itemFichaId,
+                exercicioId: exercicioId,
+                sessaoId: sessaoId,
+                tipo: tipo,
+                regra: regra,
+                motivo: motivo,
+                de: de,
+                para: para,
+                status: status,
+                criadaEm: criadaEm,
+                respondidaEm: respondidaEm,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> fichaId = const Value.absent(),
+                Value<String?> itemFichaId = const Value.absent(),
+                Value<String?> exercicioId = const Value.absent(),
+                Value<String?> sessaoId = const Value.absent(),
+                required TipoSugestao tipo,
+                required String regra,
+                required String motivo,
+                Value<ValoresItem?> de = const Value.absent(),
+                Value<ValoresItem?> para = const Value.absent(),
+                required StatusSugestao status,
+                required DateTime criadaEm,
+                Value<DateTime?> respondidaEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SugestoesProgressaoCompanion.insert(
+                id: id,
+                fichaId: fichaId,
+                itemFichaId: itemFichaId,
+                exercicioId: exercicioId,
+                sessaoId: sessaoId,
+                tipo: tipo,
+                regra: regra,
+                motivo: motivo,
+                de: de,
+                para: para,
+                status: status,
+                criadaEm: criadaEm,
+                respondidaEm: respondidaEm,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SugestoesProgressaoTable, SugestaoProgressao>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$BancoTreino,
+                    $SugestoesProgressaoTable,
+                    SugestaoProgressao
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SugestoesProgressaoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $SugestoesProgressaoTable,
+      SugestaoProgressao,
+      $$SugestoesProgressaoTableFilterComposer,
+      $$SugestoesProgressaoTableOrderingComposer,
+      $$SugestoesProgressaoTableAnnotationComposer,
+      $$SugestoesProgressaoTableCreateCompanionBuilder,
+      $$SugestoesProgressaoTableUpdateCompanionBuilder,
+      (
+        SugestaoProgressao,
+        BaseReferences<
+          _$BancoTreino,
+          $SugestoesProgressaoTable,
+          SugestaoProgressao
+        >,
+      ),
+      SugestaoProgressao,
+      PrefetchHooks Function()
+    >;
+typedef $$RegistrosDorTableCreateCompanionBuilder =
+    RegistrosDorCompanion Function({
+      required String id,
+      Value<String?> exercicioId,
+      required String regiao,
+      required int intensidade,
+      required DateTime data,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+typedef $$RegistrosDorTableUpdateCompanionBuilder =
+    RegistrosDorCompanion Function({
+      Value<String> id,
+      Value<String?> exercicioId,
+      Value<String> regiao,
+      Value<int> intensidade,
+      Value<DateTime> data,
+      Value<String?> observacao,
+      Value<int> rowid,
+    });
+
+final class $$RegistrosDorTableReferences
+    extends BaseReferences<_$BancoTreino, $RegistrosDorTable, RegistroDor> {
+  $$RegistrosDorTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ExerciciosTable _exercicioIdTable(_$BancoTreino db) =>
+      db.exercicios.createAlias('registros_dor__exercicio_id__exercicios__id');
+
+  $$ExerciciosTableProcessedTableManager? get exercicioId {
+    final $_column = $_itemColumn<String>('exercicio_id');
+    if ($_column == null) return null;
+    final manager = $$ExerciciosTableTableManager(
+      $_db,
+      $_db.exercicios,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_exercicioIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RegistrosDorTableFilterComposer
+    extends Composer<_$BancoTreino, $RegistrosDorTable> {
+  $$RegistrosDorTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get regiao => $composableBuilder(
+    column: $table.regiao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intensidade => $composableBuilder(
+    column: $table.intensidade,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ExerciciosTableFilterComposer get exercicioId {
+    final $$ExerciciosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exercicioId,
+      referencedTable: $db.exercicios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExerciciosTableFilterComposer(
+            $db: $db,
+            $table: $db.exercicios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RegistrosDorTableOrderingComposer
+    extends Composer<_$BancoTreino, $RegistrosDorTable> {
+  $$RegistrosDorTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get regiao => $composableBuilder(
+    column: $table.regiao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intensidade => $composableBuilder(
+    column: $table.intensidade,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ExerciciosTableOrderingComposer get exercicioId {
+    final $$ExerciciosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exercicioId,
+      referencedTable: $db.exercicios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExerciciosTableOrderingComposer(
+            $db: $db,
+            $table: $db.exercicios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RegistrosDorTableAnnotationComposer
+    extends Composer<_$BancoTreino, $RegistrosDorTable> {
+  $$RegistrosDorTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get regiao =>
+      $composableBuilder(column: $table.regiao, builder: (column) => column);
+
+  GeneratedColumn<int> get intensidade => $composableBuilder(
+    column: $table.intensidade,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => column,
+  );
+
+  $$ExerciciosTableAnnotationComposer get exercicioId {
+    final $$ExerciciosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.exercicioId,
+      referencedTable: $db.exercicios,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ExerciciosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.exercicios,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RegistrosDorTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $RegistrosDorTable,
+          RegistroDor,
+          $$RegistrosDorTableFilterComposer,
+          $$RegistrosDorTableOrderingComposer,
+          $$RegistrosDorTableAnnotationComposer,
+          $$RegistrosDorTableCreateCompanionBuilder,
+          $$RegistrosDorTableUpdateCompanionBuilder,
+          (RegistroDor, $$RegistrosDorTableReferences),
+          RegistroDor,
+          PrefetchHooks Function({bool exercicioId})
+        > {
+  $$RegistrosDorTableTableManager(_$BancoTreino db, $RegistrosDorTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RegistrosDorTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RegistrosDorTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RegistrosDorTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> exercicioId = const Value.absent(),
+                Value<String> regiao = const Value.absent(),
+                Value<int> intensidade = const Value.absent(),
+                Value<DateTime> data = const Value.absent(),
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RegistrosDorCompanion(
+                id: id,
+                exercicioId: exercicioId,
+                regiao: regiao,
+                intensidade: intensidade,
+                data: data,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> exercicioId = const Value.absent(),
+                required String regiao,
+                required int intensidade,
+                required DateTime data,
+                Value<String?> observacao = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RegistrosDorCompanion.insert(
+                id: id,
+                exercicioId: exercicioId,
+                regiao: regiao,
+                intensidade: intensidade,
+                data: data,
+                observacao: observacao,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RegistrosDorTable, RegistroDor>(table),
+                  $$RegistrosDorTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({exercicioId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (exercicioId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.exercicioId,
+                        referencedTable: $$RegistrosDorTableReferences
+                            ._exercicioIdTable(db),
+                        referencedColumn: $$RegistrosDorTableReferences
+                            ._exercicioIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RegistrosDorTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $RegistrosDorTable,
+      RegistroDor,
+      $$RegistrosDorTableFilterComposer,
+      $$RegistrosDorTableOrderingComposer,
+      $$RegistrosDorTableAnnotationComposer,
+      $$RegistrosDorTableCreateCompanionBuilder,
+      $$RegistrosDorTableUpdateCompanionBuilder,
+      (RegistroDor, $$RegistrosDorTableReferences),
+      RegistroDor,
+      PrefetchHooks Function({bool exercicioId})
+    >;
 
 class $BancoTreinoManager {
   final _$BancoTreino _db;
@@ -4826,4 +6522,8 @@ class $BancoTreinoManager {
       $$SessoesTableTableManager(_db, _db.sessoes);
   $$RegistrosSerieTableTableManager get registrosSerie =>
       $$RegistrosSerieTableTableManager(_db, _db.registrosSerie);
+  $$SugestoesProgressaoTableTableManager get sugestoesProgressao =>
+      $$SugestoesProgressaoTableTableManager(_db, _db.sugestoesProgressao);
+  $$RegistrosDorTableTableManager get registrosDor =>
+      $$RegistrosDorTableTableManager(_db, _db.registrosDor);
 }

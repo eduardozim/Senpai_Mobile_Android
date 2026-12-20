@@ -3,11 +3,14 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:senpaimobile/pages/treino/agenda_aba.dart';
+import 'package:senpaimobile/pages/treino/dores_page.dart';
 import 'package:senpaimobile/pages/treino/sessao_page.dart';
+import 'package:senpaimobile/pages/treino/sugestoes_page.dart';
 import 'package:senpaimobile/pages/treino/treino_home_page.dart';
 import 'package:senpaimobile/treino/dados/banco.dart';
 import 'package:senpaimobile/treino/modelos/enums.dart';
 import 'package:senpaimobile/treino/modelos/ficha.dart';
+import 'package:senpaimobile/treino/modelos/progressao.dart';
 import 'package:senpaimobile/treino/treino_servicos.dart';
 
 void main() {
@@ -164,6 +167,60 @@ void main() {
     expect(lida.sessao.rpeSessao, 7);
     expect(lida.registros.first.rapida, isTrue);
     expect(lida.registros.last.alvoFeito, 8);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('aceita uma sugestão pela tela e a ficha muda', (tester) async {
+    await criarFicha();
+    // Remada no topo (10 reps, sem faixa): a regra de força sobe a carga.
+    final s = await servicos.sessoes.agendar(fichaId: 'f1', data: DateTime(2026, 12, 21));
+    for (final r in s.registros) {
+      await servicos.sessoes.atualizarRegistro(r.concluir());
+    }
+    await servicos.sessoes.finalizar(s.sessao.id, rpe: 7);
+    final geradas = await servicos.sugestoes.gerarParaSessao(s.sessao.id, hoje: DateTime(2026, 12, 21));
+    expect(geradas.novas.single.regra, 'forca.carga');
+
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AgendaAba(hoje: DateTime(2026, 12, 21)))));
+    await tester.pumpAndSettle();
+    expect(find.text('1 sugestão de progressão'), findsOneWidget);
+
+    await tester.tap(find.text('1 sugestão de progressão'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SugestoesPage), findsOneWidget);
+    expect(find.text('Remada'), findsOneWidget);
+    expect(find.text('Carga: 20 kg → 22,5 kg'), findsOneWidget);
+
+    await tester.tap(find.text('ACEITAR'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ficha atualizada'), findsOneWidget);
+    expect(find.text('ACEITAR'), findsNothing);
+    expect(find.text('RESPONDIDAS'), findsOneWidget);
+
+    final item = (await servicos.fichas.obter('f1'))!.itens.last;
+    expect(item.cargaKg, 22.5);
+
+    await encerrar(tester);
+  });
+
+  testWidgets('registra uma dor pela tela', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: DoresPage()));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Nenhuma dor registrada'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Registrar dor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Joelho'));
+    await tester.pump();
+    await tester.tap(find.text('REGISTRAR'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Joelho'), findsOneWidget);
+    final dores = await servicos.dores.listar();
+    expect(dores.single.regiao, 'Joelho');
+    expect(dores.single.intensidade, 3);
+    expect(dores.single, isA<RegistroDor>());
 
     await encerrar(tester);
   });

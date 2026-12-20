@@ -1,7 +1,9 @@
 import 'dados/banco.dart';
+import 'dados/dor_repositorio.dart';
 import 'dados/exercicio_repositorio.dart';
 import 'dados/ficha_repositorio.dart';
 import 'dados/sessao_repositorio.dart';
+import 'dados/sugestao_repositorio.dart';
 
 /// Ponto único de acesso ao banco e aos repositórios do módulo.
 ///
@@ -12,6 +14,8 @@ class TreinoServicos {
   late final exercicios = ExercicioRepositorio(banco);
   late final fichas = FichaRepositorio(banco);
   late final sessoes = SessaoRepositorio(banco);
+  late final sugestoes = SugestaoRepositorio(banco);
+  late final dores = DorRepositorio(banco);
 
   TreinoServicos(this.banco);
 

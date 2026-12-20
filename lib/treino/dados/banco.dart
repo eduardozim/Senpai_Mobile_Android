@@ -6,6 +6,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import '../modelos/enums.dart';
 import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
+import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
 import 'catalogo_inicial.dart';
 
@@ -28,6 +29,18 @@ class FocosConverter extends TypeConverter<List<FocoKendo>, String> {
 
   @override
   String toSql(List<FocoKendo> value) => jsonEncode(value.map((f) => f.name).toList());
+}
+
+/// Guarda os valores de um item (de/para da sugestão) como JSON.
+class ValoresConverter extends TypeConverter<ValoresItem, String> {
+  const ValoresConverter();
+
+  @override
+  ValoresItem fromSql(String fromDb) =>
+      ValoresItem.fromJson(jsonDecode(fromDb)) ?? const ValoresItem(series: 1, alvo: 1, descansoS: 0);
+
+  @override
+  String toSql(ValoresItem value) => jsonEncode(value.toJson());
 }
 
 @UseRowClass(Exercicio, generateInsertable: true)
@@ -119,22 +132,68 @@ class RegistrosSerie extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+@UseRowClass(SugestaoProgressao, generateInsertable: true)
+class SugestoesProgressao extends Table {
+  TextColumn get id => text()();
+
+  /// Sem chaves estrangeiras: a sugestão continua no histórico mesmo se o
+  /// item sair da ficha.
+  TextColumn get fichaId => text().nullable()();
+  TextColumn get itemFichaId => text().nullable()();
+  TextColumn get exercicioId => text().nullable()();
+  TextColumn get sessaoId => text().nullable()();
+  TextColumn get tipo => textEnum<TipoSugestao>()();
+  TextColumn get regra => text()();
+  TextColumn get motivo => text()();
+  TextColumn get de => text().map(const ValoresConverter()).nullable()();
+  TextColumn get para => text().map(const ValoresConverter()).nullable()();
+  TextColumn get status => textEnum<StatusSugestao>()();
+  DateTimeColumn get criadaEm => dateTime()();
+  DateTimeColumn get respondidaEm => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@UseRowClass(RegistroDor, generateInsertable: true)
+class RegistrosDor extends Table {
+  TextColumn get id => text()();
+  TextColumn get exercicioId => text().nullable().references(Exercicios, #id)();
+  TextColumn get regiao => text()();
+  IntColumn get intensidade => integer()();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get observacao => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Banco local do módulo Preparação Física (arquivo `treino.sqlite`).
 ///
 /// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
 /// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
-@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie])
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor])
 class BancoTreino extends _$BancoTreino {
   /// Sem [executor], abre o arquivo do app. Nos testes, passe
   /// `NativeDatabase.memory()`.
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  // Histórico do esquema:
+  //   1: exercícios, fichas, itens, sessões e séries (F0)
+  //   2: sugestões de progressão e registros de dor (F2)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
+        onUpgrade: (m, de, para) async {
+          if (de < 2) {
+            await m.createTable(sugestoesProgressao);
+            await m.createTable(registrosDor);
+          }
+        },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
           // Insere exercícios novos do catálogo sem mexer nos existentes

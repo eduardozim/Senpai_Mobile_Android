@@ -6,6 +6,7 @@ import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/treino_servicos.dart';
 import 'sessao_page.dart';
+import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
 enum _AcaoSessao { reagendar, pular, excluir }
@@ -22,6 +23,7 @@ class AgendaAba extends StatefulWidget {
 
 class _AgendaAbaState extends State<AgendaAba> {
   final _stream = TreinoServicos.instancia.sessoes.observarResumos();
+  final _pendentes = TreinoServicos.instancia.sugestoes.observarPendentes();
   static const _limiteHistorico = 30;
 
   bool _pendente(StatusSessao s) => s == StatusSessao.planejada || s == StatusSessao.andamento;
@@ -71,6 +73,7 @@ class _AgendaAbaState extends State<AgendaAba> {
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
+            _AvisoSugestoes(stream: _pendentes),
             if (atrasadas.isNotEmpty) ...[
               CabecalhoSecao('Atrasadas (${atrasadas.length})', cor: Colors.red.shade800),
               for (final r in atrasadas) _tile(r, hoje, atrasada: true),
@@ -136,4 +139,31 @@ class _AgendaAbaState extends State<AgendaAba> {
       ],
     );
   }
+}
+
+/// Faixa no topo da agenda com o número de sugestões pendentes.
+class _AvisoSugestoes extends StatelessWidget {
+  final Stream<int> stream;
+  const _AvisoSugestoes({required this.stream});
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<int>(
+        stream: stream,
+        builder: (context, snap) {
+          final n = snap.data ?? 0;
+          if (n == 0) return const SizedBox.shrink();
+          return Material(
+            color: Colors.black,
+            child: ListTile(
+              leading: const Icon(Icons.trending_up, color: Colors.white),
+              title: Text(
+                n == 1 ? '1 sugestão de progressão' : '$n sugestões de progressão',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: Colors.white),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
+            ),
+          );
+        },
+      );
 }

@@ -7,7 +7,10 @@ import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/modelos/sessao.dart';
+import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/treino_servicos.dart';
+import 'dores_page.dart';
+import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
 /// Execução da sessão: checklist por série, realizado editável, timer de
@@ -136,9 +139,30 @@ class _SessaoPageState extends State<SessaoPage> {
     final (rpe, observacao) = resultado;
     _timer.pular();
     final finalizada = await _servicos.sessoes.finalizar(widget.sessaoId, rpe: rpe, observacao: observacao);
+    final geradas = await _servicos.sugestoes.gerarParaSessao(widget.sessaoId);
     if (!mounted) return;
     avisar(context, 'Sessão ${finalizada.status.rotulo.toLowerCase()}.');
-    Navigator.of(context).pop();
+    if (geradas.vazio) {
+      Navigator.of(context).pop();
+      return;
+    }
+    final ver = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _DialogoProgressao(resultado: geradas),
+    );
+    if (!mounted) return;
+    if (ver == true) {
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const SugestoesPage()));
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// Exercícios da sessão, na ordem, para o registro de dor.
+  List<Exercicio> get _exerciciosDaSessao {
+    final ids = <String>{for (final r in _sessao?.registros ?? const <RegistroSerie>[]) r.exercicioId};
+    return [for (final id in ids) ?_exercicios[id]];
   }
 
   @override
@@ -146,7 +170,18 @@ class _SessaoPageState extends State<SessaoPage> {
     final s = _sessao;
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Sessão'), centerTitle: true),
+      appBar: AppBar(
+        title: tituloAppBar('Sessão'),
+        centerTitle: true,
+        actions: [
+          if (s != null)
+            IconButton(
+              icon: const Icon(Icons.healing_outlined),
+              tooltip: 'Registrar dor',
+              onPressed: () => registrarDor(context, exercicios: _exerciciosDaSessao),
+            ),
+        ],
+      ),
       body: s == null
           ? const Center(child: CircularProgressIndicator(color: Colors.black))
           : Column(
@@ -466,4 +501,37 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
           ),
         ],
       );
+}
+
+/// Resumo do que a finalização gerou: sugestões novas e avisos de dor.
+class _DialogoProgressao extends StatelessWidget {
+  final ResultadoGeracao resultado;
+  const _DialogoProgressao({required this.resultado});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = resultado.novas.length;
+    return AlertDialog(
+      shape: bordaReta,
+      title: const Text('Progressão'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (n > 0) Text(n == 1 ? '1 sugestão nova para avaliar.' : '$n sugestões novas para avaliar.'),
+            for (final a in resultado.avisos)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(a, style: TextStyle(color: Colors.red.shade800)),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('DEPOIS')),
+        if (n > 0) TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('VER SUGESTÕES')),
+      ],
+    );
+  }
 }

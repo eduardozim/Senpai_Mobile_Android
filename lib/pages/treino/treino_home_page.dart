@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'agenda_aba.dart';
+import 'dores_page.dart';
 import 'exercicios_aba.dart';
 import 'fichas_aba.dart';
+import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
 /// Entrada do módulo Preparação Física: abas Agenda, Fichas e Exercícios.
@@ -20,6 +22,18 @@ class TreinoHomePage extends StatelessWidget {
         appBar: AppBar(
           title: tituloAppBar('Preparação Física'),
           centerTitle: true,
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.trending_up),
+              tooltip: 'Sugestões de progressão',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
+            ),
+            IconButton(
+              icon: const Icon(Icons.healing_outlined),
+              tooltip: 'Registro de dor',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DoresPage())),
+            ),
+          ],
           bottom: const TabBar(
             indicatorColor: Colors.white,
             labelColor: Colors.white,

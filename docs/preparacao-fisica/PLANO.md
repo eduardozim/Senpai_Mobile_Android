@@ -145,13 +145,14 @@ Sessao            id, fichaId, data, status(planejada|andamento|concluida|parcia
 RegistroSerie     id, sessaoId, itemFichaId, exercicioId, ordemItem, numero, objetivo,
                   alvoPlanejado, cargaPlanejadaKg?, descansoS        <- copiados da ficha ao agendar
                   alvoFeito?, cargaFeitaKg?, concluida, rpe?, rapida? <- preenchidos na execução
-SugestaoProgressao id, itemFichaId, tipo(carga|reps|series|descanso|deload), de, para, motivo, regra, status, criadaEm
+SugestaoProgressao id, fichaId?, itemFichaId?, exercicioId?, sessaoId?, tipo(reps|carga|series|descanso|reducaoCarga|variacao|deload),
+                  de?, para? (séries, alvo, carga, descanso), motivo, regra, status(pendente|aceita|recusada|obsoleta), criadaEm, respondidaEm?
 EventoKendo       id, tipo(keiko|shiai|exame), data, intensidade?
 RegistroDor       id, exercicioId?, regiao, intensidade(1-10), data, observacao
 TesteDesempenho   id, tipo, valor, unidade, data
 ```
 
-Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`.
+Ao agendar uma sessão, o planejado de cada série é **copiado** da ficha para o `RegistroSerie`. Assim, alterar a ficha depois não reescreve o histórico nem as sessões já agendadas. Implementado na F0 em `lib/treino/`. `SugestaoProgressao` e `RegistroDor` entraram na versão 2 do banco (F2-A).
 
 ## 5. Arquitetura proposta
 

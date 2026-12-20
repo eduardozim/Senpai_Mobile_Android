@@ -4,6 +4,7 @@ import '../../treino/dados/exercicio_repositorio.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/treino_servicos.dart';
+import 'dores_page.dart';
 import 'exercicio_form_page.dart';
 import 'treino_comum.dart';
 
@@ -198,6 +199,17 @@ class ExercicioDetalhePage extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 32),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        shape: bordaReta,
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      icon: const Icon(Icons.healing_outlined),
+                      label: const Text('REGISTRAR DOR'),
+                      onPressed: () => registrarDor(context, exercicioId: e.id),
+                    ),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         shape: bordaReta,
