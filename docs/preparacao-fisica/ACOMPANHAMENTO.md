@@ -4,7 +4,7 @@
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
 **Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho)
-**Última atualização:** 2026-12-20
+**Última atualização:** 2026-12-21
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
 
@@ -87,6 +87,7 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 
 - [x] T4.1 Contrato v1 proposto ([CONTRATO_SENPAI_MS.md](CONTRATO_SENPAI_MS.md)) e proposta de issues/ADRs ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)); cópia das rotas do OpenAPI e teste de conferência
 - [ ] T4.2 Senpai-MS: implementar A1 a A5 da proposta (autenticação móvel, domínio `preparacao`, tarefas e fotos, IA por adaptador, limites)
+  - [ ] A1 autenticação móvel: proposta com diff pronta em [propostas/A1-autenticacao-movel.md](propostas/A1-autenticacao-movel.md), aguardando aprovação (decisões D1 e D2 em aberto)
 - [x] T4.3 Tela "Montar com IA": consentimento, pedido e foco, progresso com cancelar, explicação e avisos, revisão no editor antes de salvar
 - [x] T4.4 Conta SenpAI (servidor por ambiente, login com MFA, token no cofre do Android) e backup na nuvem com conflito
 - [x] T4.5 "Ler com IA" (R8-B): foto em três passos, mesma tela de revisão
@@ -151,6 +152,7 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 | 2026-12-20 | F2-A concluída: motor de regras, sugestões (gerar, aceitar, recusar), semana leve, registro de dor, banco versão 2 e 42 testes novos. Decisões D-012 a D-016 |
 | 2026-12-20 | F2-B aprovada pelo usuário; F3 dividida em F3-A, F3-B e F3-C |
 | 2026-12-20 | Distribuição por APK por arquitetura (D-008); comando no README |
+| 2026-12-21 | Proposta A1 (autenticação móvel no Senpai-MS) escrita no formato do AGENTS.md de lá, com diff sobre o commit `c79f2e4`; nada alterado no Senpai-MS |
 | 2026-12-20 | F4 replanejada com o Senpai-MS como servidor e preparada para AWS/Azure; dividida em F4-A (app), F4-B (Senpai-MS) e F4-C. F4-A concluída: `lib/senpai/` (configuração, cliente, erros, conta com MFA, tarefas, backup na nuvem), `lib/treino/ia/` (contrato e serviço), telas Conta SenpAI, Montar com IA e Ler com IA; pacotes `http`, `flutter_secure_storage` e `crypto`; 26 testes novos com servidor falso. Decisões D-007 (aceita) e D-028 a D-032. Perguntas 1 e 2 do PLANO respondidas |
 | 2026-12-20 | F3-C concluída: leitura de ficha impressa (câmera, galeria ou texto), sinônimos, busca aproximada, bi-set/tri-set, banco versão 5 e 19 testes novos. Decisões D-008 (aceita), D-026 e D-027 |
 | 2026-12-20 | F3-B concluída: testes de desempenho, linha do tempo, banco versão 4 e 11 testes novos. Decisões D-024 e D-025 |
