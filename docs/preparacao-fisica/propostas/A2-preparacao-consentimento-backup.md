@@ -1,6 +1,6 @@
 # Proposta A2: dados de preparação física do usuário (consentimento pessoal e backup na nuvem)
 
-> **Situação:** aprovada em 2026-12-21 com as recomendações (D1 = (a) tabela que já existe; D2 e D3 = menor bloqueado nesta issue; D4 = 5 MB). Implementada no Senpai-MS: issue #159, ADR 0012, migração `4e8a1c7d2b95`, commit `a9ed2d5` na branch `feat/mobile-a2-preparacao` (sobre a da A1), enviada ao GitHub; falta PR e merge. Ajustes feitos na implementação, todos dentro do escopo aprovado:
+> **Situação:** aprovada em 2026-12-21 com as recomendações (D1 = (a) tabela que já existe; D2 e D3 = menor bloqueado nesta issue; D4 = 5 MB). Implementada no Senpai-MS: issue #2 deste repositório, ADR 0012, migração `4e8a1c7d2b95`, commits `a9ed2d5` e `4d3f8be` na branch `feat/mobile-a2-preparacao` (sobre a da A1), enviada ao GitHub; falta PR e merge. Ajustes feitos na implementação, todos dentro do escopo aprovado:
 > - o downgrade **recusa** enquanto houver backups ou consentimentos pessoais, em vez de apagá-los (mesmo padrão da migração de administração do Senpai-MS);
 > - revogar de novo um consentimento já revogado dá 409 `consentimento-encerrado`, como nas rotas por dojo (e não 404);
 > - a versão do backup sai como texto opaco (`"1"`, `"2"`...), que é o que o app espera; o `ETag` é `"<versao>"`;
@@ -8,7 +8,7 @@
 > - a configuração ficou em `api/config.py` e as 6 rotas em `api/rotas/preparacao.py` (sem `preparacao/config.py` nem `rotas/conta.py`).
 > Formato do AGENTS.md de lá: issue, objetivo, arquivos e comandos, diff ou descrição precisa, impactos, riscos, testes e rollback.
 > Código lido: Senpai-MS `main` em `1e7e385` mais a branch `feat/mobile-a1-autenticacao` (`d2511f6`), só leitura.
-> Depende da A1 (#158): o app usa estas rotas com `Authorization: Bearer`. A branch da A2 sai do `main` depois do merge da A1, ou da branch da A1 se ela ainda estiver aberta.
+> Depende da A1 (#1): o app usa estas rotas com `Authorization: Bearer`. A branch da A2 sai do `main` depois do merge da A1, ou da branch da A1 se ela ainda estiver aberta.
 > Contrato do app: [../CONTRATO_SENPAI_MS.md](../CONTRATO_SENPAI_MS.md), seções 3 e 8.
 
 ## 1. Issue
