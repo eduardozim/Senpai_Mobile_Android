@@ -28,6 +28,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   bool _ocupado = false;
   bool _pedirCodigo = false;
   bool? _consentiu;
+  TermoIa? _termo;
   UsoIa? _uso;
   DateTime? _sincronizadoEm;
 
@@ -61,16 +62,23 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
     if (_s.usuario.value == null) return;
     final sincronizado = await _s.backup.sincronizadoEm();
     bool? consentiu;
+    TermoIa? termo;
     UsoIa? uso;
     try {
+      termo = await _s.ia.termo();
       consentiu = await _s.ia.temConsentimento();
+    } on ErroSenpai {
+      // Servidor sem o termo da IA (anterior à A2), ou fora do ar.
+    }
+    try {
       uso = await _s.ia.uso();
     } on ErroSenpai {
-      // Servidor sem a parte da F4-B ainda, ou fora do ar.
+      // A IA ainda não existe no servidor (A4), ou está fora do ar.
     }
     if (!mounted) return;
     setState(() {
       _consentiu = consentiu;
+      _termo = termo;
       _uso = uso;
       _sincronizadoEm = sincronizado;
     });
@@ -149,9 +157,16 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
         setState(() => _consentiu = false);
       });
     } else {
-      if (!await mostrarTermoIa(context)) return;
+      final termo = _termo;
+      if (termo == null || !await mostrarTermoIa(context, termo)) return;
       await _executar(() async {
-        await _s.ia.consentir();
+        try {
+          await _s.ia.consentir();
+        } on ErroSenpai {
+          // Se o termo mudou, a tela passa a mostrar o novo.
+          _termo = await _s.ia.termo();
+          rethrow;
+        }
         setState(() => _consentiu = true);
       });
     }
@@ -238,18 +253,20 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                       trailing: TextButton(onPressed: _sair, child: const Text('SAIR')),
                     ),
                     const CabecalhoSecao('IA'),
-                    if (_consentiu == null)
+                    if (_consentiu == null || _termo == null)
                       const Text('A IA ainda não está disponível neste servidor.')
                     else ...[
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
                         activeThumbColor: Colors.black,
                         title: const Text('Autorizo enviar dados para a IA'),
-                        subtitle: Text(_consentiu! ? 'Autorizado ($versaoTermoIa)' : 'Não autorizado'),
+                        subtitle: Text(_consentiu! ? 'Autorizado (termo ${_termo!.versao})' : 'Não autorizado'),
                         value: _consentiu!,
                         onChanged: (_) => _alternarConsentimento(),
                       ),
-                      TextButton(onPressed: () => mostrarTermoIa(context, somenteLer: true), child: const Text('LER O TERMO')),
+                      TextButton(
+                          onPressed: () => mostrarTermoIa(context, _termo!, somenteLer: true),
+                          child: const Text('LER O TERMO')),
                       if (_uso != null)
                         Text(
                           'Hoje: ${_uso!.fichasUsadas}/${_uso!.fichasLimite} fichas com IA, '
@@ -327,14 +344,25 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   }
 }
 
-/// Mostra o termo da IA. Devolve true se o kendoca autorizou.
-Future<bool> mostrarTermoIa(BuildContext context, {bool somenteLer = false}) async {
+/// Mostra o termo da IA, como o servidor o serve. Devolve true se o kendoca
+/// autorizou.
+Future<bool> mostrarTermoIa(BuildContext context, TermoIa termo, {bool somenteLer = false}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       shape: bordaReta,
-      title: const Text('Envio de dados para a IA'),
-      content: const SingleChildScrollView(child: Text(termoIa)),
+      title: Text(termo.titulo),
+      content: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(termo.texto),
+            const SizedBox(height: 12),
+            Text('Versão ${termo.versao}', style: TextStyle(color: Colors.grey.shade700)),
+          ],
+        ),
+      ),
       actions: somenteLer
           ? [TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('FECHAR'))]
           : [

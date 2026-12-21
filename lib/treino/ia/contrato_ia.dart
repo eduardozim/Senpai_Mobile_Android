@@ -14,25 +14,33 @@ import '../modelos/padroes.dart';
 
 const versaoContratoIa = 1;
 
-/// Finalidade e versão do termo de consentimento (D-029).
+/// Finalidade do consentimento da IA (D-029). O texto e a versão do termo
+/// vêm do Senpai-MS (`GET /api/v1/termos`, chave `preparacao-ia`): o servidor
+/// só aceita a versão vigente dele.
 const finalidadeIa = 'preparacao-ia';
-const versaoTermoIa = 'preparacao-ia-v1';
 
 const maxPedidoIa = 500;
 const maxItensIa = 12;
 
-/// Texto do termo mostrado antes do primeiro uso. Mudou o texto, mude a
-/// versão.
-const termoIa = 'Para montar ou ler uma ficha com IA, o app envia ao servidor SenpAI:\n'
-    '• o seu pedido em texto;\n'
-    '• o perfil de treino: graduação, dias de keiko e de treino, duração da sessão, '
-    'equipamentos, regiões sensíveis e restrições (dados de saúde que você escreveu);\n'
-    '• a lista de exercícios do catálogo e os criados por você;\n'
-    '• na leitura, a foto da ficha.\n\n'
-    'Não são enviados: seu nome, seu histórico de sessões, dores registradas nem testes. '
-    'O servidor usa um modelo de IA (Claude) para responder, apaga a foto depois da leitura '
-    'e não guarda o pedido. A ficha só é salva quando você confirma. '
-    'Você pode retirar a autorização em Conta SenpAI.';
+/// Termo de consentimento da IA, como o Senpai-MS o serve.
+class TermoIa {
+  final String versao, titulo, texto;
+  final bool rascunho;
+  const TermoIa(this.versao, this.titulo, this.texto, {this.rascunho = false});
+
+  /// O termo do titular para a IA, na lista de `GET /api/v1/termos`; nulo se
+  /// não houver ou vier incompleto.
+  static TermoIa? daLista(Object? corpo) {
+    if (corpo is! List) return null;
+    for (final t in corpo.whereType<Map<String, dynamic>>()) {
+      if (t['chave'] != finalidadeIa || t['publico'] != 'titular') continue;
+      final versao = t['versao'], titulo = t['titulo'], texto = t['texto'];
+      if (versao is! String || versao.isEmpty || titulo is! String || texto is! String || texto.isEmpty) return null;
+      return TermoIa(versao, titulo, texto, rascunho: t['rascunho'] == true);
+    }
+    return null;
+  }
+}
 
 /// Perfil enviado à IA: só o necessário, sem identificação.
 Map<String, dynamic> perfilParaIa(PerfilKendoca p, {int? diasAteShiai}) {

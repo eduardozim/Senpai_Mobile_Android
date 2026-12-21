@@ -1,6 +1,6 @@
 # Contrato v1: app SenpAI Mobile ↔ Senpai-MS (Preparação Física)
 
-> Situação: **proposto** (F4-A, 2026-12-20). O app já segue este contrato, testado contra um servidor falso (`test/apoio/servidor_falso.dart`). O Senpai-MS só o implementa depois da aprovação da [proposta](PROPOSTA_SENPAI_MS.md), seguindo o AGENTS.md de lá.
+> Situação: **identidade, consentimento e backup existem no Senpai-MS** (A1 e A2, no `main` desde 2026-12-21, PRs #159 e #160); **tarefas, fotos, IA e limites continuam propostos** (A3 a A5). O app segue este contrato e é testado contra um servidor falso (`test/apoio/servidor_falso.dart`). O Senpai-MS só implementa cada parte depois da aprovação da [proposta](PROPOSTA_SENPAI_MS.md), seguindo o AGENTS.md de lá.
 > Rotas usadas pelo app: `lib/senpai/rotas_senpai.dart`, onde cada uma está marcada como `existente` ou `proposta`. Um teste confere a lista com uma cópia das rotas do OpenAPI do Senpai-MS (`contratos/senpai-ms/rotas-openapi.json`).
 
 ## 1. Convenções (as mesmas do Senpai-MS)
@@ -9,10 +9,10 @@
 - JSON em `snake_case`. Datas em ISO 8601 UTC.
 - **Erros no padrão RFC 9457** (`application/problem+json`), com `codigo` estável e `request_id`. Um 503 ou 429 traz `Retry-After` em segundos.
 - **Identificação do cliente:** todo pedido do app leva `X-Senpai-Cliente: senpai-mobile`.
-- **Credencial:** `Authorization: Bearer <token da sessão>`. Não há cookie, e por isso não há conferência de `Origin` (proposta A1).
+- **Credencial:** `Authorization: Bearer <token da sessão>`. Não há cookie, e por isso não há conferência de `Origin` (A1, ADR 0011 do Senpai-MS). No servidor, o modo precisa estar ligado: `SENPAI_API_CLIENTE_MOBILE=1`.
 - Pedidos que criam tarefas exigem `Idempotency-Key` (UUID), como as análises de vídeo de lá.
 
-## 2. Identidade (rotas existentes, ajuste proposto em A1)
+## 2. Identidade (existente; token no corpo desde a A1)
 
 | Passo | Rota | Corpo | Resposta |
 |---|---|---|---|
@@ -21,21 +21,24 @@
 | 3 | `GET /me` | | perfil existente (`email`, `nome`, ...) |
 | sair | `POST /auth/logout` | | 204 |
 
-- **Ajuste proposto:** o campo `token` só aparece quando o pedido traz `X-Senpai-Cliente: senpai-mobile`. Para o navegador, nada muda: continua o cookie.
+- **Cliente móvel (A1):** o campo `token` só aparece quando o pedido traz `X-Senpai-Cliente: senpai-mobile`. Para o navegador, nada muda: continua o cookie.
 - Se `etapa` = `configurar_mfa`, o app pede para ativar o MFA pelo site, onde está o QR code.
 - 401 numa chamada autenticada faz o app apagar a credencial local.
 
-## 3. Consentimento (proposta A2)
+## 3. Consentimento (existente desde a A2, ADR 0012 do Senpai-MS)
 
 | Rota | Corpo/Resposta |
 |---|---|
-| `GET /me/consentimentos` | `[{"id","finalidade","versao_termo","concedido_em","revogado_em"}]` |
-| `POST /me/consentimentos` | `{"finalidade":"preparacao-ia","versao_termo":"preparacao-ia-v1"}` → 201 |
-| `DELETE /me/consentimentos/{id}` | 204 (revoga; o registro fica) |
+| `GET /termos` (pública) | lista de termos; o da IA tem `"chave":"preparacao-ia","publico":"titular"`, com `versao`, `titulo` e `texto` |
+| `GET /me/consentimentos` | `[{"id","finalidade","versao_termo","concedido_em","revogado_em"}]` (só os pessoais) |
+| `POST /me/consentimentos` | `{"finalidade":"preparacao-ia","versao_termo":"<versão de /termos>"}` → 201, ou 200 se já havia um vigente nessa versão. Outra versão → `409 termo-desatualizado` |
+| `DELETE /me/consentimentos/{id}` | 204 (revoga; o registro fica). Já revogado → `409 consentimento-encerrado`; de outra pessoa → 404 |
 
 - O consentimento é do próprio usuário: os dados de preparação física não pertencem a um dojo.
-- Sem consentimento ativo na versão vigente, as rotas de IA respondem `403 consentimento-ausente` (ou `termo-desatualizado`).
-- O texto do termo fica em `lib/treino/ia/contrato_ia.dart` (`termoIa`). Se o texto mudar, a versão muda também.
+- **O texto e a versão do termo vêm do servidor** (`GET /termos`). O app busca o termo uma vez por execução e o mostra antes de autorizar. Sem o termo, não autoriza.
+- Se o termo mudar, o consentimento antigo deixa de valer: o app mostra o novo e pede para autorizar de novo. "Retirar" revoga todos os vigentes da IA.
+- Menor de idade: `403 consentimento-do-responsavel` (o fluxo pelo responsável fica para a A2b).
+- Sem consentimento ativo na versão vigente, as rotas de IA responderão `403 consentimento-ausente` (A4).
 
 ## 4. Tarefas (proposta A3)
 
@@ -119,15 +122,17 @@ Resultado:
 
 Acima do limite, a tarefa responde `429 limite-ia` com `Retry-After`.
 
-## 8. Backup na nuvem (proposta A2)
+## 8. Backup na nuvem (existente desde a A2)
 
 | Rota | Cabeçalhos | Resposta |
 |---|---|---|
-| `GET /me/preparacao/backup/versao` | | `{"versao","atualizado_em"}` ou 404 |
-| `GET /me/preparacao/backup` | | `{"versao","atualizado_em","documento":{...senpai.treino v1...}}` |
-| `PUT /me/preparacao/backup` | `If-None-Match: *` (primeiro envio) ou `If-Match: "<versao>"` | `{"versao","atualizado_em"}`. Versão diferente → `412 versao-divergente`; sem cabeçalho → `428` |
+| `GET /me/preparacao/backup/versao` | | `{"versao","atualizado_em","tamanho_bytes"}` ou 404 |
+| `GET /me/preparacao/backup` | | `{"versao","atualizado_em","tamanho_bytes","documento":{...senpai.treino v1...}}` |
+| `PUT /me/preparacao/backup` | `If-None-Match: *` (primeiro envio) ou `If-Match: "<versao>"` | `{"versao","atualizado_em","tamanho_bytes"}`: 201 no primeiro envio, 200 nos seguintes. Versão diferente → `412 versao-divergente`; sem cabeçalho → `428 versao-ausente`; formato errado → `422 documento-invalido`; grande demais → `413 objeto-grande` |
 
-- O `documento` é o mesmo backup `senpai.treino` (schemaVersion 1) da exportação em arquivo. O servidor guarda o documento inteiro e não interpreta o conteúdo; o tamanho máximo proposto é 5 MB.
+- A `versao` é um texto opaco (`"1"`, `"2"`...) e volta também no `ETag`. As respostas vêm com `Cache-Control: no-store`.
+- O `documento` é o mesmo backup `senpai.treino` (schemaVersion 1) da exportação em arquivo. O servidor guarda o documento inteiro, confere só `formato` e `schemaVersion` e não interpreta o resto. O limite é `SENPAI_PREPARACAO_BACKUP_MAX_MB` (padrão 5 MB).
+- Só a própria pessoa lê e grava. O backup entra na exportação de dados e sai na exclusão da conta. Menor de idade: `403 consentimento-do-responsavel`.
 - **Conflito:** outro celular enviou depois. O kendoca escolhe entre substituir o que está na nuvem e baixar primeiro. Baixar **junta** o backup com os dados do celular e não apaga nada (D-018).
 
 ## 9. Versionamento

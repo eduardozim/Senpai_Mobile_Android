@@ -23,8 +23,17 @@ class UsoIa {
 /// modelo (Claude direto, Bedrock na AWS ou Foundry na Azure) é o Senpai-MS
 /// (proposta A4).
 abstract interface class ServicoIa {
+  /// O termo vigente no servidor (texto e versão).
+  Future<TermoIa> termo();
+
+  /// Se há consentimento vigente na versão atual do termo. Se o termo mudou,
+  /// é preciso autorizar de novo.
   Future<bool> temConsentimento();
+
+  /// Autoriza na versão atual do termo.
   Future<void> consentir();
+
+  /// Retira todos os consentimentos vigentes da IA, de qualquer versão.
   Future<void> revogarConsentimento();
   Future<UsoIa> uso();
 
@@ -42,26 +51,51 @@ class ServicoIaSenpai implements ServicoIa {
   final TarefasSenpai _tarefas;
   ServicoIaSenpai(this._cliente, this._tarefas);
 
-  Future<Map<String, dynamic>?> _consentimentoAtivo() async {
+  TermoIa? _termo;
+
+  /// O termo, buscado uma vez por execução do app; `renovar` busca de novo
+  /// (o servidor respondeu que a versão mudou).
+  @override
+  Future<TermoIa> termo({bool renovar = false}) async {
+    if (_termo != null && !renovar) return _termo!;
+    final r = await _cliente.chamar(RotasSenpai.termos, autenticar: false);
+    return _termo = TermoIa.daLista(r.corpo) ?? (throw const ErroSenpai(TipoErroSenpai.respostaInvalida));
+  }
+
+  Future<List<Map<String, dynamic>>> _vigentes() async {
     final r = await _cliente.chamar(RotasSenpai.consentimentos);
     final lista = r.corpo is List ? r.corpo as List : const [];
-    return lista.whereType<Map<String, dynamic>>().where((c) =>
-        c['finalidade'] == finalidadeIa && c['versao_termo'] == versaoTermoIa && c['revogado_em'] == null).firstOrNull;
+    return lista
+        .whereType<Map<String, dynamic>>()
+        .where((c) => c['finalidade'] == finalidadeIa && c['revogado_em'] == null)
+        .toList();
   }
 
   @override
-  Future<bool> temConsentimento() async => await _consentimentoAtivo() != null;
+  Future<bool> temConsentimento() async {
+    final versao = (await termo()).versao;
+    return (await _vigentes()).any((c) => c['versao_termo'] == versao);
+  }
 
   @override
   Future<void> consentir() async {
-    await _cliente.chamar(RotasSenpai.consentir, json: {'finalidade': finalidadeIa, 'versao_termo': versaoTermoIa});
+    final t = await termo();
+    try {
+      await _cliente.chamar(RotasSenpai.consentir, json: {'finalidade': finalidadeIa, 'versao_termo': t.versao});
+    } on ErroSenpai catch (e) {
+      // O termo mudou no servidor depois que o app o buscou: guarda o novo
+      // para a tela mostrá-lo antes de autorizar de novo.
+      if (e.codigo == 'termo-desatualizado') await termo(renovar: true);
+      rethrow;
+    }
   }
 
   @override
   Future<void> revogarConsentimento() async {
-    final c = await _consentimentoAtivo();
-    final id = c?['id'];
-    if (id is String) await _cliente.chamar(RotasSenpai.revogarConsentimento, parametros: {'consentimento_id': id});
+    for (final c in await _vigentes()) {
+      final id = c['id'];
+      if (id is String) await _cliente.chamar(RotasSenpai.revogarConsentimento, parametros: {'consentimento_id': id});
+    }
   }
 
   @override

@@ -282,13 +282,63 @@ void main() {
       await expectLater(s.ia.gerarFicha({'versao': 1}),
           throwsA(isA<ErroSenpai>().having((e) => e.tipo, 'tipo', TipoErroSenpai.consentimentoAusente)));
       await s.ia.consentir();
-      expect(servidor.consentimentos.single['versao_termo'], versaoTermoIa);
+      expect(servidor.consentimentos.single['versao_termo'], '2026-12-21-rascunho');
       expect(await s.ia.temConsentimento(), isTrue);
       await s.ia.revogarConsentimento();
       expect(await s.ia.temConsentimento(), isFalse);
       final uso = await s.ia.uso();
       expect(uso.fichasLimite, 10);
       expect(uso.renovaEm, isNotNull);
+    });
+
+    test('termo vem do servidor, com a versão de lá', () async {
+      final t = await s.ia.termo();
+      expect((t.versao, t.titulo, t.rascunho), ('2026-12-21-rascunho', 'Preparação física com IA', true));
+      expect(t.texto, contains('foto da ficha'));
+      // Buscado uma vez por execução; a rota é pública.
+      await s.ia.termo();
+      final pedidos = servidor.requisicoes.where((q) => q.url.path == '/api/v1/termos').toList();
+      expect(pedidos, hasLength(1));
+      expect(pedidos.single.headers['Authorization'], isNull);
+    });
+
+    test('termo mudou: o consentimento antigo não vale e autorizar usa a versão nova', () async {
+      await s.ia.consentir();
+      expect(await s.ia.temConsentimento(), isTrue);
+      // O servidor publica uma versão nova do termo; o app ainda guarda a antiga.
+      servidor.versaoTermo = '2027-01-10-rascunho';
+      await expectLater(
+          s.ia.consentir(), throwsA(isA<ErroSenpai>().having((e) => e.codigo, 'codigo', 'termo-desatualizado')));
+      // Depois do 409, o app já tem o termo novo: o consentimento antigo não conta mais.
+      expect((await s.ia.termo()).versao, '2027-01-10-rascunho');
+      expect(await s.ia.temConsentimento(), isFalse);
+      await s.ia.consentir();
+      expect(await s.ia.temConsentimento(), isTrue);
+      // Retirar revoga todos os vigentes, de qualquer versão.
+      await s.ia.revogarConsentimento();
+      expect(servidor.consentimentos.where((c) => c['revogado_em'] == null), isEmpty);
+      expect(servidor.consentimentos, hasLength(2));
+    });
+
+    test('sem o termo no servidor, não dá para autorizar', () async {
+      servidor.termosDisponiveis = false;
+      await expectLater(s.ia.temConsentimento(), throwsA(isA<ErroSenpai>()));
+      await expectLater(s.ia.consentir(), throwsA(isA<ErroSenpai>()));
+      expect(servidor.consentimentos, isEmpty);
+    });
+
+    test('termo incompleto na resposta é recusado', () {
+      expect(
+          TermoIa.daLista([
+            {'chave': 'preparacao-ia', 'publico': 'titular', 'versao': '', 'titulo': 'T', 'texto': 'x'}
+          ]),
+          isNull);
+      expect(
+          TermoIa.daLista([
+            {'chave': 'preparacao-ia', 'publico': 'responsavel', 'versao': 'v', 'titulo': 'T', 'texto': 'x'}
+          ]),
+          isNull);
+      expect(TermoIa.daLista({'chave': 'preparacao-ia'}), isNull);
     });
 
     test('gerar ficha: tarefa com Idempotency-Key, consulta até concluir', () async {
@@ -463,7 +513,7 @@ void main() {
 
       await tester.tap(find.byType(Switch));
       await tester.pumpAndSettle();
-      expect(find.text('Envio de dados para a IA'), findsOneWidget);
+      expect(find.text('Preparação física com IA'), findsOneWidget);
       await tester.tap(find.text('AUTORIZO'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Autorizado'), findsOneWidget);
@@ -517,7 +567,7 @@ void main() {
       await tester.tap(find.text('Montar com IA'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Envio de dados para a IA'), findsOneWidget);
+      expect(find.text('Preparação física com IA'), findsOneWidget);
       await tester.tap(find.text('AUTORIZO'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('pedido')), 'treino de explosão');

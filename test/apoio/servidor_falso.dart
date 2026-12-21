@@ -19,6 +19,10 @@ class ServidorFalso {
   bool iaDisponivel = true;
 
   final consentimentos = <Map<String, dynamic>>[];
+
+  /// Versão vigente do termo da IA; o POST de consentimento só aceita esta.
+  String versaoTermo = '2026-12-21-rascunho';
+  bool termosDisponiveis = true;
   final tarefas = <String, Map<String, dynamic>>{};
   final fotos = <String, Map<String, dynamic>>{};
 
@@ -84,6 +88,21 @@ class ServidorFalso {
       return http.Response('', 204);
     }
 
+    // Pública, como no Senpai-MS.
+    if (m == 'GET' && caminho == '/api/v1/termos') {
+      if (!termosDisponiveis) return _problema(404, 'nao-encontrado');
+      return _json(200, [
+        {'chave': 'servico', 'publico': 'titular', 'versao': '2026-12-16-rascunho', 'titulo': 'Serviço', 'texto': 'x'},
+        {
+          'chave': 'preparacao-ia',
+          'publico': 'titular',
+          'versao': versaoTermo,
+          'titulo': 'Preparação física com IA',
+          'texto': 'RASCUNHO. Autorizo o envio do perfil de treino e da foto da ficha para a IA.',
+          'rascunho': true,
+        },
+      ]);
+    }
     final t = _token(r);
     if (t == null || sessoes[t] != 'ativa') return _problema(401, 'nao-autenticado');
 
@@ -96,6 +115,7 @@ class ServidorFalso {
     }
     if (m == 'GET' && caminho == '/api/v1/me/consentimentos') return _json(200, consentimentos);
     if (m == 'POST' && caminho == '/api/v1/me/consentimentos') {
+      if (corpo['versao_termo'] != versaoTermo) return _problema(409, 'termo-desatualizado');
       final c = {
         'id': _id('consentimento'),
         'finalidade': corpo['finalidade'],

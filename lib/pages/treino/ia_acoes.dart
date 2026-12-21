@@ -31,7 +31,8 @@ Future<ServicoIa?> prepararIa(BuildContext context) async {
   }
   try {
     if (!await s.ia.temConsentimento()) {
-      if (!context.mounted || !await mostrarTermoIa(context)) return null;
+      final termo = await s.ia.termo();
+      if (!context.mounted || !await mostrarTermoIa(context, termo)) return null;
       await s.ia.consentir();
     }
   } on ErroSenpai catch (e) {

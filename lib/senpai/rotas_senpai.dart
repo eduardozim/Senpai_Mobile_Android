@@ -26,26 +26,28 @@ class RotaSenpai {
 abstract final class RotasSenpai {
   static const _e = SituacaoRota.existente, _p = SituacaoRota.proposta;
 
-  // Identidade (existentes; o cliente móvel pede ajustes: token no corpo e
-  // Authorization: Bearer, ADR proposto A1).
+  // Identidade. O token no corpo e o Authorization: Bearer do cliente móvel
+  // vieram com a A1 (ADR 0011 do Senpai-MS).
   static const login = RotaSenpai('POST', '/api/v1/auth/login', _e);
   static const mfaVerificar = RotaSenpai('POST', '/api/v1/auth/mfa/verificar', _e);
   static const logout = RotaSenpai('POST', '/api/v1/auth/logout', _e);
   static const eu = RotaSenpai('GET', '/api/v1/me', _e);
 
-  // Consentimento do próprio usuário, fora de dojo (proposta A2).
-  static const consentimentos = RotaSenpai('GET', '/api/v1/me/consentimentos', _p);
-  static const consentir = RotaSenpai('POST', '/api/v1/me/consentimentos', _p);
-  static const revogarConsentimento = RotaSenpai('DELETE', '/api/v1/me/consentimentos/{consentimento_id}', _p);
+  // Termos (públicos) e consentimento do próprio usuário, fora de dojo (A2,
+  // ADR 0012 do Senpai-MS).
+  static const termos = RotaSenpai('GET', '/api/v1/termos', _e);
+  static const consentimentos = RotaSenpai('GET', '/api/v1/me/consentimentos', _e);
+  static const consentir = RotaSenpai('POST', '/api/v1/me/consentimentos', _e);
+  static const revogarConsentimento = RotaSenpai('DELETE', '/api/v1/me/consentimentos/{consentimento_id}', _e);
 
   // Tarefas do próprio usuário (proposta A3; as de dojo já existem).
   static const tarefa = RotaSenpai('GET', '/api/v1/me/tarefas/{tarefa_id}', _p);
   static const cancelarTarefa = RotaSenpai('POST', '/api/v1/me/tarefas/{tarefa_id}/cancelar', _p);
 
-  // Preparação física (proposta A2 e A3).
-  static const versaoBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup/versao', _p);
-  static const baixarBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup', _p);
-  static const enviarBackup = RotaSenpai('PUT', '/api/v1/me/preparacao/backup', _p);
+  // Preparação física: backup (A2, existente); fotos e IA (propostas A3 e A4).
+  static const versaoBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup/versao', _e);
+  static const baixarBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup', _e);
+  static const enviarBackup = RotaSenpai('PUT', '/api/v1/me/preparacao/backup', _e);
   static const declararFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos', _p);
   static const concluirFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos/{foto_id}/concluir', _p);
   static const gerarFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/fichas', _p);
@@ -54,7 +56,7 @@ abstract final class RotasSenpai {
 
   static const todas = [
     login, mfaVerificar, logout, eu, //
-    consentimentos, consentir, revogarConsentimento,
+    termos, consentimentos, consentir, revogarConsentimento,
     tarefa, cancelarTarefa,
     versaoBackup, baixarBackup, enviarBackup,
     declararFoto, concluirFoto, gerarFicha, lerFicha, usoIa,

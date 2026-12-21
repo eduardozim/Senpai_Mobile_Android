@@ -1,6 +1,6 @@
 {
  "origem": "Senpai-MS apps/backend/openapi.json",
- "commit": "a8f4c73",
+ "commit": "3280867",
  "versao_api": "0.1.0",
  "rotas": [
   "DELETE /api/v1/auth/sessoes/{sessao_id}",
@@ -10,6 +10,7 @@
   "DELETE /api/v1/dojos/{dojo_id}/convites/{convite_id}",
   "DELETE /api/v1/dojos/{dojo_id}/videos/{video_id}",
   "DELETE /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}",
+  "DELETE /api/v1/me/consentimentos/{consentimento_id}",
   "DELETE /api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}",
   "GET /api/v1/admin/dojos",
   "GET /api/v1/auth/sessoes",
@@ -35,8 +36,11 @@
   "GET /api/v1/dojos/{dojo_id}/videos/{video_id}/url",
   "GET /api/v1/health",
   "GET /api/v1/me",
+  "GET /api/v1/me/consentimentos",
   "GET /api/v1/me/exportacoes",
   "GET /api/v1/me/exportacoes/{exportacao_id}/url",
+  "GET /api/v1/me/preparacao/backup",
+  "GET /api/v1/me/preparacao/backup/versao",
   "GET /api/v1/objetos/{token}",
   "GET /api/v1/ready",
   "GET /api/v1/responsaveis/menores",
@@ -76,12 +80,14 @@
   "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos",
   "POST /api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar",
   "POST /api/v1/dojos/{dojo_id}/videos/{video_id}/concluir",
+  "POST /api/v1/me/consentimentos",
   "POST /api/v1/me/exclusao",
   "POST /api/v1/me/exportacao",
   "POST /api/v1/responsaveis/confirmar",
   "POST /api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos",
   "POST /api/v1/responsaveis/menores/{menor_id}/exclusao",
   "POST /api/v1/responsaveis/menores/{menor_id}/exportacao",
+  "PUT /api/v1/me/preparacao/backup",
   "PUT /api/v1/objetos/{token}"
  ]
 }
