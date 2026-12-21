@@ -1,6 +1,6 @@
 # Proposta A1: autenticação do cliente móvel no Senpai-MS
 
-> **Situação:** aprovada em 2026-12-21 com D1 = (a) e D2 = só nas rotas de sessão e na ADR. Implementada no Senpai-MS: issue #158, ADR 0011, commit `d2511f6` na branch `feat/mobile-a1-autenticacao` (sem push). Mudança adicional aprovada: texto de `credencial-ambigua` nos dicionários do frontend e CHANGELOG.
+> **Situação:** aprovada em 2026-12-21 com D1 = (a) e D2 = só nas rotas de sessão e na ADR. Implementada no Senpai-MS: issue #158, ADR 0011, commit `5d5fc0d` na branch `feat/mobile-a1-autenticacao`, enviada ao GitHub; falta PR e merge. Mudança adicional aprovada: texto de `credencial-ambigua` nos dicionários do frontend e CHANGELOG.
 > Formato do AGENTS.md de lá: issue, objetivo, arquivos e comandos, diff, impactos, riscos, testes e rollback.
 > Código lido para esta proposta: Senpai-MS `Dev`, commit `c79f2e4`, só leitura.
 > Visão geral das propostas A1 a A5: [../PROPOSTA_SENPAI_MS.md](../PROPOSTA_SENPAI_MS.md).
