@@ -177,7 +177,7 @@ class ServidorFalso {
       if (tarefa['situacao'] == 'cancelada') return _json(200, {'id': tarefa['id'], 'situacao': 'cancelada'});
       if (n < consultasAteConcluir) return _json(200, {'id': tarefa['id'], 'situacao': 'executando'});
       if (falhaIa != null) {
-        return _json(200, {'id': tarefa['id'], 'situacao': 'falhou', 'erro': {'codigo': falhaIa}});
+        return _json(200, {'id': tarefa['id'], 'situacao': 'falhou', 'erro': falhaIa});
       }
       return _json(200, {
         'id': tarefa['id'],

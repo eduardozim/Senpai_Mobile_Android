@@ -40,18 +40,19 @@ abstract final class RotasSenpai {
   static const consentir = RotaSenpai('POST', '/api/v1/me/consentimentos', _e);
   static const revogarConsentimento = RotaSenpai('DELETE', '/api/v1/me/consentimentos/{consentimento_id}', _e);
 
-  // Tarefas do próprio usuário (proposta A3; as de dojo já existem).
-  static const tarefa = RotaSenpai('GET', '/api/v1/me/tarefas/{tarefa_id}', _p);
-  static const cancelarTarefa = RotaSenpai('POST', '/api/v1/me/tarefas/{tarefa_id}/cancelar', _p);
+  // Tarefas de IA do próprio usuário (A3, ADR 0013 do Senpai-MS).
+  static const tarefa = RotaSenpai('GET', '/api/v1/me/tarefas/{tarefa_id}', _e);
+  static const cancelarTarefa = RotaSenpai('POST', '/api/v1/me/tarefas/{tarefa_id}/cancelar', _e);
 
-  // Preparação física: backup (A2, existente); fotos e IA (propostas A3 e A4).
+  // Preparação física: backup (A2), fotos e IA (A3 + A4, ADR 0013 do
+  // Senpai-MS). O uso da IA ainda é proposta.
   static const versaoBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup/versao', _e);
   static const baixarBackup = RotaSenpai('GET', '/api/v1/me/preparacao/backup', _e);
   static const enviarBackup = RotaSenpai('PUT', '/api/v1/me/preparacao/backup', _e);
-  static const declararFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos', _p);
-  static const concluirFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos/{foto_id}/concluir', _p);
-  static const gerarFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/fichas', _p);
-  static const lerFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/leituras', _p);
+  static const declararFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos', _e);
+  static const concluirFoto = RotaSenpai('POST', '/api/v1/me/preparacao/fotos/{foto_id}/concluir', _e);
+  static const gerarFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/fichas', _e);
+  static const lerFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/leituras', _e);
   static const usoIa = RotaSenpai('GET', '/api/v1/me/preparacao/ia/uso', _p);
 
   static const todas = [

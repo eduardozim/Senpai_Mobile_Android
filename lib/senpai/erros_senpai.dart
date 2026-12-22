@@ -85,6 +85,10 @@ class ErroSenpai implements Exception {
     'servidor-ocupado': 'O servidor está ocupado. Tente de novo em instantes.',
     'ia-indisponivel': 'A IA está indisponível agora. Tente mais tarde.',
     'ia-resposta-invalida': 'A IA não conseguiu montar uma resposta válida. Reformule o pedido.',
+    'foto-indisponivel': 'A foto não está mais no servidor. Tire ou escolha a foto de novo.',
+    'foto-nao-enviada': 'A foto não chegou ao servidor. Tente de novo.',
+    'objeto-divergente': 'A foto chegou diferente ao servidor. Tente de novo.',
+    'tentativas-esgotadas': 'A IA não respondeu depois de várias tentativas. Tente mais tarde.',
   };
 
   String get mensagem {

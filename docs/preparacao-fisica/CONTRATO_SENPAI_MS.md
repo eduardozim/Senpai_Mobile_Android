@@ -1,6 +1,6 @@
 # Contrato v1: app SenpAI Mobile ↔ Senpai-MS (Preparação Física)
 
-> Situação: **identidade, consentimento e backup existem no Senpai-MS** (A1 e A2, no `main` desde 2026-12-21, PRs #159 e #160); **tarefas, fotos, IA e limites continuam propostos** (A3 a A5). O app segue este contrato e é testado contra um servidor falso (`test/apoio/servidor_falso.dart`). O Senpai-MS só implementa cada parte depois da aprovação da [proposta](PROPOSTA_SENPAI_MS.md), seguindo o AGENTS.md de lá.
+> Situação: **identidade, consentimento e backup existem no Senpai-MS** (A1 e A2, no `main` desde 2026-12-21, PRs #159 e #160); **tarefas, fotos e IA existem com o provedor `falso`** (A3 + A4, issue #3, ADR 0013 de lá, no `main` desde 2026-12-22, PR #165); **o provedor real (A4b) e os limites de uso (A5) continuam propostos**. O app segue este contrato e é testado contra um servidor falso (`test/apoio/servidor_falso.dart`). O Senpai-MS só implementa cada parte depois da aprovação da [proposta](PROPOSTA_SENPAI_MS.md), seguindo o AGENTS.md de lá.
 > Rotas usadas pelo app: `lib/senpai/rotas_senpai.dart`, onde cada uma está marcada como `existente` ou `proposta`. Um teste confere a lista com uma cópia das rotas do OpenAPI do Senpai-MS (`contratos/senpai-ms/rotas-openapi.json`).
 
 ## 1. Convenções (as mesmas do Senpai-MS)
@@ -40,17 +40,19 @@
 - Menor de idade: `403 consentimento-do-responsavel` (o fluxo pelo responsável fica para a A2b).
 - Sem consentimento ativo na versão vigente, as rotas de IA responderão `403 consentimento-ausente` (A4).
 
-## 4. Tarefas (proposta A3)
+## 4. Tarefas (existente desde a A3, ADR 0013 do Senpai-MS)
 
-- `POST` de IA → `202 {"id","situacao":"pendente"}`.
-- `GET /me/tarefas/{id}` → `{"id","situacao","resultado"?,"erro"?}`:
+- `POST` de IA, com `Idempotency-Key` → `202` e a tarefa; a mesma chave com o mesmo pedido devolve a tarefa com `200`, e com outro pedido, `409 idempotencia-conflito`. No máximo 3 abertas por pessoa (`429 fila-cheia`).
+- `GET /me/tarefas/{id}` → `{"id","tipo","situacao","erro","resultado","criada_em","concluida_em"}`:
+  - `tipo` ∈ `ia-ficha | ia-leitura`; as tarefas de dojo não aparecem aqui (404);
   - `situacao` ∈ `pendente | executando | concluida | falhou | cancelada`, os mesmos valores do `TarefaSaida` de lá;
-  - `resultado` só aparece quando a tarefa está concluída;
-  - `erro` é `{"codigo"}` quando a tarefa falhou: `ia-indisponivel`, `ia-resposta-invalida` ou `limite-ia`.
-- `POST /me/tarefas/{id}/cancelar` → 204.
+  - `resultado` só vem preenchido quando a tarefa está concluída, e some 24 h depois;
+  - `erro` é o código em texto quando a tarefa falhou: `ia-resposta-invalida`, `consentimento-ausente`, `termo-desatualizado`, `foto-indisponivel`, `tentativas-esgotadas` ou `erro-interno`. O app ainda aceita o objeto `{"codigo"}` da proposta antiga.
+- `POST /me/tarefas/{id}/cancelar` → `200` e a tarefa: pendente vira `cancelada`; em execução, fica o pedido, e o trabalhador para antes de gravar o resultado. Tarefa encerrada: `409 tarefa-encerrada`.
+- Com a IA desligada no servidor, o `POST` responde `503 ia-indisponivel`.
 - O app consulta a cada 2 s, por no máximo 3 min.
 
-## 5. Gerar ficha com IA (proposta A3/A4)
+## 5. Gerar ficha com IA (existente desde a A3 + A4, com o provedor `falso`)
 
 `POST /me/preparacao/ia/fichas`
 
@@ -86,16 +88,18 @@ Resultado (`resultado` da tarefa; é o esquema da saída estruturada do modelo):
 ```
 
 - No máximo 12 itens. `grupo` marca bi-set/tri-set (D-027).
+- O servidor recusa campos a mais no pedido e no perfil (`422 entrada-invalida`), confere a resposta contra este esquema e tira os exercícios fora do catálogo, com o aviso "Exercícios fora do catálogo foram retirados.".
+- O provedor `falso` (dev e testes) devolve "Ficha de teste" com até 4 itens do catálogo e evita os que citam uma região sensível; `#falhar` no pedido simula a resposta inválida.
 - **O app valida tudo de novo** (D-032):
   - item fora do catálogo ou fora dos limites sai, com aviso;
   - valores ausentes usam o padrão do objetivo;
   - a ficha abre no editor (origem `ia`) e só é salva quando o kendoca confirma.
 
-## 6. Ler ficha com IA (proposta A3/A4)
+## 6. Ler ficha com IA (existente desde a A3 + A4, com o provedor `falso`)
 
-1. `POST /me/preparacao/fotos` com `{"sha256","tamanho_bytes","tipo_midia":"image/jpeg"}` → `201 {"foto":{"id",...},"envio":{"url","metodo":"PUT","expira_em"}}`. É o mesmo `UrlSaida` dos vídeos.
+1. `POST /me/preparacao/fotos` com `{"sha256","tamanho_bytes","tipo_midia"}` (`image/jpeg`, `image/png` ou `image/webp`; até 8 MB por padrão, `413 objeto-grande`) → `201 {"foto":{"id","situacao"},"envio":{"url","metodo":"PUT","expira_em"}}`. É o mesmo `UrlSaida` dos vídeos, válido por 15 min.
 2. `PUT {envio.url}` com os bytes da foto, sem credencial → 204. Em dev, a URL é relativa ao servidor da API; na nuvem, pode ser uma URL pré-assinada de S3 ou de Blob, e o app não muda.
-3. `POST /me/preparacao/fotos/{id}/concluir` → 200. O servidor confere o tamanho e o SHA-256 (`objeto-divergente`).
+3. `POST /me/preparacao/fotos/{id}/concluir` → 200. O servidor confere o tamanho e o SHA-256 (`422 objeto-divergente`); antes do envio, `409 foto-nao-enviada`.
 4. `POST /me/preparacao/ia/leituras` com `{"versao":1,"foto_id","catalogo":[...]}` → 202 e uma tarefa.
 
 Resultado:
@@ -113,7 +117,7 @@ Resultado:
 }
 ```
 
-- A foto é apagada depois da leitura: ao concluir a tarefa ou em até 24 h.
+- A foto serve a uma leitura só (`409 foto-indisponivel` na segunda) e é apagada logo depois dela, com sucesso, falha ou cancelamento; a parada é apagada em até 24 h.
 - O resultado cai na mesma tela de revisão da leitura no aparelho, com as dúvidas destacadas.
 
 ## 7. Uso da IA (proposta A5)

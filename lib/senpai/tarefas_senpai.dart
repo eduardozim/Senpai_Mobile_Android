@@ -11,7 +11,7 @@ import 'rotas_senpai.dart';
 typedef AoMudarEtapa = void Function(String etapa);
 
 /// Tarefas longas (IA) rodam na fila do Senpai-MS: o POST devolve 202 com a
-/// tarefa, e o app consulta até terminar (proposta A3). Assim a chamada à IA
+/// tarefa, e o app consulta até terminar (A3, ADR 0013 do Senpai-MS). Assim a chamada à IA
 /// não prende uma conexão do banco de lá.
 class TarefasSenpai {
   final ClienteSenpai _cliente;
@@ -39,9 +39,11 @@ class TarefasSenpai {
           if (resultado is! Map<String, dynamic>) throw const ErroSenpai(TipoErroSenpai.respostaInvalida);
           return resultado;
         case 'falhou':
+          // O Senpai-MS manda o código em texto (D6 da A3 + A4); o objeto
+          // {codigo} da proposta antiga continua aceito.
           final erro = tarefa['erro'];
-          throw ErroSenpai(TipoErroSenpai.servidor,
-              codigo: erro is Map && erro['codigo'] is String ? erro['codigo'] as String : null);
+          final codigo = erro is String ? erro : (erro is Map && erro['codigo'] is String ? erro['codigo'] as String : null);
+          throw ErroSenpai(TipoErroSenpai.servidor, codigo: codigo);
         case 'cancelada':
           throw const ErroSenpai(TipoErroSenpai.cancelado);
         case 'executando':

@@ -1,6 +1,6 @@
 # Proposta A3 + A4: tarefas, fotos e IA por adaptador (provedor `falso`)
 
-> **Situação:** proposta, aguardando aprovação (2026-12-22).
+> **Situação:** aprovada com as recomendações D1 a D6 (2026-12-22); issue #3; implementada no Senpai-MS (commit `ebee3d8`, ADR 0013 de lá), PR #165, merge no `main` em `f11d8a3`.
 > Formato do AGENTS.md de lá: issue, objetivo, arquivos e comandos, diff ou descrição precisa, impactos, riscos, testes e rollback.
 > Código lido: Senpai-MS `main` em `4366555` (só leitura).
 > Depende da A1 (#1) e da A2 (#2), já no `main`: autenticação móvel, consentimento pessoal `preparacao-ia` e o domínio `preparacao`.
