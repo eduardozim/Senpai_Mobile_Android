@@ -1,3 +1,5 @@
+import java.nio.file.Files
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -54,4 +56,19 @@ dependencies {
 
 flutter {
     source = "../.."
+}
+
+// AGP 9.1 no Windows: a mesclagem de assets (merge*Assets) cria as pastas de saída como somente leitura, e a
+// limpeza da build seguinte (cleanMerge*Assets) não consegue apagá-las ("Unable to delete directory"). Antes dessas
+// tarefas, tira o atributo das pastas de intermediates/assets. Fora do Windows, não há atributo DOS: nada a fazer.
+val assetsIntermediarios = layout.buildDirectory.dir("intermediates/assets")
+tasks.matching { it.name.matches(Regex("(clean)?[mM]erge\\w*Assets")) }.configureEach {
+    doFirst {
+        val pasta = assetsIntermediarios.get().asFile
+        if (pasta.exists() && System.getProperty("os.name").startsWith("Windows")) {
+            pasta.walkTopDown().filter { it.isDirectory }.forEach {
+                Files.setAttribute(it.toPath(), "dos:readonly", false)
+            }
+        }
+    }
 }

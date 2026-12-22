@@ -150,6 +150,7 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 
 | Data | Mudança |
 |---|---|
+| 2026-12-22 | Build no Windows: a mesclagem de assets do AGP 9.1 deixava as pastas de `build/app/intermediates/assets` somente leitura, e a build seguinte falhava em `cleanMergeDebugAssets` ("Unable to delete directory"). O `android/app/build.gradle.kts` tira esse atributo antes das tarefas de assets; três builds seguidas e o `flutter run` no emulador passaram |
 | 2026-12-22 | A4b ajustada no Senpai-MS (PR #170, merge `79c6ca2`) a pedido da revisão de arquitetura: SDK da Anthropic fora do ambiente de testes e do lockfile do CI, só na imagem da API; o `.venv-baseline` compartilhado voltou ao que era (os 6 pacotes instalados sem aprovação foram removidos) e o provedor real usa o `.venv-ia`. Nenhuma chamada à API real |
 | 2026-12-22 | A4b no `main` do Senpai-MS (PR #168, merge `7717bd8`): provedor `anthropic` pronto, desligado por padrão. Falta a medição de custo com a API real (até US$ 2, aprovação própria) e a decisão sobre nomear a Anthropic no termo `preparacao-ia` |
 | 2026-12-22 | Proposta A4b (provedor real `anthropic` no Senpai-MS) aprovada com as recomendações: SDK `anthropic` como extra opcional, `claude-opus-5-5` com esforço `medium`, fallback em caso de recusa, teto global de 30 tarefas de IA por dia até a A5 e medição de custo de até US$ 2 depois dos testes. Issue #4. O app não muda |
