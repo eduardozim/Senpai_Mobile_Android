@@ -3,8 +3,8 @@
 > Rastreamento da evolução da funcionalidade descrita em [PLANO.md](PLANO.md).
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
-**Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho)
-**Última atualização:** 2026-12-21
+**Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho). F5-A (Health Connect) pronta no app; falta testar com o relógio do usuário (T5.4, pergunta 3)
+**Última atualização:** 2026-12-22
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
 
@@ -17,7 +17,7 @@ Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloquea
 | R3 | Sugestão de progressão | F2 (redução antes de shiai em F3) | ✅ | Regras, semana leve, bloqueio por dor e tela de sugestões (F2-A); semana de shiai e aviso de 48 h (F3-A). Valores iniciais precisam de revisão profissional |
 | R4 | Treino personalizado por foco com IA | F3 (modelos) / F4 (IA) | 🔄 | Perfil e modelos prontos por foco feitos (F3-A). "Montar com IA" pronto no app (F4-A); falta o Senpai-MS implementar a proposta F4-B |
 | R5 | Evolução e resultados | F2 (testes de desempenho em F3) | ✅ | Painel e evolução por exercício (F2-B); testes de desempenho e linha do tempo (F3-B) |
-| R6 | Smartwatch e gadgets | F5 | ⏸️ | Depende de saber o aparelho (pergunta 3) |
+| R6 | Smartwatch e gadgets | F5 | 🔄 | F5-A pronta: FC e calorias ativas do Health Connect depois da sessão, resumo e zonas na sessão, "Relógio e saúde". Falta testar com o aparelho real (pergunta 3) e decidir a F5-B (FC ao vivo por BLE) |
 | R7 | Exportação e Senpai-MS | F2 (arquivo) / F4 (nuvem) | 🔄 | Arquivo pronto na F2-B. F4-A: login com MFA e backup na nuvem (documento inteiro com controle de versão) prontos no app; falta o Senpai-MS (F4-B) |
 | R8 | Ler ficha impressa pela câmera | F3 (OCR no aparelho) / F4 (IA) | 🔄 | Forma A pronta (F3-C): câmera, galeria ou texto colado, leitor de padrões com bi-set/tri-set, sinônimos e revisão. Forma B ("Ler com IA") pronta no app (F4-A); falta o Senpai-MS (F4-B) |
 
@@ -97,8 +97,8 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 
 ### F5: Wearables (R6)
 
-- [ ] T5.1 Interface única de wearable em `lib/treino/wearable`
-- [ ] T5.2 Health Connect: permissões e leitura de FC e calorias da sessão
+- [x] T5.1 Interface única de wearable em `lib/treino/wearable` (`FonteWearable`; fonte falsa nos testes)
+- [x] T5.2 Health Connect: permissões e leitura de FC e calorias da sessão (pacote `health` 14; resumo por sessão no banco v6, zonas por FC máxima, "Relógio e saúde", tela de privacidade aberta pelo Health Connect, backup e CSV)
 - [ ] T5.3 FC ao vivo via BLE (perfil 0x180D): zonas durante o descanso
 - [ ] T5.4 Testes com o aparelho real do usuário
 
@@ -140,11 +140,15 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 | D-008 | 2026-12-20 | Leitura de ficha impressa: OCR no aparelho (ML Kit, `google_mlkit_text_recognition`, modelo latino embutido) primeiro e IA depois; foto por `image_picker`, com a permissão de câmera pedida antes (o app já declara `CAMERA`). Também aceita texto colado. Custo medido no APK release: +12,4 MB por arquitetura (biblioteca nativa de 11 MB e 1,3 MB de modelos); o APK universal passou de 22,3 MB para 52,3 MB | Funciona sem internet e a foto não sai do aparelho. Alternativa, se o tamanho pesar: modelo pelo Google Play Services (APK cerca de 1 MB maior, modelo baixado uma vez) ou APK por arquitetura. Escolhido em 2026-12-20: manter o modelo embutido e instalar APK por arquitetura (`flutter build apk --release --split-per-abi`): arm64 com 34,4 MB, armeabi-v7a com 28,0 MB, x86_64 (emulador) com 36,4 MB | Aceita |
 | D-026 | 2026-12-20 | Leitor de ficha: exercício aceito sem destaque com nota a partir de 0,8 (nome ou sinônimo; acentos, ordem das palavras, abreviações e erros de OCR considerados). Linha destacada quando: exercício não reconhecido ou empatado com outro, séries ou alvo ausentes (usa o padrão do objetivo sugerido pela categoria), valor fora dos limites (ignorado), valores lidos por colunas, unidade diferente da do exercício ou confiança do OCR abaixo de 0,7. Descanso sem unidade: até 10 é minuto, acima é segundo. Nada é salvo antes do editor da ficha | Revisão obrigatória com o que pode estar errado à vista | Aceita |
 | D-027 | 2026-12-20 | Bi-set e tri-set: campo `grupo` no item da ficha; itens seguidos com o mesmo grupo são feitos juntos (2 ou 3; maior é partido, um só deixa de ser grupo). Na sessão, o descanso só começa depois do último exercício do grupo. Pedido do usuário ao aprovar a F3-C | Comum em fichas de academia; sem o campo, a informação se perderia na leitura | Aceita |
-
+| D-033 | 2026-12-22 | Wearables por uma interface única (`FonteWearable`); a primeira fonte é o Health Connect, só leitura (FC e calorias ativas do período da sessão), sem gravar nada nele. A leitura é ligada por celular (preferência, fora do backup) e tentada ao finalizar a sessão; a sessão finalizada oferece "Buscar dados do relógio", porque o relógio costuma sincronizar depois | Maior número de relógios com o menor esforço; trocar ou somar fontes (BLE na F5-B) sem mudar as telas | Aceita |
+| D-034 | 2026-12-22 | Do relógio, só o resumo por sessão fica guardado (FC média e máxima, calorias ativas, segundos em cada zona, FC de referência), sem as amostras. Vai no backup (arquivo e nuvem da Conta SenpAI, como os registros de dor) e no CSV; não vai para a IA | Dado de saúde: guardar o mínimo útil | Aceita |
+| D-035 | 2026-12-22 | Zonas de FC por % da FC máxima (50, 60, 70, 80 e 90%), mais "abaixo da zona 1" para o descanso. A FC máxima fica no perfil; sem teste, a estimativa 220 − idade, marcada como estimada (a idade não é guardada). Uma amostra conta até a seguinte, no máximo 60 s | Simples e conhecido; o aviso deixa claro que não é orientação médica | Aceita |
+| D-036 | 2026-12-22 | `minSdk` 26 (era 24, o padrão do Flutter) e `MainActivity` como `FlutterFragmentActivity`, exigidos pelo pacote `health`. O Android 7 deixa de ser atendido | Requisito do Health Connect no app | Aceita |
 ## 4. Histórico de mudanças
 
 | Data | Mudança |
 |---|---|
+| 2026-12-22 | F5-A (R6) feita no app com as recomendações aprovadas: interface `FonteWearable`, Health Connect (pacote `health` 14, só leitura de FC e calorias ativas), resumo por sessão (banco v6, tabela `resumos_fc`), zonas pela FC máxima do perfil, tela "Relógio e saúde" e de privacidade, resumo na sessão finalizada, backup e CSV. `minSdk` 26. Decisões D-033 a D-036. 209 testes passam (falha só o `widget_test.dart`) e o APK de depuração compila. Falta o teste com o relógio real (T5.4) |
 | 2026-12-19 | Criados PLANO.md e ACOMPANHAMENTO.md com requisitos R1 a R7, fases F0 a F5 e decisões D-001 a D-003 |
 | 2026-12-19 | F0 concluída: drift adicionado, modelos, banco versão 1, repositórios, catálogo inicial e 27 testes. Modelo de dados ajustado (`alvo` único no item; planejado copiado para o registro de série) |
 | 2026-12-19 | Incluído R8 (ler ficha impressa pela câmera) nas fases F3 e F4, com tarefas T3.6 a T3.8 e T4.5 e decisão D-008 |

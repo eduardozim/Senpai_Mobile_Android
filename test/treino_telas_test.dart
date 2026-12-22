@@ -19,12 +19,14 @@ import 'package:senpaimobile/treino/modelos/ficha.dart';
 import 'package:senpaimobile/treino/modelos/kendo.dart';
 import 'package:senpaimobile/treino/modelos/progressao.dart';
 import 'package:senpaimobile/treino/treino_servicos.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   late TreinoServicos servicos;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     servicos = TreinoServicos(BancoTreino(NativeDatabase.memory()));
     TreinoServicos.usar(servicos);
   });

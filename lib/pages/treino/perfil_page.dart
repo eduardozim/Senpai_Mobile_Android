@@ -25,12 +25,17 @@ class _PerfilPageState extends State<PerfilPage> {
   Set<Equipamento> _equipamentos = {};
   Set<RegiaoSensivel> _regioes = {};
 
+  /// O perfil lido, para manter o que esta tela não edita (FC máxima, que
+  /// fica em "Relógio e saúde").
+  PerfilKendoca _lido = PerfilKendoca.vazio;
+
   @override
   void initState() {
     super.initState();
     TreinoServicos.instancia.kendo.perfil().then((p) {
       if (!mounted) return;
       setState(() {
+        _lido = p;
         _graduacao = p.graduacao;
         _keiko = {...p.diasKeiko};
         _keikoForte = {...p.diasKeikoForte};
@@ -60,6 +65,8 @@ class _PerfilPageState extends State<PerfilPage> {
       equipamentos: _equipamentos,
       regioesSensiveis: _regioes,
       restricoes: _restricoes.text.trim(),
+      fcMaxima: _lido.fcMaxima,
+      fcMaximaEstimada: _lido.fcMaximaEstimada,
     );
     final erro = perfil.validar();
     if (erro != null) {

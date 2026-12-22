@@ -3947,6 +3947,501 @@ extension TesteDesempenhoToInsertable on TesteDesempenho {
   }
 }
 
+class $ResumosFcTable extends ResumosFc
+    with TableInfo<$ResumosFcTable, ResumoFc> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ResumosFcTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _sessaoIdMeta = const VerificationMeta(
+    'sessaoId',
+  );
+  @override
+  late final GeneratedColumn<String> sessaoId = GeneratedColumn<String>(
+    'sessao_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES sessoes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _inicioMeta = const VerificationMeta('inicio');
+  @override
+  late final GeneratedColumn<DateTime> inicio = GeneratedColumn<DateTime>(
+    'inicio',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fimMeta = const VerificationMeta('fim');
+  @override
+  late final GeneratedColumn<DateTime> fim = GeneratedColumn<DateTime>(
+    'fim',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fcMediaMeta = const VerificationMeta(
+    'fcMedia',
+  );
+  @override
+  late final GeneratedColumn<int> fcMedia = GeneratedColumn<int>(
+    'fc_media',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fcMaximaMeta = const VerificationMeta(
+    'fcMaxima',
+  );
+  @override
+  late final GeneratedColumn<int> fcMaxima = GeneratedColumn<int>(
+    'fc_maxima',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fcReferenciaMeta = const VerificationMeta(
+    'fcReferencia',
+  );
+  @override
+  late final GeneratedColumn<int> fcReferencia = GeneratedColumn<int>(
+    'fc_referencia',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<int>, String>
+  segundosPorZona = GeneratedColumn<String>(
+    'segundos_por_zona',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<List<int>>($ResumosFcTable.$convertersegundosPorZona);
+  static const VerificationMeta _caloriasAtivasMeta = const VerificationMeta(
+    'caloriasAtivas',
+  );
+  @override
+  late final GeneratedColumn<double> caloriasAtivas = GeneratedColumn<double>(
+    'calorias_ativas',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amostrasMeta = const VerificationMeta(
+    'amostras',
+  );
+  @override
+  late final GeneratedColumn<int> amostras = GeneratedColumn<int>(
+    'amostras',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fonteMeta = const VerificationMeta('fonte');
+  @override
+  late final GeneratedColumn<String> fonte = GeneratedColumn<String>(
+    'fonte',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lidoEmMeta = const VerificationMeta('lidoEm');
+  @override
+  late final GeneratedColumn<DateTime> lidoEm = GeneratedColumn<DateTime>(
+    'lido_em',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    sessaoId,
+    inicio,
+    fim,
+    fcMedia,
+    fcMaxima,
+    fcReferencia,
+    segundosPorZona,
+    caloriasAtivas,
+    amostras,
+    fonte,
+    lidoEm,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'resumos_fc';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ResumoFc> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('sessao_id')) {
+      context.handle(
+        _sessaoIdMeta,
+        sessaoId.isAcceptableOrUnknown(data['sessao_id']!, _sessaoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessaoIdMeta);
+    }
+    if (data.containsKey('inicio')) {
+      context.handle(
+        _inicioMeta,
+        inicio.isAcceptableOrUnknown(data['inicio']!, _inicioMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_inicioMeta);
+    }
+    if (data.containsKey('fim')) {
+      context.handle(
+        _fimMeta,
+        fim.isAcceptableOrUnknown(data['fim']!, _fimMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fimMeta);
+    }
+    if (data.containsKey('fc_media')) {
+      context.handle(
+        _fcMediaMeta,
+        fcMedia.isAcceptableOrUnknown(data['fc_media']!, _fcMediaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fcMediaMeta);
+    }
+    if (data.containsKey('fc_maxima')) {
+      context.handle(
+        _fcMaximaMeta,
+        fcMaxima.isAcceptableOrUnknown(data['fc_maxima']!, _fcMaximaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fcMaximaMeta);
+    }
+    if (data.containsKey('fc_referencia')) {
+      context.handle(
+        _fcReferenciaMeta,
+        fcReferencia.isAcceptableOrUnknown(
+          data['fc_referencia']!,
+          _fcReferenciaMeta,
+        ),
+      );
+    }
+    if (data.containsKey('calorias_ativas')) {
+      context.handle(
+        _caloriasAtivasMeta,
+        caloriasAtivas.isAcceptableOrUnknown(
+          data['calorias_ativas']!,
+          _caloriasAtivasMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amostras')) {
+      context.handle(
+        _amostrasMeta,
+        amostras.isAcceptableOrUnknown(data['amostras']!, _amostrasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amostrasMeta);
+    }
+    if (data.containsKey('fonte')) {
+      context.handle(
+        _fonteMeta,
+        fonte.isAcceptableOrUnknown(data['fonte']!, _fonteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fonteMeta);
+    }
+    if (data.containsKey('lido_em')) {
+      context.handle(
+        _lidoEmMeta,
+        lidoEm.isAcceptableOrUnknown(data['lido_em']!, _lidoEmMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lidoEmMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {sessaoId};
+  @override
+  ResumoFc map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ResumoFc(
+      sessaoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sessao_id'],
+      )!,
+      inicio: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}inicio'],
+      )!,
+      fim: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fim'],
+      )!,
+      fcMedia: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fc_media'],
+      )!,
+      fcMaxima: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fc_maxima'],
+      )!,
+      fcReferencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fc_referencia'],
+      ),
+      segundosPorZona: $ResumosFcTable.$convertersegundosPorZona.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}segundos_por_zona'],
+        )!,
+      ),
+      caloriasAtivas: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}calorias_ativas'],
+      ),
+      amostras: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amostras'],
+      )!,
+      fonte: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fonte'],
+      )!,
+      lidoEm: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}lido_em'],
+      )!,
+    );
+  }
+
+  @override
+  $ResumosFcTable createAlias(String alias) {
+    return $ResumosFcTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<int>, String> $convertersegundosPorZona =
+      const InteirosConverter();
+}
+
+class ResumosFcCompanion extends UpdateCompanion<ResumoFc> {
+  final Value<String> sessaoId;
+  final Value<DateTime> inicio;
+  final Value<DateTime> fim;
+  final Value<int> fcMedia;
+  final Value<int> fcMaxima;
+  final Value<int?> fcReferencia;
+  final Value<List<int>> segundosPorZona;
+  final Value<double?> caloriasAtivas;
+  final Value<int> amostras;
+  final Value<String> fonte;
+  final Value<DateTime> lidoEm;
+  final Value<int> rowid;
+  const ResumosFcCompanion({
+    this.sessaoId = const Value.absent(),
+    this.inicio = const Value.absent(),
+    this.fim = const Value.absent(),
+    this.fcMedia = const Value.absent(),
+    this.fcMaxima = const Value.absent(),
+    this.fcReferencia = const Value.absent(),
+    this.segundosPorZona = const Value.absent(),
+    this.caloriasAtivas = const Value.absent(),
+    this.amostras = const Value.absent(),
+    this.fonte = const Value.absent(),
+    this.lidoEm = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ResumosFcCompanion.insert({
+    required String sessaoId,
+    required DateTime inicio,
+    required DateTime fim,
+    required int fcMedia,
+    required int fcMaxima,
+    this.fcReferencia = const Value.absent(),
+    required List<int> segundosPorZona,
+    this.caloriasAtivas = const Value.absent(),
+    required int amostras,
+    required String fonte,
+    required DateTime lidoEm,
+    this.rowid = const Value.absent(),
+  }) : sessaoId = Value(sessaoId),
+       inicio = Value(inicio),
+       fim = Value(fim),
+       fcMedia = Value(fcMedia),
+       fcMaxima = Value(fcMaxima),
+       segundosPorZona = Value(segundosPorZona),
+       amostras = Value(amostras),
+       fonte = Value(fonte),
+       lidoEm = Value(lidoEm);
+  static Insertable<ResumoFc> custom({
+    Expression<String>? sessaoId,
+    Expression<DateTime>? inicio,
+    Expression<DateTime>? fim,
+    Expression<int>? fcMedia,
+    Expression<int>? fcMaxima,
+    Expression<int>? fcReferencia,
+    Expression<String>? segundosPorZona,
+    Expression<double>? caloriasAtivas,
+    Expression<int>? amostras,
+    Expression<String>? fonte,
+    Expression<DateTime>? lidoEm,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (sessaoId != null) 'sessao_id': sessaoId,
+      if (inicio != null) 'inicio': inicio,
+      if (fim != null) 'fim': fim,
+      if (fcMedia != null) 'fc_media': fcMedia,
+      if (fcMaxima != null) 'fc_maxima': fcMaxima,
+      if (fcReferencia != null) 'fc_referencia': fcReferencia,
+      if (segundosPorZona != null) 'segundos_por_zona': segundosPorZona,
+      if (caloriasAtivas != null) 'calorias_ativas': caloriasAtivas,
+      if (amostras != null) 'amostras': amostras,
+      if (fonte != null) 'fonte': fonte,
+      if (lidoEm != null) 'lido_em': lidoEm,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ResumosFcCompanion copyWith({
+    Value<String>? sessaoId,
+    Value<DateTime>? inicio,
+    Value<DateTime>? fim,
+    Value<int>? fcMedia,
+    Value<int>? fcMaxima,
+    Value<int?>? fcReferencia,
+    Value<List<int>>? segundosPorZona,
+    Value<double?>? caloriasAtivas,
+    Value<int>? amostras,
+    Value<String>? fonte,
+    Value<DateTime>? lidoEm,
+    Value<int>? rowid,
+  }) {
+    return ResumosFcCompanion(
+      sessaoId: sessaoId ?? this.sessaoId,
+      inicio: inicio ?? this.inicio,
+      fim: fim ?? this.fim,
+      fcMedia: fcMedia ?? this.fcMedia,
+      fcMaxima: fcMaxima ?? this.fcMaxima,
+      fcReferencia: fcReferencia ?? this.fcReferencia,
+      segundosPorZona: segundosPorZona ?? this.segundosPorZona,
+      caloriasAtivas: caloriasAtivas ?? this.caloriasAtivas,
+      amostras: amostras ?? this.amostras,
+      fonte: fonte ?? this.fonte,
+      lidoEm: lidoEm ?? this.lidoEm,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (sessaoId.present) {
+      map['sessao_id'] = Variable<String>(sessaoId.value);
+    }
+    if (inicio.present) {
+      map['inicio'] = Variable<DateTime>(inicio.value);
+    }
+    if (fim.present) {
+      map['fim'] = Variable<DateTime>(fim.value);
+    }
+    if (fcMedia.present) {
+      map['fc_media'] = Variable<int>(fcMedia.value);
+    }
+    if (fcMaxima.present) {
+      map['fc_maxima'] = Variable<int>(fcMaxima.value);
+    }
+    if (fcReferencia.present) {
+      map['fc_referencia'] = Variable<int>(fcReferencia.value);
+    }
+    if (segundosPorZona.present) {
+      map['segundos_por_zona'] = Variable<String>(
+        $ResumosFcTable.$convertersegundosPorZona.toSql(segundosPorZona.value),
+      );
+    }
+    if (caloriasAtivas.present) {
+      map['calorias_ativas'] = Variable<double>(caloriasAtivas.value);
+    }
+    if (amostras.present) {
+      map['amostras'] = Variable<int>(amostras.value);
+    }
+    if (fonte.present) {
+      map['fonte'] = Variable<String>(fonte.value);
+    }
+    if (lidoEm.present) {
+      map['lido_em'] = Variable<DateTime>(lidoEm.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResumosFcCompanion(')
+          ..write('sessaoId: $sessaoId, ')
+          ..write('inicio: $inicio, ')
+          ..write('fim: $fim, ')
+          ..write('fcMedia: $fcMedia, ')
+          ..write('fcMaxima: $fcMaxima, ')
+          ..write('fcReferencia: $fcReferencia, ')
+          ..write('segundosPorZona: $segundosPorZona, ')
+          ..write('caloriasAtivas: $caloriasAtivas, ')
+          ..write('amostras: $amostras, ')
+          ..write('fonte: $fonte, ')
+          ..write('lidoEm: $lidoEm, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$ResumoFcInsertable implements Insertable<ResumoFc> {
+  ResumoFc _object;
+  _$ResumoFcInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return ResumosFcCompanion(
+      sessaoId: Value(_object.sessaoId),
+      inicio: Value(_object.inicio),
+      fim: Value(_object.fim),
+      fcMedia: Value(_object.fcMedia),
+      fcMaxima: Value(_object.fcMaxima),
+      fcReferencia: Value(_object.fcReferencia),
+      segundosPorZona: Value(_object.segundosPorZona),
+      caloriasAtivas: Value(_object.caloriasAtivas),
+      amostras: Value(_object.amostras),
+      fonte: Value(_object.fonte),
+      lidoEm: Value(_object.lidoEm),
+    ).toColumns(false);
+  }
+}
+
+extension ResumoFcToInsertable on ResumoFc {
+  _$ResumoFcInsertable toInsertable() {
+    return _$ResumoFcInsertable(this);
+  }
+}
+
 abstract class _$BancoTreino extends GeneratedDatabase {
   _$BancoTreino(QueryExecutor e) : super(e);
   $BancoTreinoManager get managers => $BancoTreinoManager(this);
@@ -3963,6 +4458,7 @@ abstract class _$BancoTreino extends GeneratedDatabase {
   late final $TestesDesempenhoTable testesDesempenho = $TestesDesempenhoTable(
     this,
   );
+  late final $ResumosFcTable resumosFc = $ResumosFcTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3978,6 +4474,7 @@ abstract class _$BancoTreino extends GeneratedDatabase {
     perfis,
     eventosKendo,
     testesDesempenho,
+    resumosFc,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3994,6 +4491,13 @@ abstract class _$BancoTreino extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('registros_serie', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'sessoes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('resumos_fc', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5626,6 +6130,24 @@ final class $$SessoesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$ResumosFcTable, List<ResumoFc>>
+  _resumosFcRefsTable(_$BancoTreino db) => MultiTypedResultKey.fromTable(
+    db.resumosFc,
+    aliasName: 'sessoes__id__resumos_fc__sessao_id',
+  );
+
+  $$ResumosFcTableProcessedTableManager get resumosFcRefs {
+    final manager = $$ResumosFcTableTableManager(
+      $_db,
+      $_db.resumosFc,
+    ).filter((f) => f.sessaoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_resumosFcRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$SessoesTableFilterComposer
@@ -5712,6 +6234,31 @@ class $$SessoesTableFilterComposer
           }) => $$RegistrosSerieTableFilterComposer(
             $db: $db,
             $table: $db.registrosSerie,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> resumosFcRefs(
+    Expression<bool> Function($$ResumosFcTableFilterComposer f) f,
+  ) {
+    final $$ResumosFcTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.resumosFc,
+      getReferencedColumn: (t) => t.sessaoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ResumosFcTableFilterComposer(
+            $db: $db,
+            $table: $db.resumosFc,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5873,6 +6420,31 @@ class $$SessoesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> resumosFcRefs<T extends Object>(
+    Expression<T> Function($$ResumosFcTableAnnotationComposer a) f,
+  ) {
+    final $$ResumosFcTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.resumosFc,
+      getReferencedColumn: (t) => t.sessaoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ResumosFcTableAnnotationComposer(
+            $db: $db,
+            $table: $db.resumosFc,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SessoesTableTableManager
@@ -5888,7 +6460,11 @@ class $$SessoesTableTableManager
           $$SessoesTableUpdateCompanionBuilder,
           (Sessao, $$SessoesTableReferences),
           Sessao,
-          PrefetchHooks Function({bool fichaId, bool registrosSerieRefs})
+          PrefetchHooks Function({
+            bool fichaId,
+            bool registrosSerieRefs,
+            bool resumosFcRefs,
+          })
         > {
   $$SessoesTableTableManager(_$BancoTreino db, $SessoesTable table)
     : super(
@@ -5954,11 +6530,16 @@ class $$SessoesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({fichaId = false, registrosSerieRefs = false}) {
+              ({
+                fichaId = false,
+                registrosSerieRefs = false,
+                resumosFcRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (registrosSerieRefs) db.registrosSerie,
+                    if (resumosFcRefs) db.resumosFc,
                   ],
                   addJoins:
                       <
@@ -6012,6 +6593,26 @@ class $$SessoesTableTableManager
                           referencedColumn: 'sessao_id',
                           typedResults: items,
                         ),
+                      if (resumosFcRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Sessao,
+                          $SessoesTable,
+                          ResumoFc,
+                          $ResumosFcTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SessoesTableReferences
+                              ._resumosFcRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SessoesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).resumosFcRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'sessao_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6032,7 +6633,11 @@ typedef $$SessoesTableProcessedTableManager =
       $$SessoesTableUpdateCompanionBuilder,
       (Sessao, $$SessoesTableReferences),
       Sessao,
-      PrefetchHooks Function({bool fichaId, bool registrosSerieRefs})
+      PrefetchHooks Function({
+        bool fichaId,
+        bool registrosSerieRefs,
+        bool resumosFcRefs,
+      })
     >;
 typedef $$RegistrosSerieTableCreateCompanionBuilder =
     RegistrosSerieCompanion Function({
@@ -7949,6 +8554,441 @@ typedef $$TestesDesempenhoTableProcessedTableManager =
       TesteDesempenho,
       PrefetchHooks Function()
     >;
+typedef $$ResumosFcTableCreateCompanionBuilder = ResumosFcCompanion Function({
+  required String sessaoId,
+  required DateTime inicio,
+  required DateTime fim,
+  required int fcMedia,
+  required int fcMaxima,
+  Value<int?> fcReferencia,
+  required List<int> segundosPorZona,
+  Value<double?> caloriasAtivas,
+  required int amostras,
+  required String fonte,
+  required DateTime lidoEm,
+  Value<int> rowid,
+});
+typedef $$ResumosFcTableUpdateCompanionBuilder = ResumosFcCompanion Function({
+  Value<String> sessaoId,
+  Value<DateTime> inicio,
+  Value<DateTime> fim,
+  Value<int> fcMedia,
+  Value<int> fcMaxima,
+  Value<int?> fcReferencia,
+  Value<List<int>> segundosPorZona,
+  Value<double?> caloriasAtivas,
+  Value<int> amostras,
+  Value<String> fonte,
+  Value<DateTime> lidoEm,
+  Value<int> rowid,
+});
+
+final class $$ResumosFcTableReferences
+    extends BaseReferences<_$BancoTreino, $ResumosFcTable, ResumoFc> {
+  $$ResumosFcTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SessoesTable _sessaoIdTable(_$BancoTreino db) =>
+      db.sessoes.createAlias('resumos_fc__sessao_id__sessoes__id');
+
+  $$SessoesTableProcessedTableManager get sessaoId {
+    final $_column = $_itemColumn<String>('sessao_id')!;
+
+    final manager = $$SessoesTableTableManager(
+      $_db,
+      $_db.sessoes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_sessaoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ResumosFcTableFilterComposer
+    extends Composer<_$BancoTreino, $ResumosFcTable> {
+  $$ResumosFcTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fim => $composableBuilder(
+    column: $table.fim,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fcMedia => $composableBuilder(
+    column: $table.fcMedia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fcMaxima => $composableBuilder(
+    column: $table.fcMaxima,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fcReferencia => $composableBuilder(
+    column: $table.fcReferencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<int>, List<int>, String>
+  get segundosPorZona => $composableBuilder(
+    column: $table.segundosPorZona,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get caloriasAtivas => $composableBuilder(
+    column: $table.caloriasAtivas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amostras => $composableBuilder(
+    column: $table.amostras,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fonte => $composableBuilder(
+    column: $table.fonte,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lidoEm => $composableBuilder(
+    column: $table.lidoEm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SessoesTableFilterComposer get sessaoId {
+    final $$SessoesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessaoId,
+      referencedTable: $db.sessoes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessoesTableFilterComposer(
+            $db: $db,
+            $table: $db.sessoes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ResumosFcTableOrderingComposer
+    extends Composer<_$BancoTreino, $ResumosFcTable> {
+  $$ResumosFcTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fim => $composableBuilder(
+    column: $table.fim,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fcMedia => $composableBuilder(
+    column: $table.fcMedia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fcMaxima => $composableBuilder(
+    column: $table.fcMaxima,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fcReferencia => $composableBuilder(
+    column: $table.fcReferencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get segundosPorZona => $composableBuilder(
+    column: $table.segundosPorZona,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get caloriasAtivas => $composableBuilder(
+    column: $table.caloriasAtivas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amostras => $composableBuilder(
+    column: $table.amostras,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fonte => $composableBuilder(
+    column: $table.fonte,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lidoEm => $composableBuilder(
+    column: $table.lidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SessoesTableOrderingComposer get sessaoId {
+    final $$SessoesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessaoId,
+      referencedTable: $db.sessoes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessoesTableOrderingComposer(
+            $db: $db,
+            $table: $db.sessoes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ResumosFcTableAnnotationComposer
+    extends Composer<_$BancoTreino, $ResumosFcTable> {
+  $$ResumosFcTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get inicio =>
+      $composableBuilder(column: $table.inicio, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fim =>
+      $composableBuilder(column: $table.fim, builder: (column) => column);
+
+  GeneratedColumn<int> get fcMedia =>
+      $composableBuilder(column: $table.fcMedia, builder: (column) => column);
+
+  GeneratedColumn<int> get fcMaxima =>
+      $composableBuilder(column: $table.fcMaxima, builder: (column) => column);
+
+  GeneratedColumn<int> get fcReferencia => $composableBuilder(
+    column: $table.fcReferencia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<List<int>, String> get segundosPorZona =>
+      $composableBuilder(
+        column: $table.segundosPorZona,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<double> get caloriasAtivas => $composableBuilder(
+    column: $table.caloriasAtivas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amostras =>
+      $composableBuilder(column: $table.amostras, builder: (column) => column);
+
+  GeneratedColumn<String> get fonte =>
+      $composableBuilder(column: $table.fonte, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lidoEm =>
+      $composableBuilder(column: $table.lidoEm, builder: (column) => column);
+
+  $$SessoesTableAnnotationComposer get sessaoId {
+    final $$SessoesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.sessaoId,
+      referencedTable: $db.sessoes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SessoesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sessoes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ResumosFcTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $ResumosFcTable,
+          ResumoFc,
+          $$ResumosFcTableFilterComposer,
+          $$ResumosFcTableOrderingComposer,
+          $$ResumosFcTableAnnotationComposer,
+          $$ResumosFcTableCreateCompanionBuilder,
+          $$ResumosFcTableUpdateCompanionBuilder,
+          (ResumoFc, $$ResumosFcTableReferences),
+          ResumoFc,
+          PrefetchHooks Function({bool sessaoId})
+        > {
+  $$ResumosFcTableTableManager(_$BancoTreino db, $ResumosFcTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ResumosFcTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ResumosFcTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ResumosFcTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> sessaoId = const Value.absent(),
+                Value<DateTime> inicio = const Value.absent(),
+                Value<DateTime> fim = const Value.absent(),
+                Value<int> fcMedia = const Value.absent(),
+                Value<int> fcMaxima = const Value.absent(),
+                Value<int?> fcReferencia = const Value.absent(),
+                Value<List<int>> segundosPorZona = const Value.absent(),
+                Value<double?> caloriasAtivas = const Value.absent(),
+                Value<int> amostras = const Value.absent(),
+                Value<String> fonte = const Value.absent(),
+                Value<DateTime> lidoEm = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ResumosFcCompanion(
+                sessaoId: sessaoId,
+                inicio: inicio,
+                fim: fim,
+                fcMedia: fcMedia,
+                fcMaxima: fcMaxima,
+                fcReferencia: fcReferencia,
+                segundosPorZona: segundosPorZona,
+                caloriasAtivas: caloriasAtivas,
+                amostras: amostras,
+                fonte: fonte,
+                lidoEm: lidoEm,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String sessaoId,
+                required DateTime inicio,
+                required DateTime fim,
+                required int fcMedia,
+                required int fcMaxima,
+                Value<int?> fcReferencia = const Value.absent(),
+                required List<int> segundosPorZona,
+                Value<double?> caloriasAtivas = const Value.absent(),
+                required int amostras,
+                required String fonte,
+                required DateTime lidoEm,
+                Value<int> rowid = const Value.absent(),
+              }) => ResumosFcCompanion.insert(
+                sessaoId: sessaoId,
+                inicio: inicio,
+                fim: fim,
+                fcMedia: fcMedia,
+                fcMaxima: fcMaxima,
+                fcReferencia: fcReferencia,
+                segundosPorZona: segundosPorZona,
+                caloriasAtivas: caloriasAtivas,
+                amostras: amostras,
+                fonte: fonte,
+                lidoEm: lidoEm,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ResumosFcTable, ResumoFc>(table),
+                  $$ResumosFcTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({sessaoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (sessaoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.sessaoId,
+                        referencedTable: $$ResumosFcTableReferences
+                            ._sessaoIdTable(db),
+                        referencedColumn: $$ResumosFcTableReferences
+                            ._sessaoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ResumosFcTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $ResumosFcTable,
+      ResumoFc,
+      $$ResumosFcTableFilterComposer,
+      $$ResumosFcTableOrderingComposer,
+      $$ResumosFcTableAnnotationComposer,
+      $$ResumosFcTableCreateCompanionBuilder,
+      $$ResumosFcTableUpdateCompanionBuilder,
+      (ResumoFc, $$ResumosFcTableReferences),
+      ResumoFc,
+      PrefetchHooks Function({bool sessaoId})
+    >;
 
 class $BancoTreinoManager {
   final _$BancoTreino _db;
@@ -7973,4 +9013,6 @@ class $BancoTreinoManager {
       $$EventosKendoTableTableManager(_db, _db.eventosKendo);
   $$TestesDesempenhoTableTableManager get testesDesempenho =>
       $$TestesDesempenhoTableTableManager(_db, _db.testesDesempenho);
+  $$ResumosFcTableTableManager get resumosFc =>
+      $$ResumosFcTableTableManager(_db, _db.resumosFc);
 }

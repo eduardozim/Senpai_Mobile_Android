@@ -8,9 +8,13 @@ import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/modelos/ficha.dart';
 import '../../treino/modelos/sessao.dart';
+import '../../treino/modelos/wearable.dart';
 import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/treino_servicos.dart';
+import '../../treino/wearable/fonte_wearable.dart';
+import '../../treino/wearable/servico_fc.dart';
 import 'dores_page.dart';
+import 'resumo_fc_card.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
@@ -33,6 +37,11 @@ class _SessaoPageState extends State<SessaoPage> {
 
   /// Bi-set/tri-set de cada item da ficha (pelo id do item).
   Map<String, ({int posicao, int tamanho})> _posicaoGrupo = {};
+
+  /// FC lida do relógio (F5-A) e se a leitura está ligada neste celular.
+  ResumoFc? _fc;
+  bool _fcLigado = false;
+  bool _buscandoFc = false;
 
   bool get _finalizada {
     final s = _sessao?.sessao.status;
@@ -66,9 +75,13 @@ class _SessaoPageState extends State<SessaoPage> {
     if (sessao == null) return;
     final ficha = await _servicos.fichas.obter(sessao.sessao.fichaId);
     final exercicios = await _servicos.exercicios.listar(incluirArquivados: true);
+    final fc = await _servicos.resumosFc.obter(widget.sessaoId);
+    final fcLigado = await _servicos.fc.ligado();
     if (!mounted) return;
     setState(() {
       _sessao = sessao;
+      _fc = fc;
+      _fcLigado = fcLigado;
       _nomeFicha = ficha?.ficha.nome ?? '';
       _exercicios = {for (final e in exercicios) e.id: e};
       final itens = ficha?.itens ?? const <ItemFicha>[];
@@ -149,6 +162,7 @@ class _SessaoPageState extends State<SessaoPage> {
     final (rpe, observacao) = resultado;
     _timer.pular();
     final finalizada = await _servicos.sessoes.finalizar(widget.sessaoId, rpe: rpe, observacao: observacao);
+    await _lerFcAoFinalizar(finalizada);
     final geradas = await _servicos.sugestoes.gerarParaSessao(widget.sessaoId);
     if (!mounted) return;
     avisar(context, 'Sessão ${finalizada.status.rotulo.toLowerCase()}.');
@@ -167,6 +181,39 @@ class _SessaoPageState extends State<SessaoPage> {
     } else {
       Navigator.of(context).pop();
     }
+  }
+
+  /// Tenta ler o relógio logo ao finalizar, sem avisar se falhar: o relógio
+  /// costuma sincronizar depois, e a sessão finalizada oferece ler de novo.
+  Future<void> _lerFcAoFinalizar(Sessao sessao) async {
+    if (!_fcLigado || !ServicoFc.temPeriodo(sessao)) return;
+    try {
+      await _servicos.fc.buscar(sessao);
+    } on ErroWearable {
+      // Segue sem os dados do relógio.
+    }
+  }
+
+  Future<void> _buscarFc() async {
+    final sessao = _sessao?.sessao;
+    if (sessao == null || _buscandoFc) return;
+    setState(() => _buscandoFc = true);
+    String? aviso;
+    ResumoFc? resumo;
+    try {
+      resumo = await _servicos.fc.buscar(sessao);
+      if (resumo == null) {
+        aviso = 'O relógio ainda não tem dados deste horário. Sincronize o relógio e tente de novo.';
+      }
+    } on ErroWearable catch (e) {
+      aviso = e.mensagem;
+    }
+    if (!mounted) return;
+    setState(() {
+      _buscandoFc = false;
+      _fc = resumo ?? _fc;
+    });
+    if (aviso != null) avisar(context, aviso);
   }
 
   /// Exercícios da sessão, na ordem, para o registro de dor.
@@ -247,6 +294,20 @@ class _SessaoPageState extends State<SessaoPage> {
             const SizedBox(height: 4),
             Text(s.sessao.observacao!, style: const TextStyle(fontStyle: FontStyle.italic)),
           ],
+          if (_finalizada && _fc != null)
+            ResumoFcCard(resumo: _fc!, onAtualizar: _fcLigado && !_buscandoFc ? _buscarFc : null)
+          else if (_finalizada && _fcLigado && ServicoFc.temPeriodo(s.sessao))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: Colors.black),
+                icon: _buscandoFc
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.favorite_border, size: 18),
+                label: const Text('BUSCAR DADOS DO RELÓGIO'),
+                onPressed: _buscandoFc ? null : _buscarFc,
+              ),
+            ),
           const SizedBox(height: 10),
           LinearProgressIndicator(value: progresso, color: Colors.black, backgroundColor: Colors.black12, minHeight: 4),
         ],

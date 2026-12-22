@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'pages/treino/relogio_page.dart';
 import 'pages/welcome_page.dart';
 
 void main() {
@@ -42,6 +43,9 @@ class SenpAiApp extends StatelessWidget {
         ),
       ),
       home: const WelcomePage(),
+      // Aberta pelo Health Connect (link de privacidade da tela de permissões),
+      // pela rota inicial que a MainActivity passa.
+      routes: {PrivacidadeSaudePage.rota: (_) => const PrivacidadeSaudePage()},
     );
   }
 }

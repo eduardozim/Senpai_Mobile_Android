@@ -7,6 +7,7 @@ import '../modelos/ficha.dart';
 import '../modelos/kendo.dart';
 import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
+import '../modelos/wearable.dart';
 
 /// Formato de troca do módulo (PLANO.md, R7): backup, exportação e, no
 /// futuro, sincronização com o SenpaiAI.
@@ -37,6 +38,9 @@ class BackupTreino {
   /// Testes de desempenho (desde a F3-B; opcional).
   final List<TesteDesempenho> testes;
 
+  /// Resumos de FC das sessões, lidos do relógio (desde a F5-A; opcional).
+  final List<ResumoFc> resumosFc;
+
   const BackupTreino({
     required this.exportadoEm,
     this.exercicios = const [],
@@ -48,6 +52,7 @@ class BackupTreino {
     this.perfil,
     this.eventos = const [],
     this.testes = const [],
+    this.resumosFc = const [],
   });
 
   int get totalSeries => sessoes.fold(0, (n, s) => n + s.registros.length);
@@ -65,6 +70,7 @@ class BackupTreino {
         'perfil': perfil?.toJson(),
         'eventos': eventos.map((e) => e.toJson()).toList(),
         'testes': testes.map((t) => t.toJson()).toList(),
+        'resumosFc': resumosFc.map((r) => r.toJson()).toList(),
       };
 
   String paraTexto() => const JsonEncoder.withIndent('  ').convert(toJson());
@@ -103,6 +109,7 @@ class BackupTreino {
       final dores = _lista(json, 'dores', 'Registro de dor', RegistroDor.fromJson, (d) => d.validar());
       final eventos = _lista(json, 'eventos', 'Evento de Kendo', EventoKendo.fromJson, (e) => e.validar());
       final testes = _lista(json, 'testes', 'Teste de desempenho', TesteDesempenho.fromJson, (t) => t.validar());
+      final resumosFc = _lista(json, 'resumosFc', 'Resumo de FC', ResumoFc.fromJson, (r) => r.validar());
       final perfil = json['perfil'] == null ? null : PerfilKendoca.fromJson(json['perfil']);
       if (json['perfil'] != null && perfil == null) throw _ErroLeitura('Perfil inválido no backup.');
       final erroPerfil = perfil?.validar();
@@ -117,6 +124,7 @@ class BackupTreino {
       _semRepetidos(fichas.expand((f) => f.itens.map((i) => i.id)), 'itens de ficha');
       _semRepetidos(sessoes.map((s) => s.sessao.id), 'sessões');
       _semRepetidos(sessoes.expand((s) => s.registros.map((r) => r.id)), 'séries');
+      _semRepetidos(resumosFc.map((r) => r.sessaoId), 'resumos de FC da mesma sessão');
 
       return (
         backup: BackupTreino(
@@ -130,6 +138,7 @@ class BackupTreino {
           perfil: perfil,
           eventos: eventos,
           testes: testes,
+          resumosFc: resumosFc,
         ),
         erro: null,
       );

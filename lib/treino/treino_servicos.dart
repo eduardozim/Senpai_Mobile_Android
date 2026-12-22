@@ -4,10 +4,14 @@ import 'dados/dor_repositorio.dart';
 import 'dados/evolucao_repositorio.dart';
 import 'dados/exercicio_repositorio.dart';
 import 'dados/exportacao_repositorio.dart';
+import 'dados/fc_repositorio.dart';
 import 'dados/ficha_repositorio.dart';
 import 'dados/kendo_repositorio.dart';
 import 'dados/sessao_repositorio.dart';
 import 'dados/sugestao_repositorio.dart';
+import 'wearable/fonte_wearable.dart';
+import 'wearable/health_connect.dart';
+import 'wearable/servico_fc.dart';
 
 /// Ponto único de acesso ao banco e aos repositórios do módulo.
 ///
@@ -24,8 +28,13 @@ class TreinoServicos {
   late final exportacao = ExportacaoRepositorio(banco);
   late final kendo = KendoRepositorio(banco);
   late final desempenho = DesempenhoRepositorio(banco);
+  late final resumosFc = FcRepositorio(banco);
 
-  TreinoServicos(this.banco);
+  /// Fonte de wearable (Health Connect). Nos testes, passe uma falsa.
+  final FonteWearable? wearable;
+  late final fc = ServicoFc(wearable ?? FonteHealthConnect(), resumosFc, kendo);
+
+  TreinoServicos(this.banco, {this.wearable});
 
   static TreinoServicos? _instancia;
   static TreinoServicos get instancia => _instancia ??= TreinoServicos(BancoTreino());

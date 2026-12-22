@@ -80,6 +80,13 @@ class PerfilKendoca {
   final Set<RegiaoSensivel> regioesSensiveis;
   final String restricoes;
 
+  /// FC máxima para as zonas (F5-A, D-035); null se não informada. Fica no
+  /// aparelho e não vai para a IA.
+  final int? fcMaxima;
+
+  /// Se [fcMaxima] veio da estimativa 220 − idade, e não de um teste.
+  final bool fcMaximaEstimada;
+
   const PerfilKendoca({
     this.graduacao,
     this.diasKeiko = const {},
@@ -89,7 +96,22 @@ class PerfilKendoca {
     this.equipamentos = const {},
     this.regioesSensiveis = const {},
     this.restricoes = '',
+    this.fcMaxima,
+    this.fcMaximaEstimada = false,
   });
+
+  PerfilKendoca comFcMaxima(int? fcMaxima, {bool estimada = false}) => PerfilKendoca(
+        graduacao: graduacao,
+        diasKeiko: diasKeiko,
+        diasKeikoForte: diasKeikoForte,
+        diasTreino: diasTreino,
+        duracaoSessaoMin: duracaoSessaoMin,
+        equipamentos: equipamentos,
+        regioesSensiveis: regioesSensiveis,
+        restricoes: restricoes,
+        fcMaxima: fcMaxima,
+        fcMaximaEstimada: fcMaxima != null && estimada,
+      );
 
   /// Perfil ainda não preenchido.
   static const vazio = PerfilKendoca();
@@ -101,6 +123,7 @@ class PerfilKendoca {
     if (!diasKeiko.containsAll(diasKeikoForte)) return 'Keiko forte precisa ser num dia de keiko';
     if (duracaoSessaoMin < 15 || duracaoSessaoMin > 180) return 'Duração deve estar entre 15 e 180 minutos';
     if (restricoes.length > 500) return 'Restrições devem ter no máximo 500 caracteres';
+    if (fcMaxima != null && (fcMaxima! < 100 || fcMaxima! > 230)) return 'FC máxima deve estar entre 100 e 230 bpm';
     return null;
   }
 
@@ -113,6 +136,8 @@ class PerfilKendoca {
         'equipamentos': equipamentos.map((e) => e.name).toList(),
         'regioesSensiveis': regioesSensiveis.map((r) => r.name).toList(),
         'restricoes': restricoes,
+        if (fcMaxima != null) 'fcMaxima': fcMaxima,
+        if (fcMaxima != null) 'fcMaximaEstimada': fcMaximaEstimada,
       };
 
   static PerfilKendoca? fromJson(Object? json) {
@@ -127,6 +152,8 @@ class PerfilKendoca {
       equipamentos: _enums(Equipamento.values, json['equipamentos']),
       regioesSensiveis: _enums(RegiaoSensivel.values, json['regioesSensiveis']),
       restricoes: json['restricoes'] is String ? json['restricoes'] as String : '',
+      fcMaxima: intDeJson(json['fcMaxima']),
+      fcMaximaEstimada: json['fcMaximaEstimada'] == true,
     );
   }
 

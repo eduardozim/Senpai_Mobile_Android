@@ -10,6 +10,7 @@ import '../modelos/ficha.dart';
 import '../modelos/kendo.dart';
 import '../modelos/progressao.dart';
 import '../modelos/sessao.dart';
+import '../modelos/wearable.dart';
 import 'catalogo_inicial.dart';
 
 part 'banco.g.dart';
@@ -45,6 +46,20 @@ class TextosConverter extends TypeConverter<List<String>, String> {
 
   @override
   String toSql(List<String> value) => jsonEncode(value);
+}
+
+/// Guarda uma lista de inteiros como JSON (ex.: segundos por zona de FC).
+class InteirosConverter extends TypeConverter<List<int>, String> {
+  const InteirosConverter();
+
+  @override
+  List<int> fromSql(String fromDb) {
+    final lista = jsonDecode(fromDb);
+    return lista is List ? lista.whereType<int>().toList() : const [];
+  }
+
+  @override
+  String toSql(List<int> value) => jsonEncode(value);
 }
 
 /// Guarda os valores de um item (de/para da sugestão) como JSON.
@@ -231,18 +246,37 @@ class TestesDesempenho extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Resumo da FC da sessão, lido do relógio (F5-A, D-034): sem as amostras.
+@UseRowClass(ResumoFc, generateInsertable: true)
+class ResumosFc extends Table {
+  TextColumn get sessaoId => text().references(Sessoes, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get inicio => dateTime()();
+  DateTimeColumn get fim => dateTime()();
+  IntColumn get fcMedia => integer()();
+  IntColumn get fcMaxima => integer()();
+  IntColumn get fcReferencia => integer().nullable()();
+  TextColumn get segundosPorZona => text().map(const InteirosConverter())();
+  RealColumn get caloriasAtivas => real().nullable()();
+  IntColumn get amostras => integer()();
+  TextColumn get fonte => text()();
+  DateTimeColumn get lidoEm => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {sessaoId};
+}
+
 /// Banco local do módulo Preparação Física (arquivo `treino.sqlite`).
 ///
 /// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
 /// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
-@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo, TestesDesempenho])
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo, TestesDesempenho, ResumosFc])
 class BancoTreino extends _$BancoTreino {
   /// Sem [executor], abre o arquivo do app. Nos testes, passe
   /// `NativeDatabase.memory()`.
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
@@ -250,6 +284,7 @@ class BancoTreino extends _$BancoTreino {
   //   3: perfil, eventos de Kendo e sugestões ligadas a um shiai (F3-A)
   //   4: testes de desempenho (F3-B)
   //   5: sinônimos dos exercícios e bi-set/tri-set nos itens da ficha (F3-C)
+  //   6: resumo da frequência cardíaca da sessão, lido do relógio (F5-A)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -271,6 +306,7 @@ class BancoTreino extends _$BancoTreino {
             await m.addColumn(exercicios, exercicios.sinonimos);
             await m.addColumn(itensFicha, itensFicha.grupo);
           }
+          if (de < 6) await m.createTable(resumosFc);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

@@ -279,6 +279,7 @@ Skipping 3x20s''');
       final arquivo = File('${dir.path}/treino.sqlite');
       try {
         final v4 = BancoTreino(NativeDatabase(arquivo));
+        await v4.customStatement('DROP TABLE resumos_fc');
         await v4.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
         await v4.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
         await v4.customStatement('PRAGMA user_version = 4');

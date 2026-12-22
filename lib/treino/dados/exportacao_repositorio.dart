@@ -5,6 +5,7 @@ import '../modelos/sessao.dart';
 import 'backup.dart';
 import 'banco.dart';
 import 'desempenho_repositorio.dart';
+import 'fc_repositorio.dart';
 import 'ficha_repositorio.dart';
 import 'kendo_repositorio.dart';
 
@@ -46,6 +47,7 @@ class ExportacaoRepositorio {
       perfil: await kendo.temPerfil() ? await kendo.perfil() : null,
       eventos: await kendo.eventos(),
       testes: await DesempenhoRepositorio(_db).listar(),
+      resumosFc: await FcRepositorio(_db).listar(),
     );
   }
 
@@ -70,14 +72,17 @@ class ExportacaoRepositorio {
     final sessoes = await _sessoesCompletas(semPlanejadas: true);
     final fichas = {for (final f in await _db.select(_db.fichas).get()) f.id: f.nome};
     final exercicios = {for (final e in await _db.select(_db.exercicios).get()) e.id: e};
+    final fc = {for (final r in await FcRepositorio(_db).listar()) r.sessaoId: r};
     final linhas = <List<String>>[
       [
         'data', 'ficha', 'status_sessao', 'exercicio', 'categoria', 'objetivo', 'serie', 'unidade', //
         'planejado', 'carga_planejada_kg', 'realizado', 'carga_realizada_kg', 'feita', 'rapida', //
-        'rpe_serie', 'rpe_sessao', 'observacao_sessao',
+        'rpe_serie', 'rpe_sessao', 'fc_media_sessao', 'fc_maxima_sessao', 'calorias_ativas_sessao', //
+        'observacao_sessao',
       ],
     ];
     for (final s in sessoes) {
+      final resumo = fc[s.sessao.id];
       for (final r in s.registros) {
         final e = exercicios[r.exercicioId];
         linhas.add([
@@ -97,6 +102,9 @@ class ExportacaoRepositorio {
           r.rapida == null ? '' : (r.rapida! ? 'sim' : 'não'),
           r.rpe?.toString() ?? '',
           s.sessao.rpeSessao?.toString() ?? '',
+          resumo?.fcMedia.toString() ?? '',
+          resumo?.fcMaxima.toString() ?? '',
+          _numero(resumo?.caloriasAtivas),
           s.sessao.observacao ?? '',
         ]);
       }
@@ -133,6 +141,13 @@ class ExportacaoRepositorio {
     }
     final semFicha = b.sessoes.where((s) => !fichas.contains(s.sessao.fichaId)).firstOrNull;
     if (semFicha != null) throw StateError('O backup tem uma sessão de uma ficha que não está no arquivo.');
+    final sessoes = {
+      ...(await _db.select(_db.sessoes).get()).map((s) => s.id),
+      ...b.sessoes.map((s) => s.sessao.id),
+    };
+    if (b.resumosFc.any((r) => !sessoes.contains(r.sessaoId))) {
+      throw StateError('O backup tem dados do relógio de uma sessão que não está no arquivo.');
+    }
 
     await _db.transaction(() async {
       for (final e in b.exercicios) {
@@ -168,6 +183,9 @@ class ExportacaoRepositorio {
         await kendo.salvarEvento(e);
       }
       if (b.testes.isNotEmpty) await DesempenhoRepositorio(_db).registrar(b.testes);
+      for (final r in b.resumosFc) {
+        await _db.into(_db.resumosFc).insertOnConflictUpdate(r.toInsertable());
+      }
     });
     return ResumoImportacao(
       exercicios: b.exercicios.length,

@@ -107,6 +107,8 @@ Pedido: se possível, conectar a gadgets como smartwatch para acompanhar o ritmo
 
 Fica para depois do MVP, e a escolha depende de qual relógio o usuário tem (ver seção 9).
 
+**Situação (2026-12-22):** a etapa 1 (Health Connect) está pronta no app (F5-A, D-033 a D-036): depois da sessão, o app lê a FC e as calorias ativas, guarda só o resumo e mostra o tempo em cada zona. A etapa 2 (BLE) espera o teste com o aparelho real.
+
 ### R7. Exportação e integração com o SenpaiAI
 
 Pedido: exportar dados ou conectar com o SenpaiAI, que está em desenvolvimento.
