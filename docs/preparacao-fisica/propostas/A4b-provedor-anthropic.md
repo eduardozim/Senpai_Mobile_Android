@@ -1,6 +1,6 @@
 # Proposta A4b: provedor real da IA (`anthropic`) no Senpai-MS
 
-**Situação:** aprovada pelo usuário em 2026-12-22, com as recomendações. Issue [Senpai_Mobile_Android#4](https://github.com/eduardozim/Senpai_Mobile_Android/issues/4). Implementada no Senpai-MS no commit `cabdfd2` da branch `feat/mobile-a4b-anthropic` (ADR 0013 de lá, decisão 9).
+**Situação:** aprovada pelo usuário em 2026-12-22, com as recomendações. Issue [Senpai_Mobile_Android#4](https://github.com/eduardozim/Senpai_Mobile_Android/issues/4). Implementada no Senpai-MS (commit `cabdfd2`), PR #168, merge no `main` em `7717bd8` (ADR 0013 de lá, decisão 9).
 
 ## O que muda
 
