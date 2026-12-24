@@ -4,7 +4,7 @@
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
 **Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho). F5-A (Health Connect) pronta no app; falta testar com o relógio do usuário (T5.4, pergunta 3)
-**Última atualização:** 2026-12-22
+**Última atualização:** 2026-12-23
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
 
@@ -150,6 +150,7 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 
 | Data | Mudança |
 |---|---|
+| 2026-12-23 | Build no Windows, correção do registro de 2026-12-22: quem deixa as pastas somente leitura é a sincronização do Google Drive em `D:\Projetos`, não o AGP. O erro voltou em `packageDebugResources` (`AccessDeniedException`). Com o Drive pausado, a marcação parou; sem o atributo nas pastas de `build`, duas builds de debug seguidas e a tarefa `packageDebugResources` forçada passaram. Pendente: tirar o projeto do Drive, senão o erro pode voltar |
 | 2026-12-22 | Build no Windows: a mesclagem de assets do AGP 9.1 deixava as pastas de `build/app/intermediates/assets` somente leitura, e a build seguinte falhava em `cleanMergeDebugAssets` ("Unable to delete directory"). O `android/app/build.gradle.kts` tira esse atributo antes das tarefas de assets; três builds seguidas e o `flutter run` no emulador passaram |
 | 2026-12-22 | A4b ajustada no Senpai-MS (PR #170, merge `79c6ca2`) a pedido da revisão de arquitetura: SDK da Anthropic fora do ambiente de testes e do lockfile do CI, só na imagem da API; o `.venv-baseline` compartilhado voltou ao que era (os 6 pacotes instalados sem aprovação foram removidos) e o provedor real usa o `.venv-ia`. Nenhuma chamada à API real |
 | 2026-12-22 | A4b no `main` do Senpai-MS (PR #168, merge `7717bd8`): provedor `anthropic` pronto, desligado por padrão. Falta a medição de custo com a API real (até US$ 2, aprovação própria) e a decisão sobre nomear a Anthropic no termo `preparacao-ia` |

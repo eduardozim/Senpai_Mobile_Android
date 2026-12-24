@@ -58,9 +58,10 @@ flutter {
     source = "../.."
 }
 
-// AGP 9.1 no Windows: a mesclagem de assets (merge*Assets) cria as pastas de saída como somente leitura, e a
-// limpeza da build seguinte (cleanMerge*Assets) não consegue apagá-las ("Unable to delete directory"). Antes dessas
-// tarefas, tira o atributo das pastas de intermediates/assets. Fora do Windows, não há atributo DOS: nada a fazer.
+// Windows: o Google Drive, quando sincroniza a pasta do projeto, marca as pastas como somente leitura segundos depois
+// de criadas, e o Java não consegue apagá-las ("Unable to delete directory", AccessDeniedException). A solução é deixar
+// o projeto fora do Drive. Isto é só uma proteção parcial: tira o atributo das pastas de intermediates/assets antes das
+// tarefas de assets; as outras pastas de build não são cobertas. Fora do Windows, não há atributo DOS: nada a fazer.
 val assetsIntermediarios = layout.buildDirectory.dir("intermediates/assets")
 tasks.matching { it.name.matches(Regex("(clean)?[mM]erge\\w*Assets")) }.configureEach {
     doFirst {
