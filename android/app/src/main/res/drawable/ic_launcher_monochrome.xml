@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Versão monocromática simplificada (círculo + shinai) para Android 13+ Themed Icons -->
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.140625"
+        android:scaleY="0.140625">
+
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M256,76 C156,76 76,156 76,256 C76,356 156,436 256,436 C320,436 376,402 408,350 C374,390 318,412 256,412 C170,412 102,344 102,256 C102,168 170,100 256,100 C295,100 330,113 358,135 C332,100 296,76 256,76 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillAlpha="0.85"
+            android:pathData="M412,168 C428,194 436,224 436,256 C436,292 425,326 406,354 C420,326 426,292 424,256 C422,224 418,195 412,168 Z" />
+
+        <group
+            android:pivotX="256"
+            android:pivotY="256"
+            android:rotation="-45">
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M72,242 L162,242 A8,8 0 0,1 170,250 L170,262 A8,8 0 0,1 162,270 L72,270 A8,8 0 0,1 64,262 L64,250 A8,8 0 0,1 72,242 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M166,256 a10,34 0 1,0 20,0 a10,34 0 1,0 -20,0 Z" />
+            <path
+                android:fillColor="#FFFFFFFF"
+                android:pathData="M186,240 L420,245 C436,245 446,249 446,256 C446,263 436,267 420,267 L186,272 Z" />
+        </group>
+    </group>
+</vector>

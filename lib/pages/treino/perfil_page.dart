@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/kendo.dart';
 import '../../treino/treino_servicos.dart';
@@ -82,14 +83,15 @@ class _PerfilPageState extends State<PerfilPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar('Perfil'),
-        centerTitle: true,
-        actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _carregado ? _salvar : null)],
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: 'Perfil',
+        actions: [
+          IconButton(icon: const Icon(Icons.check_rounded), tooltip: 'Salvar', onPressed: _carregado ? _salvar : null),
+        ],
       ),
       body: !_carregado
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
@@ -97,7 +99,11 @@ class _PerfilPageState extends State<PerfilPage> {
                 DropdownButtonFormField<String?>(
                   initialValue: _graduacao,
                   decoration: const InputDecoration(
-                    border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                    filled: true,
+                    fillColor: SenpAiColors.superficieClara,
+                    border: bordaCampo,
+                    enabledBorder: bordaCampo,
+                    focusedBorder: bordaCampoFoco,
                     isDense: true,
                   ),
                   items: [
@@ -116,8 +122,10 @@ class _PerfilPageState extends State<PerfilPage> {
                 ),
                 if (_keiko.isNotEmpty) ...[
                   const CabecalhoSecao('Keiko forte'),
-                  Text('Nos dias marcados, o app avisa sobre treino pesado de pernas nas 48 h anteriores.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                  const Text(
+                    'Nos dias marcados, o app avisa sobre treino pesado de pernas nas 48 h anteriores.',
+                    style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario),
+                  ),
                   const SizedBox(height: 6),
                   _Dias(
                     selecionados: _keikoForte,
@@ -135,17 +143,24 @@ class _PerfilPageState extends State<PerfilPage> {
                       ChoiceChip(
                         label: Text('$m min'),
                         selected: _duracao == m,
-                        shape: bordaReta,
+                        shape: SenpAiRadius.chipShape,
                         showCheckmark: false,
-                        selectedColor: Colors.black,
-                        labelStyle: TextStyle(color: _duracao == m ? Colors.white : Colors.black),
+                        backgroundColor: SenpAiColors.superficieClara,
+                        selectedColor: SenpAiColors.indigoAizome,
+                        side: BorderSide(color: _duracao == m ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
+                        labelStyle: TextStyle(
+                          color: _duracao == m ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                          fontWeight: _duracao == m ? FontWeight.w600 : FontWeight.w500,
+                        ),
                         onSelected: (_) => setState(() => _duracao = m),
                       ),
                   ],
                 ),
                 const CabecalhoSecao('Equipamentos'),
-                Text('Sem nenhum marcado, os modelos usam todos os exercícios.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                const Text(
+                  'Sem nenhum marcado, os modelos usam todos os exercícios.',
+                  style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario),
+                ),
                 const SizedBox(height: 6),
                 _Opcoes<Equipamento>(
                   valores: Equipamento.values,
@@ -168,7 +183,11 @@ class _PerfilPageState extends State<PerfilPage> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Lesões e restrições (opcional)',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                    filled: true,
+                    fillColor: SenpAiColors.superficieClara,
+                    border: bordaCampo,
+                    enabledBorder: bordaCampo,
+                    focusedBorder: bordaCampoFoco,
                   ),
                 ),
               ],
@@ -194,10 +213,17 @@ class _Dias extends StatelessWidget {
               FilterChip(
                 label: Text(diaSemanaCurto(d)),
                 selected: selecionados.contains(d),
-                shape: bordaReta,
+                shape: SenpAiRadius.chipShape,
                 showCheckmark: false,
-                selectedColor: Colors.black,
-                labelStyle: TextStyle(color: selecionados.contains(d) ? Colors.white : Colors.black),
+                backgroundColor: SenpAiColors.superficieClara,
+                selectedColor: SenpAiColors.indigoAizome,
+                side: BorderSide(
+                  color: selecionados.contains(d) ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline,
+                ),
+                labelStyle: TextStyle(
+                  color: selecionados.contains(d) ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                  fontWeight: selecionados.contains(d) ? FontWeight.w600 : FontWeight.w500,
+                ),
                 onSelected: (sim) => onChanged(sim ? {...selecionados, d} : ({...selecionados}..remove(d))),
               ),
         ],
@@ -220,10 +246,17 @@ class _Opcoes<T> extends StatelessWidget {
             FilterChip(
               label: Text(rotulo(v)),
               selected: selecionados.contains(v),
-              shape: bordaReta,
+              shape: SenpAiRadius.chipShape,
               showCheckmark: false,
-              selectedColor: Colors.black,
-              labelStyle: TextStyle(color: selecionados.contains(v) ? Colors.white : Colors.black),
+              backgroundColor: SenpAiColors.superficieClara,
+              selectedColor: SenpAiColors.indigoAizome,
+              side: BorderSide(
+                color: selecionados.contains(v) ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline,
+              ),
+              labelStyle: TextStyle(
+                color: selecionados.contains(v) ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                fontWeight: selecionados.contains(v) ? FontWeight.w600 : FontWeight.w500,
+              ),
               onSelected: (sim) => onChanged(sim ? {...selecionados, v} : ({...selecionados}..remove(v))),
             ),
         ],

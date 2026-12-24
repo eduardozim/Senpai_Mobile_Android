@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_theme.dart';
 import 'agenda_aba.dart';
+import 'conta_senpai_page.dart';
 import 'dores_page.dart';
 import 'eventos_page.dart';
 import 'exercicios_aba.dart';
 import 'exportacao_acoes.dart';
 import 'fichas_aba.dart';
 import 'painel_aba.dart';
-import 'conta_senpai_page.dart';
 import 'perfil_page.dart';
 import 'relogio_page.dart';
 import 'sugestoes_page.dart';
@@ -27,13 +28,12 @@ class TreinoHomePage extends StatelessWidget {
       length: 4,
       initialIndex: abaInicial,
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: tituloAppBar('Preparação Física'),
-          centerTitle: true,
+        backgroundColor: SenpAiColors.fundoClaro,
+        appBar: appBarSenpai(
+          titulo: 'Preparação Física',
           actions: [
             IconButton(
-              icon: const Icon(Icons.trending_up),
+              icon: const Icon(Icons.trending_up_rounded),
               tooltip: 'Sugestões de progressão',
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
             ),
@@ -68,11 +68,13 @@ class TreinoHomePage extends StatelessWidget {
             ),
           ],
           bottom: const TabBar(
-            indicatorColor: Colors.white,
-            labelColor: Colors.white,
-            unselectedLabelColor: Colors.white60,
+            indicatorColor: SenpAiColors.bambuShinai,
+            indicatorWeight: 3,
+            labelColor: SenpAiColors.washi,
+            unselectedLabelColor: SenpAiColors.textoSecundarioEscuro,
             labelPadding: EdgeInsets.symmetric(horizontal: 4),
-            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1),
+            labelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1),
+            unselectedLabelStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: 0.6),
             tabs: [
               Tab(text: 'AGENDA'),
               Tab(text: 'FICHAS'),

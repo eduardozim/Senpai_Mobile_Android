@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/dados/dor_repositorio.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
@@ -71,12 +73,12 @@ class _DoresPageState extends State<DoresPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Registro de dor'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Registro de dor'),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        shape: bordaReta,
+        backgroundColor: SenpAiColors.indigoAizome,
+        foregroundColor: SenpAiColors.washi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         tooltip: 'Registrar dor',
         onPressed: _novo,
         child: const Icon(Icons.add),
@@ -84,7 +86,7 @@ class _DoresPageState extends State<DoresPage> {
       body: StreamBuilder<List<DorDetalhada>>(
         stream: _stream,
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
           final lista = snap.data!;
           if (lista.isEmpty) {
             return const ListaVazia(
@@ -93,32 +95,47 @@ class _DoresPageState extends State<DoresPage> {
                   'com exercício informado, a progressão dele é suspensa.',
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 88),
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 88),
             itemCount: lista.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final d = lista[i];
               final forte = d.dor.intensidade >= 7;
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: forte ? Colors.red.shade800 : Colors.black,
-                  foregroundColor: Colors.white,
-                  child: Text('${d.dor.intensidade}'),
-                ),
-                title: Text(d.dor.regiao),
-                subtitle: Text(
-                  [
-                    formatarData(d.dor.data),
-                    if (d.nomeExercicio != null) d.nomeExercicio!,
-                    if (d.dor.observacao != null) d.dor.observacao!,
-                  ].join(' · '),
-                  style: TextStyle(color: Colors.grey.shade700),
-                ),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: 'Excluir',
-                  onPressed: () => _excluir(d),
+              final moderada = d.dor.intensidade >= 4;
+              final badgeColor = forte
+                  ? SenpAiColors.hanko
+                  : moderada
+                      ? SenpAiColors.atencao
+                      : SenpAiColors.indigoAizome;
+              return SenpAiCard(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                borderColor: forte ? SenpAiColors.hanko.withValues(alpha: 0.45) : SenpAiColors.bordaHairline,
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: badgeColor,
+                    foregroundColor: SenpAiColors.washi,
+                    child: Text(
+                      '${d.dor.intensidade}',
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontFeatures: senpAiTabularFigures),
+                    ),
+                  ),
+                  title: Text(
+                    d.dor.regiao,
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                  ),
+                  subtitle: Text(
+                    [
+                      formatarData(d.dor.data),
+                      if (d.nomeExercicio != null) d.nomeExercicio!,
+                      if (d.dor.observacao != null) d.dor.observacao!,
+                    ].join(' · '),
+                    style: const TextStyle(color: SenpAiColors.textoSecundario),
+                  ),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: SenpAiColors.neutro),
+                    tooltip: 'Excluir',
+                    onPressed: () => _excluir(d),
+                  ),
                 ),
               );
             },
@@ -172,8 +189,10 @@ class _DialogoDorState extends State<_DialogoDor> {
   Widget build(BuildContext context) {
     final fixo = widget.exercicioId != null && widget.exercicios.isEmpty;
     return AlertDialog(
-      shape: bordaReta,
-      title: const Text('Registrar dor'),
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: const Text('Registrar dor',
+          style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -184,7 +203,9 @@ class _DialogoDorState extends State<_DialogoDor> {
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Onde dói',
-                border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
                 isDense: true,
               ),
             ),
@@ -196,24 +217,33 @@ class _DialogoDorState extends State<_DialogoDor> {
                 for (final r in _regioesComuns)
                   ActionChip(
                     label: Text(r, style: const TextStyle(fontSize: 12)),
-                    shape: bordaReta,
+                    shape: SenpAiRadius.chipShape,
+                    backgroundColor: SenpAiColors.superficieSuave,
+                    side: const BorderSide(color: SenpAiColors.bordaHairline),
                     visualDensity: VisualDensity.compact,
                     onPressed: () => setState(() => _regiao.text = r),
                   ),
               ],
             ),
             const SizedBox(height: 16),
-            Text('Intensidade: ${_intensidade.round()}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'Intensidade: ${_intensidade.round()}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: SenpAiColors.indigoAizome,
+                fontFeatures: senpAiTabularFigures,
+              ),
+            ),
             Slider(
               value: _intensidade,
               min: RegistroDor.intensidadeMin.toDouble(),
               max: RegistroDor.intensidadeMax.toDouble(),
               divisions: RegistroDor.intensidadeMax - RegistroDor.intensidadeMin,
-              activeColor: Colors.black,
+              activeColor: _intensidade >= 7 ? SenpAiColors.hanko : SenpAiColors.indigoAizome,
               label: '${_intensidade.round()}',
               onChanged: (v) => setState(() => _intensidade = v),
             ),
-            Text('1 = leve · 10 = máxima', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            const Text('1 = leve · 10 = máxima', style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario)),
             if (!fixo && widget.exercicios.isNotEmpty) ...[
               const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
@@ -221,7 +251,9 @@ class _DialogoDorState extends State<_DialogoDor> {
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Exercício (opcional)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                  border: bordaCampo,
+                  enabledBorder: bordaCampo,
+                  focusedBorder: bordaCampoFoco,
                   isDense: true,
                 ),
                 items: [
@@ -238,14 +270,27 @@ class _DialogoDorState extends State<_DialogoDor> {
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Observação (opcional)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
               ),
             ),
             if (_intensidade >= 7) ...[
               const SizedBox(height: 12),
-              Text(
-                'Dor forte: pare o exercício e procure avaliação de um profissional.',
-                style: TextStyle(fontSize: 12, color: Colors.red.shade800, fontWeight: FontWeight.bold),
+              const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 1, right: 6),
+                    child: Icon(Icons.warning_amber_rounded, size: 16, color: SenpAiColors.hanko),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Dor forte: pare o exercício e procure avaliação de um profissional.',
+                      style: TextStyle(fontSize: 12, color: SenpAiColors.hanko, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -253,7 +298,10 @@ class _DialogoDorState extends State<_DialogoDor> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('CANCELAR')),
-        TextButton(onPressed: _ok, child: const Text('REGISTRAR')),
+        TextButton(
+          onPressed: _ok,
+          child: const Text('REGISTRAR', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
       ],
     );
   }

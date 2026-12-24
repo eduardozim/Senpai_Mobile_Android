@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../tabata/tabata_sound.dart';
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
+import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/execucao/descanso_timer.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
@@ -9,7 +12,6 @@ import '../../treino/modelos/exercicio.dart';
 import '../../treino/modelos/ficha.dart';
 import '../../treino/modelos/sessao.dart';
 import '../../treino/modelos/wearable.dart';
-import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/treino_servicos.dart';
 import '../../treino/wearable/fonte_wearable.dart';
 import '../../treino/wearable/servico_fc.dart';
@@ -226,10 +228,9 @@ class _SessaoPageState extends State<SessaoPage> {
   Widget build(BuildContext context) {
     final s = _sessao;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar('Sessão'),
-        centerTitle: true,
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: 'Sessão',
         actions: [
           if (s != null)
             IconButton(
@@ -240,27 +241,36 @@ class _SessaoPageState extends State<SessaoPage> {
         ],
       ),
       body: s == null
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : Column(
               children: [
                 _cabecalho(s),
-                Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 16), children: _grupos(s))),
+                Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(0, 10, 0, 20), children: _grupos(s))),
                 _BarraDescanso(timer: _timer),
                 if (!_finalizada)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            shape: bordaReta,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
+                  Container(
+                    decoration: const BoxDecoration(
+                      color: SenpAiColors.superficieClara,
+                      border: Border(top: BorderSide(color: SenpAiColors.bordaHairline)),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: SenpAiColors.indigoAizome,
+                              foregroundColor: SenpAiColors.washi,
+                              shape: SenpAiRadius.pillShape,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                            ),
+                            icon: const Icon(Icons.flag_outlined, color: SenpAiColors.bambuShinai),
+                            label: const Text('FINALIZAR SESSÃO',
+                                style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+                            onPressed: _finalizar,
                           ),
-                          icon: const Icon(Icons.flag_outlined),
-                          label: const Text('FINALIZAR SESSÃO'),
-                          onPressed: _finalizar,
                         ),
                       ),
                     ),
@@ -272,15 +282,33 @@ class _SessaoPageState extends State<SessaoPage> {
 
   Widget _cabecalho(SessaoCompleta s) {
     final progresso = s.totalSeries == 0 ? 0.0 : s.seriesConcluidas / s.totalSeries;
+    final completo = s.totalSeries > 0 && s.seriesConcluidas == s.totalSeries;
     return Container(
       width: double.infinity,
-      color: Colors.grey.shade100,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: const BoxDecoration(
+        color: SenpAiColors.superficieClara,
+        border: Border(bottom: BorderSide(color: SenpAiColors.bordaHairline)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(_nomeFicha, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _nomeFicha,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: SenpAiColors.indigoAizome,
+                  ),
+                ),
+              ),
+              if (s.sessao.status == StatusSessao.concluida) const SenpAiHanko(size: 24),
+            ],
+          ),
+          const SizedBox(height: 4),
           Text(
             [
               formatarData(s.sessao.data),
@@ -288,11 +316,14 @@ class _SessaoPageState extends State<SessaoPage> {
               '${s.seriesConcluidas}/${s.totalSeries} séries',
               if (s.sessao.rpeSessao != null) 'RPE ${s.sessao.rpeSessao}',
             ].join(' · '),
-            style: TextStyle(color: Colors.grey.shade700),
+            style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
           ),
           if (s.sessao.observacao != null) ...[
-            const SizedBox(height: 4),
-            Text(s.sessao.observacao!, style: const TextStyle(fontStyle: FontStyle.italic)),
+            const SizedBox(height: 6),
+            Text(
+              s.sessao.observacao!,
+              style: const TextStyle(fontStyle: FontStyle.italic, color: SenpAiColors.textoSecundario),
+            ),
           ],
           if (_finalizada && _fc != null)
             ResumoFcCard(resumo: _fc!, onAtualizar: _fcLigado && !_buscandoFc ? _buscarFc : null)
@@ -300,16 +331,28 @@ class _SessaoPageState extends State<SessaoPage> {
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: Colors.black),
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: SenpAiColors.indigoAizome),
                 icon: _buscandoFc
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.favorite_border, size: 18),
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: SenpAiColors.indigoAizome),
+                      )
+                    : const Icon(Icons.favorite_border, size: 18, color: SenpAiColors.hanko),
                 label: const Text('BUSCAR DADOS DO RELÓGIO'),
                 onPressed: _buscandoFc ? null : _buscarFc,
               ),
             ),
-          const SizedBox(height: 10),
-          LinearProgressIndicator(value: progresso, color: Colors.black, backgroundColor: Colors.black12, minHeight: 4),
+          const SizedBox(height: 12),
+          ClipRRect(
+            borderRadius: SenpAiRadius.borderPill,
+            child: LinearProgressIndicator(
+              value: progresso,
+              color: completo ? SenpAiColors.sucesso : SenpAiColors.indigoAizome,
+              backgroundColor: SenpAiColors.washi,
+              minHeight: 6,
+            ),
+          ),
         ],
       ),
     );
@@ -326,40 +369,68 @@ class _SessaoPageState extends State<SessaoPage> {
       }
     }
     return [
-      for (final g in grupos) ..._grupo(g),
+      for (final g in grupos) _grupo(g),
     ];
   }
 
-  List<Widget> _grupo(List<RegistroSerie> series) {
+  Widget _grupo(List<RegistroSerie> series) {
     final primeira = series.first;
     final e = _exercicios[primeira.exercicioId];
-    if (e == null) return const [];
+    if (e == null) return const SizedBox.shrink();
     final pos = _posicaoGrupo[primeira.itemFichaId];
-    return [
-      if (pos != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-          child: Text(
-            '${rotuloGrupo(pos.tamanho).toUpperCase()} ${pos.posicao}/${pos.tamanho}'
-            '${pos.posicao < pos.tamanho ? ' · sem descanso, siga para o próximo' : ' · descanse depois deste'}',
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (pos != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '${rotuloGrupo(pos.tamanho).toUpperCase()} ${pos.posicao}/${pos.tamanho}'
+                      '${pos.posicao < pos.tamanho ? ' · sem descanso, siga para o próximo' : ' · descanse depois deste'}',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.1,
+                        color: SenpAiColors.bambuEscuro,
+                      ),
+                    ),
+                  ),
+                Text(
+                  e.nome,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: SenpAiColors.indigoAizome,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${resumoPlanejado(series: series.length, alvo: primeira.alvoPlanejado, medida: e.tipoMedida, cargaKg: primeira.cargaPlanejadaKg, descansoS: primeira.descansoS)}'
+                  '${e.unilateral ? ' · cada lado' : ''}',
+                  style: const TextStyle(
+                    color: SenpAiColors.textoSecundario,
+                    fontSize: 13,
+                    fontFeatures: senpAiTabularFigures,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      Padding(
-        padding: EdgeInsets.fromLTRB(16, pos == null ? 18 : 2, 16, 2),
-        child: Text(e.nome, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Divider(height: 1),
+          for (var i = 0; i < series.length; i++) ...[
+            if (i > 0) const Divider(height: 1, indent: 56),
+            _linhaSerie(series[i], e),
+          ],
+        ],
       ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Text(
-          '${resumoPlanejado(series: series.length, alvo: primeira.alvoPlanejado, medida: e.tipoMedida, cargaKg: primeira.cargaPlanejadaKg, descansoS: primeira.descansoS)}'
-          '${e.unilateral ? ' · cada lado' : ''}',
-          style: TextStyle(color: Colors.grey.shade600),
-        ),
-      ),
-      for (final r in series) _linhaSerie(r, e),
-      const Divider(height: 1),
-    ];
+    );
   }
 
   Widget _linhaSerie(RegistroSerie r, Exercicio e) {
@@ -371,20 +442,31 @@ class _SessaoPageState extends State<SessaoPage> {
       enabled: !_finalizada,
       leading: Checkbox(
         value: r.concluida,
-        activeColor: Colors.black,
+        activeColor: SenpAiColors.sucesso,
         onChanged: _finalizada ? null : (_) => _alternar(r),
       ),
-      title: Text('Série ${r.numero}'),
+      title: Text(
+        'Série ${r.numero}',
+        style: TextStyle(
+          fontWeight: r.concluida ? FontWeight.w700 : FontWeight.w500,
+          color: r.concluida ? SenpAiColors.sucesso : SenpAiColors.textoPrincipal,
+        ),
+      ),
       subtitle: Text(
         resumoPlanejado(alvo: alvo, medida: e.tipoMedida, cargaKg: carga) + (alterado ? ' (ajustado)' : ''),
-        style: TextStyle(color: r.concluida ? Colors.black : Colors.grey.shade600),
+        style: TextStyle(
+          color: r.concluida ? SenpAiColors.indigoAizome : SenpAiColors.textoSecundario,
+          fontFeatures: senpAiTabularFigures,
+        ),
       ),
       onTap: _finalizada ? null : () => _editarValores(r, e),
       trailing: r.objetivo == ObjetivoItem.velocidade
           ? IconButton(
               tooltip: 'Execução rápida/explosiva',
-              icon: Icon(r.rapida == true ? Icons.bolt : Icons.bolt_outlined,
-                  color: r.rapida == true ? Colors.black : Colors.black38),
+              icon: Icon(
+                r.rapida == true ? Icons.bolt_rounded : Icons.bolt_outlined,
+                color: r.rapida == true ? SenpAiColors.bambuEscuro : SenpAiColors.neutro,
+              ),
               onPressed: _finalizada ? null : () => _gravar(_comRapida(r, !(r.rapida ?? false))),
             )
           : null,
@@ -410,7 +492,7 @@ class _SessaoPageState extends State<SessaoPage> {
       );
 }
 
-/// Barra fixa com a contagem do descanso, +15 s e pular.
+/// Barra fixa com a contagem do descanso, +15 s e pular (Modo Escuro SenpAI).
 class _BarraDescanso extends StatelessWidget {
   final DescansoTimer timer;
   const _BarraDescanso({required this.timer});
@@ -424,32 +506,47 @@ class _BarraDescanso extends StatelessWidget {
         final m = timer.restante ~/ 60;
         final s = (timer.restante % 60).toString().padLeft(2, '0');
         return Container(
-          color: Colors.black,
+          color: SenpAiColors.indigoAizome,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               LinearProgressIndicator(
                 value: timer.progresso,
-                color: Colors.white,
-                backgroundColor: Colors.white24,
-                minHeight: 3,
+                color: SenpAiColors.bambuShinai,
+                backgroundColor: SenpAiColors.elevadoEscuro,
+                minHeight: 4,
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   children: [
-                    const Text('DESCANSO', style: TextStyle(color: Colors.white70, letterSpacing: 2)),
+                    const Text(
+                      'DESCANSO',
+                      style: TextStyle(
+                        color: SenpAiColors.bambuShinai,
+                        letterSpacing: 1.8,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    Text('$m:$s',
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text(
+                      '$m:$s',
+                      style: const TextStyle(
+                        color: SenpAiColors.washi,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: senpAiTabularFigures,
+                      ),
+                    ),
                     const Spacer(),
                     TextButton(
                       onPressed: () => timer.adicionar(15),
-                      child: const Text('+15 S', style: TextStyle(color: Colors.white)),
+                      child: const Text('+15 S', style: TextStyle(color: SenpAiColors.bambuShinai)),
                     ),
                     TextButton(
                       onPressed: timer.pular,
-                      child: const Text('PULAR', style: TextStyle(color: Colors.white)),
+                      child: const Text('PULAR', style: TextStyle(color: SenpAiColors.washi)),
                     ),
                   ],
                 ),
@@ -499,8 +596,12 @@ class _DialogoValoresState extends State<_DialogoValores> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        shape: bordaReta,
-        title: Text('${widget.exercicio.nome}: série ${widget.registro.numero}'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: Text(
+          '${widget.exercicio.nome}: série ${widget.registro.numero}',
+          style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -538,38 +639,62 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        shape: bordaReta,
-        title: const Text('Finalizar sessão'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Finalizar sessão',
+                style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600),
+              ),
+            ),
+            SenpAiHanko(size: 24),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${widget.feitas} de ${widget.total} séries feitas.'),
+            Text('${widget.feitas} de ${widget.total} séries feitas.',
+                style: const TextStyle(fontWeight: FontWeight.w600, fontFeatures: senpAiTabularFigures)),
             if (widget.feitas == 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text('Sem séries feitas, a sessão fica como pulada.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  'Sem séries feitas, a sessão fica como pulada.',
+                  style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario),
+                ),
               ),
             const SizedBox(height: 16),
-            Text('Esforço da sessão (RPE): ${_rpe.round()}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(
+              'Esforço da sessão (RPE): ${_rpe.round()}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: SenpAiColors.indigoAizome,
+                fontFeatures: senpAiTabularFigures,
+              ),
+            ),
             Slider(
               value: _rpe,
               min: 1,
               max: 10,
               divisions: 9,
-              activeColor: Colors.black,
+              activeColor: SenpAiColors.indigoAizome,
               label: '${_rpe.round()}',
               onChanged: (v) => setState(() => _rpe = v),
             ),
-            Text('1 = muito leve · 10 = máximo', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+            const Text('1 = muito leve · 10 = máximo',
+                style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario)),
             const SizedBox(height: 12),
             TextField(
               controller: _obs,
               maxLines: 2,
               decoration: const InputDecoration(
                 labelText: 'Observação (opcional)',
-                border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
               ),
             ),
           ],
@@ -578,7 +703,7 @@ class _DialogoFinalizarState extends State<_DialogoFinalizar> {
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('CANCELAR')),
           TextButton(
             onPressed: () => Navigator.of(context).pop((_rpe.round(), _obs.text)),
-            child: const Text('FINALIZAR'),
+            child: const Text('FINALIZAR', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       );
@@ -593,8 +718,10 @@ class _DialogoProgressao extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = resultado.novas.length;
     return AlertDialog(
-      shape: bordaReta,
-      title: const Text('Progressão'),
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: const Text('Progressão',
+          style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -604,7 +731,18 @@ class _DialogoProgressao extends StatelessWidget {
             for (final a in resultado.avisos)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text(a, style: TextStyle(color: Colors.red.shade800)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2, right: 6),
+                      child: Icon(Icons.warning_amber_rounded, size: 16, color: SenpAiColors.erro),
+                    ),
+                    Expanded(
+                      child: Text(a, style: const TextStyle(color: SenpAiColors.erro, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
               ),
           ],
         ),

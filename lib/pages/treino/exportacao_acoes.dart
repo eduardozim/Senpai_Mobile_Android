@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../theme/senpai_theme.dart';
 import '../../treino/dados/backup.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/treino_servicos.dart';
@@ -105,8 +106,10 @@ String _dataCompleta(DateTime d) =>
 Future<void> _erro(BuildContext context, String mensagem) => showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: bordaReta,
-        title: const Text('Backup não importado'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text('Backup não importado',
+            style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
         content: Text('$mensagem\n\nNenhum dado foi alterado.'),
         actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK'))],
       ),

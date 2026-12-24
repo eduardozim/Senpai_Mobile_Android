@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/kendo.dart';
 import '../../treino/modelos/wearable.dart';
 import '../../treino/treino_servicos.dart';
@@ -42,7 +44,8 @@ class _RelogioPageState extends State<RelogioPage> {
     final ligado = await _servico.ligado();
     final disponibilidade = await _servico.fonte.disponibilidade();
     // Permissão retirada no Health Connect: a leitura fica desligada.
-    final valeLigado = ligado && disponibilidade == DisponibilidadeWearable.disponivel && await _servico.fonte.temPermissao();
+    final valeLigado =
+        ligado && disponibilidade == DisponibilidadeWearable.disponivel && await _servico.fonte.temPermissao();
     if (!mounted) return;
     setState(() {
       _perfil = perfil;
@@ -134,84 +137,125 @@ class _RelogioPageState extends State<RelogioPage> {
   Widget build(BuildContext context) {
     final fc = _fcDigitada;
     final fcValida = fc != null && fc >= ZonasFc.fcMaximaMin && fc <= ZonasFc.fcMaximaMax;
-    final cinza = TextStyle(fontSize: 12, color: Colors.grey.shade600);
+    const cinza = TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario, height: 1.4);
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar('Relógio e saúde'),
-        centerTitle: true,
-        actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _carregado ? _salvar : null)],
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: 'Relógio e saúde',
+        actions: [
+          IconButton(icon: const Icon(Icons.check_rounded), tooltip: 'Salvar', onPressed: _carregado ? _salvar : null),
+        ],
       ),
       body: !_carregado
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
               children: [
                 const CabecalhoSecao('Health Connect'),
-                Text(
-                  'Depois da sessão, o app lê a frequência cardíaca e as calorias ativas que o seu relógio '
-                  'sincronizou com o Health Connect (Galaxy Watch, Pixel Watch e, pelos apps deles, Garmin, '
-                  'Amazfit e outros). Só o resumo fica guardado, neste celular e no seu backup.',
-                  style: cinza,
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Ler dados do relógio'),
-                  subtitle: Text(_situacao),
-                  value: _ligado,
-                  activeThumbColor: Colors.black,
-                  onChanged: _ocupado || _disponibilidade == DisponibilidadeWearable.indisponivel ? null : _alternar,
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.privacy_tip_outlined),
-                  title: const Text('Privacidade dos dados de saúde'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PrivacidadeSaudePage()),
+                SenpAiCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Depois da sessão, o app lê a frequência cardíaca e as calorias ativas que o seu relógio '
+                        'sincronizou com o Health Connect (Galaxy Watch, Pixel Watch e, pelos apps deles, Garmin, '
+                        'Amazfit e outros). Só o resumo fica guardado, neste celular e no seu backup.',
+                        style: cinza,
+                      ),
+                      const SizedBox(height: 6),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Ler dados do relógio', style: TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(_situacao),
+                        value: _ligado,
+                        activeThumbColor: SenpAiColors.washi,
+                        activeTrackColor: SenpAiColors.indigoAizome,
+                        onChanged:
+                            _ocupado || _disponibilidade == DisponibilidadeWearable.indisponivel ? null : _alternar,
+                      ),
+                      const Divider(height: 1),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.privacy_tip_outlined, color: SenpAiColors.informacao),
+                        title: const Text('Privacidade dos dados de saúde'),
+                        trailing: const Icon(Icons.chevron_right_rounded, color: SenpAiColors.bambuEscuro),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const PrivacidadeSaudePage()),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const CabecalhoSecao('FC máxima'),
-                Text(
-                  'Base das zonas de frequência cardíaca. O melhor é a de um teste; sem ele, a estimativa '
-                  '220 − idade serve de partida, mas pode errar bastante.',
-                  style: cinza,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _fcMaxima,
-                        keyboardType: TextInputType.number,
-                        decoration: InputDecoration(
-                          labelText: 'FC máxima',
-                          suffixText: 'bpm',
-                          helperText: _estimada && fcValida ? 'Estimada pela idade' : null,
-                          border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
-                          isDense: true,
-                        ),
-                        onChanged: (_) => setState(() => _estimada = false),
+                SenpAiCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Base das zonas de frequência cardíaca. O melhor é a de um teste; sem ele, a estimativa '
+                        '220 − idade serve de partida, mas pode errar bastante.',
+                        style: cinza,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton(onPressed: _estimar, child: const Text('ESTIMAR PELA IDADE')),
-                  ],
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: _fcMaxima,
+                              keyboardType: TextInputType.number,
+                              style: const TextStyle(fontFeatures: senpAiTabularFigures),
+                              decoration: InputDecoration(
+                                labelText: 'FC máxima',
+                                suffixText: 'bpm',
+                                helperText: _estimada && fcValida ? 'Estimada pela idade' : null,
+                                border: bordaCampo,
+                                enabledBorder: bordaCampo,
+                                focusedBorder: bordaCampoFoco,
+                                isDense: true,
+                              ),
+                              onChanged: (_) => setState(() => _estimada = false),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(onPressed: _estimar, child: const Text('ESTIMAR PELA IDADE')),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
                 if (fcValida) ...[
                   const CabecalhoSecao('Zonas'),
-                  for (var z = 1; z < ZonasFc.total; z++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        children: [
-                          SizedBox(width: 72, child: Text(ZonasFc.nomes[z])),
-                          Text(ZonasFc.faixa(z, fc)),
-                        ],
-                      ),
+                  SenpAiCard(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (var z = 1; z < ZonasFc.total; z++)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 78,
+                                  child: Text(
+                                    ZonasFc.nomes[z],
+                                    style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                                  ),
+                                ),
+                                Text(ZonasFc.faixa(z, fc), style: const TextStyle(fontFeatures: senpAiTabularFigures)),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 8),
+                        const Text('As zonas são uma referência para o treino, não orientação médica.', style: cinza),
+                      ],
                     ),
-                  const SizedBox(height: 8),
-                  Text('As zonas são uma referência para o treino, não orientação médica.', style: cinza),
+                  ),
                 ],
               ],
             ),
@@ -247,18 +291,23 @@ class _DialogoIdadeState extends State<_DialogoIdade> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        shape: bordaReta,
-        title: const Text('Estimar pela idade'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text('Estimar pela idade',
+            style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
         content: TextField(
           controller: _idade,
           autofocus: true,
           keyboardType: TextInputType.number,
+          style: const TextStyle(fontFeatures: senpAiTabularFigures),
           decoration: InputDecoration(
             labelText: 'Idade',
             suffixText: 'anos',
             errorText: _erro,
             helperText: 'Usada só para a estimativa; não fica guardada.',
-            border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
+            border: bordaCampo,
+            enabledBorder: bordaCampo,
+            focusedBorder: bordaCampoFoco,
           ),
           onSubmitted: (_) => _ok(),
         ),
@@ -289,12 +338,24 @@ class PrivacidadeSaudePage extends StatelessWidget {
           'Health Connect. Apagar uma sessão apaga o resumo dela.',
     ];
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Dados de saúde'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Dados de saúde'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          for (final p in paragrafos) Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(p)),
+          SenpAiCard(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final p in paragrafos)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(p, style: const TextStyle(height: 1.5, color: SenpAiColors.textoPrincipal)),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -3,9 +3,14 @@ import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/datas.dart';
 
-const _estiloEixo = TextStyle(fontSize: 10, color: Colors.black54);
+const _estiloEixo = TextStyle(
+  fontSize: 10,
+  color: SenpAiColors.textoSecundario,
+  fontFeatures: senpAiTabularFigures,
+);
 
 String _diaMes(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
 
@@ -33,7 +38,7 @@ AxisTitles _titulosX(List<DateTime> datas, int passo) => AxisTitles(
 AxisTitles _titulosY({bool inteiro = false}) => AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 36,
+        reservedSize: 38,
         getTitlesWidget: (v, meta) {
           if (v == meta.max && v != meta.min) return const SizedBox.shrink();
           final texto = inteiro ? '${v.round()}' : formatarNumero(v);
@@ -44,15 +49,18 @@ AxisTitles _titulosY({bool inteiro = false}) => AxisTitles(
 
 FlGridData get _grade => FlGridData(
       drawVerticalLine: false,
-      getDrawingHorizontalLine: (_) => const FlLine(color: Colors.black12, strokeWidth: 1),
+      getDrawingHorizontalLine: (_) => const FlLine(color: SenpAiColors.bordaHairline, strokeWidth: 0.8),
     );
 
 FlBorderData get _borda => FlBorderData(
       show: true,
-      border: const Border(bottom: BorderSide(color: Colors.black38), left: BorderSide(color: Colors.black38)),
+      border: const Border(
+        bottom: BorderSide(color: SenpAiColors.bordaHairline, width: 1.2),
+        left: BorderSide(color: SenpAiColors.bordaHairline, width: 1.2),
+      ),
     );
 
-/// Linha preta com um ponto por data (espaçados por igual).
+/// Linha em Índigo Aizome com área suave em Bambu Shinai e um ponto por data.
 class GraficoLinha extends StatelessWidget {
   final List<(DateTime, double)> pontos;
   final String unidade;
@@ -69,7 +77,7 @@ class GraficoLinha extends StatelessWidget {
     return SizedBox(
       height: altura,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 20, 0),
+        padding: const EdgeInsets.fromLTRB(8, 12, 20, 4),
         child: LineChart(
           LineChartData(
             minX: 0,
@@ -86,12 +94,17 @@ class GraficoLinha extends StatelessWidget {
             ),
             lineTouchData: LineTouchData(
               touchTooltipData: LineTouchTooltipData(
-                getTooltipColor: (_) => Colors.black,
+                getTooltipColor: (_) => SenpAiColors.indigoAizome,
                 getTooltipItems: (spots) => [
                   for (final s in spots)
                     LineTooltipItem(
                       '${_diaMes(datas[s.x.round()])}\n${formatarNumero(s.y)}${unidade.isEmpty ? '' : ' $unidade'}',
-                      const TextStyle(color: Colors.white, fontSize: 12),
+                      const TextStyle(
+                        color: SenpAiColors.washi,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: senpAiTabularFigures,
+                      ),
                     ),
                 ],
               ),
@@ -99,11 +112,28 @@ class GraficoLinha extends StatelessWidget {
             lineBarsData: [
               LineChartBarData(
                 spots: [for (var i = 0; i < valores.length; i++) FlSpot(i.toDouble(), valores[i])],
-                color: Colors.black,
-                barWidth: 2,
+                color: SenpAiColors.bambuEscuro,
+                barWidth: 2.5,
+                isCurved: true,
+                preventCurveOverShooting: true,
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      SenpAiColors.bambuShinai.withValues(alpha: 0.30),
+                      SenpAiColors.bambuShinai.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
                 dotData: FlDotData(
-                  getDotPainter: (_, _, _, _) =>
-                      FlDotCirclePainter(radius: 3, color: Colors.black, strokeWidth: 0),
+                  getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                    radius: 3.5,
+                    color: SenpAiColors.indigoAizome,
+                    strokeWidth: 1.5,
+                    strokeColor: SenpAiColors.superficieClara,
+                  ),
                 ),
               ),
             ],
@@ -114,7 +144,7 @@ class GraficoLinha extends StatelessWidget {
   }
 }
 
-/// Barras pretas por semana (data = segunda-feira).
+/// Barras em Índigo Aizome por semana (data = segunda-feira).
 class GraficoBarrasSemanas extends StatelessWidget {
   final List<(DateTime, int)> semanas;
   final double altura;
@@ -128,7 +158,7 @@ class GraficoBarrasSemanas extends StatelessWidget {
     return SizedBox(
       height: altura,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 16, 0),
+        padding: const EdgeInsets.fromLTRB(8, 12, 16, 4),
         child: BarChart(
           BarChartData(
             minY: 0,
@@ -137,7 +167,7 @@ class GraficoBarrasSemanas extends StatelessWidget {
             gridData: FlGridData(
               drawVerticalLine: false,
               horizontalInterval: 1,
-              getDrawingHorizontalLine: (_) => const FlLine(color: Colors.black12, strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => const FlLine(color: SenpAiColors.bordaHairline, strokeWidth: 0.8),
             ),
             borderData: _borda,
             titlesData: FlTitlesData(
@@ -157,10 +187,15 @@ class GraficoBarrasSemanas extends StatelessWidget {
             ),
             barTouchData: BarTouchData(
               touchTooltipData: BarTouchTooltipData(
-                getTooltipColor: (_) => Colors.black,
+                getTooltipColor: (_) => SenpAiColors.indigoAizome,
                 getTooltipItem: (grupo, _, barra, _) => BarTooltipItem(
                   'Semana de ${_diaMes(datas[grupo.x])}\n${barra.toY.round()} sessões',
-                  const TextStyle(color: Colors.white, fontSize: 12),
+                  const TextStyle(
+                    color: SenpAiColors.washi,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: senpAiTabularFigures,
+                  ),
                 ),
               ),
             ),
@@ -169,9 +204,9 @@ class GraficoBarrasSemanas extends StatelessWidget {
                 BarChartGroupData(x: i, barRods: [
                   BarChartRodData(
                     toY: semanas[i].$2.toDouble(),
-                    color: Colors.black,
+                    color: i == semanas.length - 1 ? SenpAiColors.bambuEscuro : SenpAiColors.indigoAizome,
                     width: 14,
-                    borderRadius: BorderRadius.zero,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                   ),
                 ]),
             ],

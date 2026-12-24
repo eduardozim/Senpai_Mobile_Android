@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../senpai/erros_senpai.dart';
 import '../../senpai/senpai_servicos.dart';
 import '../../senpai/tarefas_senpai.dart';
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/ia/contrato_ia.dart';
 import '../../treino/ia/servico_ia.dart';
 import '../../treino/modelos/comum.dart';
@@ -55,9 +57,10 @@ Future<T?> comProgresso<T>(
     builder: (ctx) => PopScope(
       canPop: false,
       child: AlertDialog(
-        shape: bordaReta,
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
         content: Row(children: [
-          const CircularProgressIndicator(color: Colors.black),
+          const CircularProgressIndicator(color: SenpAiColors.processamento),
           const SizedBox(width: 20),
           Expanded(child: ValueListenableBuilder(valueListenable: etapa, builder: (_, t, _) => Text(t))),
         ]),
@@ -107,7 +110,10 @@ Future<void> montarComIa(BuildContext context) async {
       pedidoFicha(
         pedido: pedido.$1,
         foco: pedido.$2,
-        perfil: perfilParaIa(perfil, diasAteShiai: shiai == null ? null : soData(shiai.data).difference(soData(hoje)).inDays),
+        perfil: perfilParaIa(
+          perfil,
+          diasAteShiai: shiai == null ? null : soData(shiai.data).difference(soData(hoje)).inDays,
+        ),
         catalogo: catalogoParaIa(exercicios),
       ),
       aoMudar: aoMudar,
@@ -132,27 +138,54 @@ Future<void> _mostrarExplicacao(BuildContext context, FichaGerada g, Map<String,
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: bordaReta,
-        title: Text(g.ficha.ficha.nome),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                g.ficha.ficha.nome,
+                style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600),
+              ),
+            ),
+            const SenpAiHanko(size: 24),
+          ],
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (g.explicacao != null) Text(g.explicacao!),
+              if (g.explicacao != null) Text(g.explicacao!, style: const TextStyle(height: 1.45)),
               const SizedBox(height: 12),
-              for (final i in g.ficha.itens) Text('• ${catalogo[i.exercicioId]?.nome ?? '?'}: ${i.series} séries'),
+              for (final i in g.ficha.itens)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text('• ${catalogo[i.exercicioId]?.nome ?? '?'}: ${i.series} séries'),
+                ),
               if (g.avisos.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                for (final a in g.avisos) Text('⚠ $a', style: TextStyle(color: Colors.grey.shade700)),
+                for (final a in g.avisos)
+                  Text(
+                    '⚠ $a',
+                    style: const TextStyle(color: SenpAiColors.atencao, fontWeight: FontWeight.w600),
+                  ),
               ],
               const SizedBox(height: 12),
-              const Text('Revise no editor antes de salvar. Sugestão gerada por IA: '
-                  'se sentir dor, pare e procure orientação.'),
+              const Text(
+                'Revise no editor antes de salvar. Sugestão gerada por IA: '
+                'se sentir dor, pare e procure orientação.',
+                style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario),
+              ),
             ],
           ),
         ),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('REVISAR'))],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('REVISAR', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
     );
 
@@ -175,8 +208,10 @@ class _DialogoPedidoState extends State<_DialogoPedido> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        shape: bordaReta,
-        title: const Text('Montar com IA'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text('Montar com IA',
+            style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
@@ -187,12 +222,20 @@ class _DialogoPedidoState extends State<_DialogoPedido> {
               maxLength: maxPedidoIa,
               decoration: const InputDecoration(
                 hintText: 'Ex.: 40 minutos, só halteres, foco em explosão para o fumikomi',
-                border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
               ),
             ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<FocoKendo?>(
               initialValue: _foco,
-              decoration: const InputDecoration(labelText: 'Foco (opcional)'),
+              decoration: const InputDecoration(
+                labelText: 'Foco (opcional)',
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
+              ),
               items: [
                 const DropdownMenuItem(value: null, child: Text('Sem foco definido')),
                 for (final f in FocoKendo.values) DropdownMenuItem(value: f, child: Text(f.rotulo)),
@@ -206,9 +249,11 @@ class _DialogoPedidoState extends State<_DialogoPedido> {
           TextButton(
             onPressed: () {
               if (_texto.text.trim().isEmpty && _foco == null) return;
-              Navigator.of(context).pop((_texto.text.trim().isEmpty ? 'Monte uma ficha para o foco escolhido.' : _texto.text, _foco));
+              Navigator.of(context).pop(
+                (_texto.text.trim().isEmpty ? 'Monte uma ficha para o foco escolhido.' : _texto.text, _foco),
+              );
             },
-            child: const Text('MONTAR'),
+            child: const Text('MONTAR', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       );

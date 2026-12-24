@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../tabata/tabata_config.dart';
 import '../tabata/tabata_sound.dart';
+import '../theme/senpai_brand_widgets.dart';
+import '../theme/senpai_theme.dart';
 
 /// Timer do Tabata em execução.
 class TabataTimerPage extends StatefulWidget {
@@ -157,17 +160,20 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-        title: const Text('Encerrar treino?'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text('Encerrar treino?',
+            style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
         content: const Text('O progresso do treino atual será perdido.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('CONTINUAR', style: TextStyle(color: Colors.black)),
+            child: const Text('CONTINUAR', style: TextStyle(color: SenpAiColors.textoSecundario)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('ENCERRAR', style: TextStyle(color: Colors.black)),
+            child: const Text('ENCERRAR',
+                style: TextStyle(color: SenpAiColors.hanko, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -176,18 +182,48 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     return leave == true;
   }
 
-  ({Color bg, Color fg}) _colorsFor(TabataPhaseType? type) {
+  ({Color bg, Color fg, Color accent, Color cardBg, IconData icon}) _colorsFor(TabataPhaseType? type) {
     switch (type) {
       case TabataPhaseType.work:
-        return (bg: Colors.black, fg: Colors.white);
+        return (
+          bg: SenpAiColors.indigoAizome,
+          fg: SenpAiColors.washi,
+          accent: SenpAiColors.bambuShinai,
+          cardBg: SenpAiColors.elevadoEscuro,
+          icon: Icons.flash_on_rounded,
+        );
       case TabataPhaseType.rest:
-        return (bg: Colors.white, fg: Colors.black);
+        return (
+          bg: SenpAiColors.washi,
+          fg: SenpAiColors.indigoAizome,
+          accent: SenpAiColors.bambuEscuro,
+          cardBg: SenpAiColors.superficieClara,
+          icon: Icons.self_improvement_rounded,
+        );
       case TabataPhaseType.prepare:
-        return (bg: Colors.grey.shade300, fg: Colors.black);
+        return (
+          bg: SenpAiColors.fundoEscuro,
+          fg: SenpAiColors.washi,
+          accent: SenpAiColors.bambuShinai,
+          cardBg: SenpAiColors.menuEscuro,
+          icon: Icons.hourglass_top_rounded,
+        );
       case TabataPhaseType.setRest:
-        return (bg: Colors.grey.shade700, fg: Colors.white);
+        return (
+          bg: SenpAiColors.menuEscuro,
+          fg: SenpAiColors.washi,
+          accent: SenpAiColors.bambuShinai,
+          cardBg: SenpAiColors.indigoAizome,
+          icon: Icons.spa_outlined,
+        );
       case null:
-        return (bg: Colors.white, fg: Colors.black);
+        return (
+          bg: SenpAiColors.washi,
+          fg: SenpAiColors.indigoAizome,
+          accent: SenpAiColors.sucesso,
+          cardBg: SenpAiColors.superficieClara,
+          icon: Icons.emoji_events_outlined,
+        );
     }
   }
 
@@ -195,44 +231,48 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
   Widget build(BuildContext context) {
     final phase = _finished ? null : _phases[_phaseIndex];
     final colors = _colorsFor(phase?.type);
-    final fg = colors.fg;
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (await _confirmExit() && context.mounted) Navigator.of(context).pop();
+        final navigator = Navigator.of(context);
+        if (await _confirmExit()) navigator.pop();
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: const Duration(milliseconds: 280),
         color: colors.bg,
         child: Scaffold(
           backgroundColor: Colors.transparent,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
-            foregroundColor: fg,
+            foregroundColor: colors.fg,
+            elevation: 0,
             title: const Text(
               'TIMER DE TREINO',
-              style: TextStyle(fontWeight: FontWeight.w300, letterSpacing: 2),
+              style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 1.8, fontSize: 15),
             ),
             centerTitle: true,
           ),
           body: SafeArea(
-            child: _finished ? _buildFinished(fg) : _buildRunning(phase!, fg),
+            child: _finished ? _buildFinished(colors) : _buildRunning(phase!, colors),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildRunning(TabataPhase phase, Color fg) {
+  Widget _buildRunning(
+    TabataPhase phase,
+    ({Color bg, Color fg, Color accent, Color cardBg, IconData icon}) colors,
+  ) {
     final index = _phaseIndex;
     final phaseMs = phase.seconds * 1000;
     final remainingMs = _phaseEnds[index] - _elapsedMs;
     final remainingSec = (remainingMs / 1000).ceil();
     final totalRemainingSec = ((_totalMs - _elapsedMs) / 1000).ceil();
     final cfg = widget.config;
-    final tabular = const [FontFeature.tabularFigures()];
+    final isLightBg = colors.bg == SenpAiColors.washi;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -240,64 +280,69 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
         children: [
           const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _info('ROUND', '${phase.round}/${cfg.rounds}', fg),
-              if (cfg.sets > 1) _info('SÉRIE', '${phase.set}/${cfg.sets}', fg),
-              _info('RESTANTE', formatSeconds(totalRemainingSec), fg),
+              Expanded(child: _info('ROUND', '${phase.round}/${cfg.rounds}', colors, isLightBg)),
+              if (cfg.sets > 1) ...[
+                const SizedBox(width: 10),
+                Expanded(child: _info('SÉRIE', '${phase.set}/${cfg.sets}', colors, isLightBg)),
+              ],
+              const SizedBox(width: 10),
+              Expanded(child: _info('RESTANTE', formatSeconds(totalRemainingSec), colors, isLightBg)),
             ],
           ),
           const Spacer(),
-          Text(
-            phase.label,
-            style: TextStyle(
-              color: fg,
-              fontSize: 36,
-              fontWeight: FontWeight.w300,
-              letterSpacing: 8,
-            ),
+          SenpAiStatusBadge(
+            label: phase.label,
+            icon: colors.icon,
+            color: colors.accent,
+            onDark: !isLightBg,
           ),
+          const SizedBox(height: 12),
           FittedBox(
             child: Text(
               formatSeconds(remainingSec),
               style: TextStyle(
-                color: fg,
-                fontSize: 120,
-                fontWeight: FontWeight.bold,
-                fontFeatures: tabular,
+                color: colors.fg,
+                fontSize: 124,
+                fontWeight: FontWeight.w700,
+                fontFeatures: senpAiTabularFigures,
+                height: 1.05,
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          LinearProgressIndicator(
-            value: phaseMs == 0 ? 1 : 1 - remainingMs / phaseMs,
-            minHeight: 6,
-            color: fg,
-            backgroundColor: fg.withValues(alpha: 0.15),
+          const SizedBox(height: 20),
+          ClipRRect(
+            borderRadius: SenpAiRadius.borderPill,
+            child: LinearProgressIndicator(
+              value: phaseMs == 0 ? 1 : 1 - remainingMs / phaseMs,
+              minHeight: 8,
+              color: colors.accent,
+              backgroundColor: colors.fg.withValues(alpha: 0.16),
+            ),
           ),
           const Spacer(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               IconButton(
-                iconSize: 48,
-                color: fg,
+                iconSize: 44,
+                color: colors.fg,
                 tooltip: 'Fase anterior',
-                icon: const Icon(Icons.skip_previous),
+                icon: const Icon(Icons.skip_previous_rounded),
                 onPressed: _previous,
               ),
               IconButton(
-                iconSize: 96,
-                color: fg,
+                iconSize: 92,
+                color: colors.fg,
                 tooltip: _running ? 'Pausar' : 'Continuar',
-                icon: Icon(_running ? Icons.pause_circle_filled : Icons.play_circle_filled),
+                icon: Icon(_running ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded),
                 onPressed: _running ? _pause : _start,
               ),
               IconButton(
-                iconSize: 48,
-                color: fg,
+                iconSize: 44,
+                color: colors.fg,
                 tooltip: 'Próxima fase',
-                icon: const Icon(Icons.skip_next),
+                icon: const Icon(Icons.skip_next_rounded),
                 onPressed: _next,
               ),
             ],
@@ -308,59 +353,117 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     );
   }
 
-  Widget _buildFinished(Color fg) {
+  Widget _buildFinished(({Color bg, Color fg, Color accent, Color cardBg, IconData icon}) colors) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.emoji_events_outlined, size: 96, color: fg),
-          const SizedBox(height: 16),
-          Text(
-            'TREINO CONCLUÍDO',
-            style: TextStyle(color: fg, fontSize: 24, letterSpacing: 4, fontWeight: FontWeight.w300),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'お疲れ様でした',
-            style: TextStyle(color: fg.withValues(alpha: 0.6), fontSize: 18),
-          ),
-          const SizedBox(height: 40),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.replay),
-            label: const Text('REPETIR', style: TextStyle(letterSpacing: 2)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: fg,
-              side: BorderSide(color: fg),
-              shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SenpAiStatusBadge(
+              label: 'SESSÃO CONCLUÍDA',
+              icon: Icons.check_circle_outline_rounded,
+              color: SenpAiColors.sucesso,
             ),
-            onPressed: _restart,
-          ),
-          const SizedBox(height: 12),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text('VOLTAR', style: TextStyle(color: fg, letterSpacing: 2)),
-          ),
-        ],
+            const SizedBox(height: 24),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: SenpAiColors.sucesso.withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+                border: Border.all(color: SenpAiColors.sucesso.withValues(alpha: 0.3)),
+              ),
+              child: const Icon(Icons.emoji_events_outlined, size: 48, color: SenpAiColors.sucesso),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'TREINO CONCLUÍDO',
+              style: TextStyle(
+                color: colors.fg,
+                fontSize: 22,
+                letterSpacing: 3,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'お疲れ様でした',
+                  style: GoogleFonts.notoSerifJp(
+                    color: SenpAiColors.madeiraDojo,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const SenpAiHanko(size: 26),
+              ],
+            ),
+            const SizedBox(height: 40),
+            SizedBox(
+              width: 240,
+              child: ElevatedButton.icon(
+                icon: const Icon(Icons.replay_rounded, color: SenpAiColors.bambuShinai),
+                label: const Text('REPETIR', style: TextStyle(letterSpacing: 1.8, fontWeight: FontWeight.w700)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: SenpAiColors.indigoAizome,
+                  foregroundColor: SenpAiColors.washi,
+                  shape: SenpAiRadius.pillShape,
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                ),
+                onPressed: _restart,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('VOLTAR', style: TextStyle(color: colors.fg, letterSpacing: 1.8, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _info(String label, String value, Color fg) {
-    return Column(
-      children: [
-        Text(label, style: TextStyle(color: fg.withValues(alpha: 0.6), fontSize: 12, letterSpacing: 2)),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: TextStyle(
-            color: fg,
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
+  Widget _info(
+    String label,
+    String value,
+    ({Color bg, Color fg, Color accent, Color cardBg, IconData icon}) colors,
+    bool isLightBg,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.cardBg,
+        borderRadius: SenpAiRadius.borderMd,
+        border: Border.all(color: isLightBg ? SenpAiColors.bordaHairline : SenpAiColors.bordaEscura),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: isLightBg ? SenpAiColors.bambuEscuro : SenpAiColors.bambuShinai,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+            ),
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              color: colors.fg,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              fontFeatures: senpAiTabularFigures,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/ia/contrato_ia.dart';
 import '../../treino/leitura/leitor_ficha.dart';
 import '../../treino/leitura/leitor_texto.dart';
@@ -27,36 +29,54 @@ LeitorTexto leitorTextoPadrao = const LeitorTextoMlKit();
 Future<void> lerFichaImpressa(BuildContext context) async {
   final fonte = await showModalBottomSheet<_Fonte>(
     context: context,
-    shape: bordaReta,
+    isScrollControlled: true,
+    backgroundColor: SenpAiColors.superficieClara,
+    shape: SenpAiRadius.sheetShape,
     builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.photo_camera_outlined, color: Colors.black),
-            title: const Text('Câmera'),
-            subtitle: const Text('Fotografe a ficha reta, com boa luz'),
-            onTap: () => Navigator.of(ctx).pop(_Fonte.camera),
-          ),
-          ListTile(
-            leading: const Icon(Icons.photo_library_outlined, color: Colors.black),
-            title: const Text('Galeria'),
-            subtitle: const Text('Foto ou print já salvo'),
-            onTap: () => Navigator.of(ctx).pop(_Fonte.galeria),
-          ),
-          ListTile(
-            leading: const Icon(Icons.content_paste, color: Colors.black),
-            title: const Text('Colar texto'),
-            subtitle: const Text('Ficha recebida como mensagem'),
-            onTap: () => Navigator.of(ctx).pop(_Fonte.texto),
-          ),
-          ListTile(
-            leading: const Icon(Icons.auto_awesome_outlined, color: Colors.black),
-            title: const Text('Ler com IA'),
-            subtitle: const Text('Para fotos difíceis; requer conta SenpAI'),
-            onTap: () => Navigator.of(ctx).pop(_Fonte.ia),
-          ),
-        ],
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
+              child: Text(
+                'LER FICHA IMPRESSA',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.5,
+                  color: SenpAiColors.bambuEscuro,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined, color: SenpAiColors.indigoAizome),
+              title: const Text('Câmera', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Fotografe a ficha reta, com boa luz'),
+              onTap: () => Navigator.of(ctx).pop(_Fonte.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined, color: SenpAiColors.indigoAizome),
+              title: const Text('Galeria', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Foto ou print já salvo'),
+              onTap: () => Navigator.of(ctx).pop(_Fonte.galeria),
+            ),
+            ListTile(
+              leading: const Icon(Icons.content_paste, color: SenpAiColors.indigoAizome),
+              title: const Text('Colar texto', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Ficha recebida como mensagem'),
+              onTap: () => Navigator.of(ctx).pop(_Fonte.texto),
+            ),
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined, color: SenpAiColors.bambuEscuro),
+              title: const Text('Ler com IA', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: const Text('Para fotos difíceis; requer conta SenpAI'),
+              onTap: () => Navigator.of(ctx).pop(_Fonte.ia),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -85,17 +105,18 @@ Future<void> _lerComIa(BuildContext context) async {
   if (ia == null || !context.mounted) return;
   final origem = await showModalBottomSheet<ImageSource>(
     context: context,
-    shape: bordaReta,
+    backgroundColor: SenpAiColors.superficieClara,
+    shape: SenpAiRadius.sheetShape,
     builder: (ctx) => SafeArea(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         ListTile(
-          leading: const Icon(Icons.photo_camera_outlined, color: Colors.black),
-          title: const Text('Câmera'),
+          leading: const Icon(Icons.photo_camera_outlined, color: SenpAiColors.indigoAizome),
+          title: const Text('Câmera', style: TextStyle(fontWeight: FontWeight.w600)),
           onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
         ),
         ListTile(
-          leading: const Icon(Icons.photo_library_outlined, color: Colors.black),
-          title: const Text('Galeria'),
+          leading: const Icon(Icons.photo_library_outlined, color: SenpAiColors.indigoAizome),
+          title: const Text('Galeria', style: TextStyle(fontWeight: FontWeight.w600)),
           onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
         ),
       ]),
@@ -147,10 +168,11 @@ Future<List<LinhaTexto>?> _lerFoto(BuildContext context, ImageSource origem) asy
     builder: (_) => const PopScope(
       canPop: false,
       child: AlertDialog(
-        shape: bordaReta,
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
         content: Row(
           children: [
-            CircularProgressIndicator(color: Colors.black),
+            CircularProgressIndicator(color: SenpAiColors.indigoAizome),
             SizedBox(width: 20),
             Expanded(child: Text('Lendo a ficha...')),
           ],
@@ -186,22 +208,28 @@ class _DialogoColarState extends State<_DialogoColar> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    shape: bordaReta,
-    title: const Text('Colar ficha'),
-    content: TextField(
-      controller: _texto,
-      minLines: 6,
-      maxLines: 12,
-      decoration: const InputDecoration(
-        hintText: 'Ex.:\nAgachamento búlgaro 4x10 20kg\nBi-set: Remada 3x12 + Face pull 3x15',
-        border: OutlineInputBorder(borderRadius: BorderRadius.zero),
-      ),
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('CANCELAR')),
-      TextButton(onPressed: () => Navigator.of(context).pop(_texto.text), child: const Text('LER')),
-    ],
-  );
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text('Colar ficha', style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
+        content: TextField(
+          controller: _texto,
+          minLines: 6,
+          maxLines: 12,
+          decoration: const InputDecoration(
+            hintText: 'Ex.:\nAgachamento búlgaro 4x10 20kg\nBi-set: Remada 3x12 + Face pull 3x15',
+            border: bordaCampo,
+            enabledBorder: bordaCampo,
+            focusedBorder: bordaCampoFoco,
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('CANCELAR')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(_texto.text),
+            child: const Text('LER', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      );
 }
 
 /// Estado editável de um item lido.
@@ -294,9 +322,9 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
   }
 
   void _remover(_Revisao r) => setState(() {
-    _itens.remove(r);
-    r.dispose();
-  });
+        _itens.remove(r);
+        r.dispose();
+      });
 
   Future<void> _continuar() async {
     if (_itens.isEmpty) {
@@ -354,38 +382,46 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
   Widget build(BuildContext context) {
     final leitura = _leitura;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar('Revisar ficha'),
-        centerTitle: true,
-        actions: [IconButton(icon: const Icon(Icons.arrow_forward), tooltip: 'Continuar', onPressed: _continuar)],
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: 'Revisar ficha',
+        actions: [IconButton(icon: const Icon(Icons.arrow_forward_rounded), tooltip: 'Continuar', onPressed: _continuar)],
       ),
       body: leitura == null
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
                 _resumo(leitura),
                 for (var i = 0; i < _itens.length; i++) _cartao(i),
                 if (leitura.ignoradas.isNotEmpty)
-                  ExpansionTile(
-                    title: Text('Texto ignorado (${leitura.ignoradas.length})'),
-                    shape: const Border(),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final t in leitura.ignoradas) Text(t, style: TextStyle(color: Colors.grey.shade700)),
-                    ],
+                  SenpAiCard(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: ExpansionTile(
+                      title: Text(
+                        'Texto ignorado (${leitura.ignoradas.length})',
+                        style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.textoSecundario),
+                      ),
+                      shape: const Border(),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final t in leitura.ignoradas)
+                          Text(t, style: const TextStyle(color: SenpAiColors.textoSecundario)),
+                      ],
+                    ),
                   ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      shape: bordaReta,
+                      backgroundColor: SenpAiColors.indigoAizome,
+                      foregroundColor: SenpAiColors.washi,
+                      shape: SenpAiRadius.pillShape,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: const Text('CONTINUAR'),
+                    icon: const Icon(Icons.arrow_forward_rounded, color: SenpAiColors.bambuShinai),
+                    label: const Text('CONTINUAR', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.2)),
                     onPressed: _continuar,
                   ),
                 ),
@@ -396,8 +432,10 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
 
   Widget _resumo(LeituraFicha leitura) {
     final conferir = _itens.where((r) => !r.conferido && r.linha.baixaConfianca).length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    return SenpAiCard(
+      margin: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      color: SenpAiColors.superficieSuave,
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -405,21 +443,32 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
             _itens.isEmpty
                 ? 'Nenhum exercício reconhecido no texto.'
                 : '${_itens.length} ${_itens.length == 1 ? 'exercício lido' : 'exercícios lidos'}'
-                      '${conferir > 0 ? ', $conferir para conferir' : ''}.',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+                    '${conferir > 0 ? ', $conferir para conferir' : ''}.',
+            style: const TextStyle(fontWeight: FontWeight.w700, color: SenpAiColors.indigoAizome),
           ),
           const SizedBox(height: 4),
-          Text(
+          const Text(
             'Compare com a ficha original. O que a ficha não informa vem do padrão do exercício. '
             'Depois você ainda pode reordenar e ajustar no editor.',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
+            style: TextStyle(fontSize: 13, color: SenpAiColors.textoSecundario, height: 1.4),
           ),
           if (leitura.variasFichas)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                'O texto parece ter mais de uma ficha. Remova os exercícios que não forem desta.',
-                style: TextStyle(color: Colors.red.shade800),
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(top: 1, right: 6),
+                    child: Icon(Icons.warning_amber_rounded, size: 16, color: SenpAiColors.atencao),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'O texto parece ter mais de uma ficha. Remova os exercícios que não forem desta.',
+                      style: TextStyle(color: SenpAiColors.atencao, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -437,12 +486,11 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
       if (!r.conferido) setState(() => r.conferido = true);
     }
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    return SenpAiCard(
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 12),
-      decoration: BoxDecoration(
-        border: Border.all(color: destacar ? Colors.red.shade800 : Colors.grey.shade300, width: destacar ? 2 : 1),
-      ),
+      borderColor: destacar ? SenpAiColors.atencao : SenpAiColors.bordaHairline,
+      borderWidth: destacar ? 1.8 : 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -455,16 +503,29 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
                     if (tamanhoGrupo >= 2)
                       Text(
                         rotuloGrupo(tamanhoGrupo).toUpperCase(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                          color: SenpAiColors.bambuEscuro,
+                        ),
                       ),
                     Text(
                       r.linha.original,
-                      style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: SenpAiColors.textoSecundario,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   ],
                 ),
               ),
-              IconButton(icon: const Icon(Icons.close), tooltip: 'Remover', onPressed: () => _remover(r)),
+              IconButton(
+                icon: const Icon(Icons.close_rounded, color: SenpAiColors.neutro),
+                tooltip: 'Remover',
+                onPressed: () => _remover(r),
+              ),
             ],
           ),
           InkWell(
@@ -478,12 +539,12 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
                       e?.nome ?? 'Escolher exercício',
                       style: TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: e == null ? Colors.red.shade800 : Colors.black,
+                        fontWeight: FontWeight.w700,
+                        color: e == null ? SenpAiColors.erro : SenpAiColors.indigoAizome,
                       ),
                     ),
                   ),
-                  const Icon(Icons.swap_horiz, size: 20),
+                  const Icon(Icons.swap_horiz_rounded, size: 20, color: SenpAiColors.bambuEscuro),
                   const SizedBox(width: 8),
                 ],
               ),
@@ -504,15 +565,29 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
             ),
           ),
           if (r.linha.cadaLado)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('Cada lado', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text('Cada lado', style: TextStyle(fontSize: 12, color: SenpAiColors.bambuEscuro)),
             ),
           if (destacar)
             for (final d in r.linha.duvidas)
               Padding(
                 padding: const EdgeInsets.only(top: 6, right: 8),
-                child: Text(d, style: TextStyle(fontSize: 12, color: Colors.red.shade800)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 1, right: 4),
+                      child: Icon(Icons.warning_amber_rounded, size: 14, color: SenpAiColors.atencao),
+                    ),
+                    Expanded(
+                      child: Text(
+                        d,
+                        style: const TextStyle(fontSize: 12, color: SenpAiColors.atencao, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
               ),
         ],
       ),
@@ -535,50 +610,63 @@ class _EscolhaExercicioPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
-    appBar: AppBar(title: tituloAppBar('Exercício'), centerTitle: true),
-    body: ListView(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text('Lido: "${linha.nome}"', style: TextStyle(color: Colors.grey.shade700)),
-        ),
-        if (linha.candidatos.isNotEmpty) ...[
-          const CabecalhoSecao('Parecidos'),
-          for (final c in linha.candidatos)
-            ListTile(
-              title: Text(c.exercicio.nome),
-              subtitle: Text(
-                [
-                  '${(c.nota * 100).round()}% parecido',
-                  if (c.porNome != c.exercicio.nome) 'como "${c.porNome}"',
-                ].join(' · '),
-                style: TextStyle(color: Colors.grey.shade600),
-              ),
-              onTap: () => Navigator.of(context).pop(c.exercicio),
+        backgroundColor: SenpAiColors.fundoClaro,
+        appBar: appBarSenpai(titulo: 'Exercício'),
+        body: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text('Lido: "${linha.nome}"', style: const TextStyle(color: SenpAiColors.textoSecundario)),
             ),
-        ],
-        const CabecalhoSecao('Outras opções'),
-        ListTile(
-          leading: const Icon(Icons.search, color: Colors.black),
-          title: const Text('Procurar no catálogo'),
-          onTap: () async {
-            final e = await Navigator.of(context)
-                .push<Exercicio>(MaterialPageRoute(builder: (_) => const SeletorExercicioPage()));
-            if (e != null && context.mounted) Navigator.of(context).pop(e);
-          },
+            if (linha.candidatos.isNotEmpty) ...[
+              const CabecalhoSecao('Parecidos'),
+              for (final c in linha.candidatos)
+                SenpAiCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: ListTile(
+                    title: Text(
+                      c.exercicio.nome,
+                      style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                    ),
+                    subtitle: Text(
+                      [
+                        '${(c.nota * 100).round()}% parecido',
+                        if (c.porNome != c.exercicio.nome) 'como "${c.porNome}"',
+                      ].join(' · '),
+                      style: const TextStyle(color: SenpAiColors.textoSecundario),
+                    ),
+                    onTap: () => Navigator.of(context).pop(c.exercicio),
+                  ),
+                ),
+            ],
+            const CabecalhoSecao('Outras opções'),
+            SenpAiCard(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: ListTile(
+                leading: const Icon(Icons.search_rounded, color: SenpAiColors.indigoAizome),
+                title: const Text('Procurar no catálogo', style: TextStyle(fontWeight: FontWeight.w600)),
+                onTap: () async {
+                  final e = await Navigator.of(context)
+                      .push<Exercicio>(MaterialPageRoute(builder: (_) => const SeletorExercicioPage()));
+                  if (e != null && context.mounted) Navigator.of(context).pop(e);
+                },
+              ),
+            ),
+            SenpAiCard(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: ListTile(
+                leading: const Icon(Icons.add_rounded, color: SenpAiColors.indigoAizome),
+                title: Text('Criar "${linha.nome}"', style: const TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Novo exercício personalizado'),
+                onTap: () async {
+                  final e = await Navigator.of(context)
+                      .push<Exercicio>(MaterialPageRoute(builder: (_) => ExercicioFormPage(nomeInicial: linha.nome)));
+                  if (e != null && context.mounted) Navigator.of(context).pop(e);
+                },
+              ),
+            ),
+          ],
         ),
-        ListTile(
-          leading: const Icon(Icons.add, color: Colors.black),
-          title: Text('Criar "${linha.nome}"'),
-          subtitle: const Text('Novo exercício personalizado'),
-          onTap: () async {
-            final e = await Navigator.of(context)
-                .push<Exercicio>(MaterialPageRoute(builder: (_) => ExercicioFormPage(nomeInicial: linha.nome)));
-            if (e != null && context.mounted) Navigator.of(context).pop(e);
-          },
-        ),
-      ],
-    ),
-  );
+      );
 }

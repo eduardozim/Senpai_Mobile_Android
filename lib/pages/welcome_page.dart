@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../theme/senpai_brand_widgets.dart';
+import '../theme/senpai_theme.dart';
 import 'menu_page.dart';
 
 class WelcomePage extends StatelessWidget {
@@ -8,84 +10,141 @@ class WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: Stack(
-        children: [
-          // Marca d'água repetida preenchendo o fundo
-          Opacity(
-            opacity: 0.03, // Ainda mais sutil por ser repetido
-            child: Container(
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/mon-bunbukan.png'),
-                  repeat: ImageRepeat.repeat,
-                  scale: 4.0, // Ajuste o tamanho da repetição aqui
-                ),
-              ),
-            ),
-          ),
-          // Conteúdo da tela
-          SizedBox(
-            width: double.infinity,
+      backgroundColor: SenpAiColors.fundoClaro,
+      body: SenpAiDojoBackground(
+        showWatermark: true,
+        showCornerMarks: true,
+        watermarkScale: 4.5,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 28),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                const SizedBox(height: 12),
+                // Etiqueta editorial (Hanko < 5% da tela)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 1.5,
+                      color: SenpAiColors.bambuShinai,
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      '01 / SENPAI TRAINING',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2.2,
+                        color: SenpAiColors.hanko,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      width: 20,
+                      height: 1.5,
+                      color: SenpAiColors.bambuShinai,
+                    ),
+                  ],
+                ),
                 const Spacer(),
-                // Kanji "Senpai"
+                // Emblema oficial SenpAI com selo Hanko
+                const Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    SenpAiEmblem(size: 144, variant: SenpAiEmblemVariant.light),
+                    Positioned(
+                      right: -4,
+                      bottom: 2,
+                      child: SenpAiHanko(size: 30),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                const SenpAiWordmark(fontSize: 38),
+                const SizedBox(height: 8),
                 Text(
                   '先輩',
                   style: GoogleFonts.notoSerifJp(
-                    fontSize: 100,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black,
-                    shadows: [
-                      Shadow(
-                        blurRadius: 2,
-                        color: Colors.grey.shade400,
-                        offset: const Offset(2, 2),
-                      ),
-                    ],
+                    fontSize: 20,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 6,
+                    color: SenpAiColors.madeiraDojo.withValues(alpha: 0.8),
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 28),
                 Text(
-                  'SenpAI Mobile',
-                  style: GoogleFonts.notoSans(
-                    fontSize: 22,
-                    letterSpacing: 6,
-                    fontWeight: FontWeight.w300,
-                    color: Colors.black87,
+                  'Seu Kendo, visto em detalhes.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: SenpAiColors.indigoAizome,
+                        height: 1.2,
+                      ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Evolua no seu tempo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: SenpAiColors.textoSecundario,
+                    letterSpacing: 0.3,
                   ),
                 ),
                 const Spacer(),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 60),
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (context) => const MenuPage()),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 18),
-                      elevation: 0,
-                      shape: const RoundedRectangleBorder(
-                        borderRadius: BorderRadius.zero,
-                        side: BorderSide(color: Colors.black, width: 1),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 320),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (context) => const MenuPage()),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: SenpAiColors.indigoAizome,
+                        foregroundColor: SenpAiColors.washi,
+                        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+                        elevation: 0,
+                        shape: SenpAiRadius.pillShape,
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'ENTRAR',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Icon(Icons.arrow_forward_rounded, size: 18, color: SenpAiColors.bambuShinai),
+                        ],
                       ),
                     ),
-                    child: const Text(
-                      'ENTRAR',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 2),
-                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'mobile companion • dojo analytics',
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1.2,
+                    color: SenpAiColors.bambuEscuro,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

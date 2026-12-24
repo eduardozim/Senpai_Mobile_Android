@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/ficha.dart';
 import '../../treino/treino_servicos.dart';
 import 'agendar_page.dart';
@@ -58,36 +60,37 @@ class _FichasAbaState extends State<FichasAba> {
   Future<void> _novaFicha() async {
     final opcao = await showModalBottomSheet<int>(
       context: context,
-      shape: bordaReta,
+      isScrollControlled: true,
+      backgroundColor: SenpAiColors.superficieClara,
+      shape: SenpAiRadius.sheetShape,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_note, color: Colors.black),
-              title: const Text('Manual'),
-              subtitle: const Text('Escolha os exercícios um a um'),
-              onTap: () => Navigator.of(ctx).pop(0),
-            ),
-            ListTile(
-              leading: const Icon(Icons.auto_awesome_motion_outlined, color: Colors.black),
-              title: const Text('A partir de modelo'),
-              subtitle: const Text('Ficha pronta por foco, ajustada ao seu perfil'),
-              onTap: () => Navigator.of(ctx).pop(1),
-            ),
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined, color: Colors.black),
-              title: const Text('Ler ficha impressa'),
-              subtitle: const Text('Foto, print ou texto de uma ficha pronta'),
-              onTap: () => Navigator.of(ctx).pop(2),
-            ),
-            ListTile(
-              leading: const Icon(Icons.auto_awesome_outlined, color: Colors.black),
-              title: const Text('Montar com IA'),
-              subtitle: const Text('Descreva o treino; requer conta SenpAI'),
-              onTap: () => Navigator.of(ctx).pop(3),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 14, 20, 8),
+                child: Text(
+                  'NOVA FICHA DE TREINO',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.5,
+                    color: SenpAiColors.bambuEscuro,
+                  ),
+                ),
+              ),
+              _sheetOption(ctx, 0, Icons.edit_note_rounded, 'Manual', 'Escolha os exercícios um a um'),
+              _sheetOption(ctx, 1, Icons.auto_awesome_motion_outlined, 'A partir de modelo',
+                  'Ficha pronta por foco, ajustada ao seu perfil'),
+              _sheetOption(ctx, 2, Icons.document_scanner_outlined, 'Ler ficha impressa',
+                  'Foto, print ou texto de uma ficha pronta'),
+              _sheetOption(ctx, 3, Icons.auto_awesome_outlined, 'Montar com IA',
+                  'Descreva o treino; requer conta SenpAI'),
+            ],
+          ),
         ),
       ),
     );
@@ -104,14 +107,30 @@ class _FichasAbaState extends State<FichasAba> {
     }
   }
 
+  Widget _sheetOption(BuildContext ctx, int value, IconData icon, String title, String subtitle) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: SenpAiColors.indigoAizome.withValues(alpha: 0.08),
+            borderRadius: SenpAiRadius.borderSm,
+          ),
+          child: Icon(icon, color: SenpAiColors.indigoAizome),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome)),
+        subtitle: Text(subtitle, style: const TextStyle(color: SenpAiColors.textoSecundario, fontSize: 13)),
+        onTap: () => Navigator.of(ctx).pop(value),
+      );
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: SenpAiColors.fundoClaro,
       body: StreamBuilder<List<FichaTreino>>(
         stream: _stream,
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
           final todas = snap.data!;
           final ativas = todas.where((f) => !f.arquivada).toList();
           final arquivadas = todas.where((f) => f.arquivada).toList();
@@ -122,16 +141,19 @@ class _FichasAbaState extends State<FichasAba> {
             );
           }
           return ListView(
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: const EdgeInsets.fromLTRB(0, 12, 0, 88),
             children: [
               for (final f in ativas) _tile(f),
               if (ativas.isEmpty) const ListaVazia(icone: Icons.assignment_outlined, mensagem: 'Nenhuma ficha ativa.'),
               if (arquivadas.isNotEmpty)
-                TextButton(
-                  onPressed: () => setState(() => _mostrarArquivadas = !_mostrarArquivadas),
-                  child: Text(
-                    _mostrarArquivadas ? 'ESCONDER ARQUIVADAS' : 'MOSTRAR ARQUIVADAS (${arquivadas.length})',
-                    style: const TextStyle(color: Colors.black54),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: TextButton(
+                    onPressed: () => setState(() => _mostrarArquivadas = !_mostrarArquivadas),
+                    child: Text(
+                      _mostrarArquivadas ? 'ESCONDER ARQUIVADAS' : 'MOSTRAR ARQUIVADAS (${arquivadas.length})',
+                      style: const TextStyle(color: SenpAiColors.bambuEscuro, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               if (_mostrarArquivadas) for (final f in arquivadas) _tile(f),
@@ -142,39 +164,59 @@ class _FichasAbaState extends State<FichasAba> {
       floatingActionButton: FloatingActionButton(
         heroTag: 'nova-ficha',
         tooltip: 'Nova ficha',
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        shape: bordaReta,
+        backgroundColor: SenpAiColors.indigoAizome,
+        foregroundColor: SenpAiColors.washi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onPressed: _novaFicha,
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _tile(FichaTreino f) => Column(
-        children: [
-          ListTile(
-            leading: Icon(f.arquivada ? Icons.archive_outlined : Icons.assignment_outlined,
-                color: f.arquivada ? Colors.black38 : Colors.black),
-            title: Text(f.nome, style: TextStyle(color: f.arquivada ? Colors.black45 : null)),
-            subtitle: f.foco == null ? null : Text(f.foco!.rotulo, style: TextStyle(color: Colors.grey.shade600)),
-            onTap: f.arquivada ? null : () => _abrirEditor(f.id),
-            trailing: PopupMenuButton<_AcaoFicha>(
-              tooltip: 'Opções da ficha',
-              onSelected: (a) => _acao(a, f),
-              itemBuilder: (_) => [
-                if (!f.arquivada) ...[
-                  const PopupMenuItem(value: _AcaoFicha.agendar, child: Text('Agendar')),
-                  const PopupMenuItem(value: _AcaoFicha.editar, child: Text('Editar')),
-                  const PopupMenuItem(value: _AcaoFicha.duplicar, child: Text('Duplicar')),
-                  const PopupMenuItem(value: _AcaoFicha.arquivar, child: Text('Arquivar')),
-                ] else
-                  const PopupMenuItem(value: _AcaoFicha.desarquivar, child: Text('Desarquivar')),
-                const PopupMenuItem(value: _AcaoFicha.excluir, child: Text('Excluir')),
-              ],
+  Widget _tile(FichaTreino f) => SenpAiCard(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        color: f.arquivada ? SenpAiColors.superficieSuave : SenpAiColors.superficieClara,
+        child: ListTile(
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: (f.arquivada ? SenpAiColors.neutro : SenpAiColors.indigoAizome).withValues(alpha: 0.10),
+              borderRadius: SenpAiRadius.borderSm,
+            ),
+            child: Icon(
+              f.arquivada ? Icons.archive_outlined : Icons.assignment_outlined,
+              color: f.arquivada ? SenpAiColors.neutro : SenpAiColors.indigoAizome,
             ),
           ),
-          const Divider(height: 1),
-        ],
+          title: Text(
+            f.nome,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: f.arquivada ? SenpAiColors.neutro : SenpAiColors.indigoAizome,
+            ),
+          ),
+          subtitle: f.foco == null
+              ? null
+              : Text(
+                  f.foco!.rotulo,
+                  style: const TextStyle(color: SenpAiColors.bambuEscuro, fontWeight: FontWeight.w500, fontSize: 13),
+                ),
+          onTap: f.arquivada ? null : () => _abrirEditor(f.id),
+          trailing: PopupMenuButton<_AcaoFicha>(
+            tooltip: 'Opções da ficha',
+            onSelected: (a) => _acao(a, f),
+            itemBuilder: (_) => [
+              if (!f.arquivada) ...[
+                const PopupMenuItem(value: _AcaoFicha.agendar, child: Text('Agendar')),
+                const PopupMenuItem(value: _AcaoFicha.editar, child: Text('Editar')),
+                const PopupMenuItem(value: _AcaoFicha.duplicar, child: Text('Duplicar')),
+                const PopupMenuItem(value: _AcaoFicha.arquivar, child: Text('Arquivar')),
+              ] else
+                const PopupMenuItem(value: _AcaoFicha.desarquivar, child: Text('Desarquivar')),
+              const PopupMenuItem(value: _AcaoFicha.excluir, child: Text('Excluir')),
+            ],
+          ),
+        ),
       );
 }

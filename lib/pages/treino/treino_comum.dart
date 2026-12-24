@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 
-/// Título da AppBar no padrão do app: caixa alta, fino e espaçado.
+/// Título da AppBar no padrão SenpAI: caixa alta limpa e espaçada.
 Text tituloAppBar(String texto) => Text(
       texto.toUpperCase(),
-      style: const TextStyle(fontWeight: FontWeight.w300, letterSpacing: 2),
+      style: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 1.5, fontSize: 15),
     );
 
 /// "3 × 10 reps · 20 kg · 90 s" (partes ausentes são omitidas).
@@ -26,7 +27,7 @@ String resumoPlanejado({
   return partes.join(' · ');
 }
 
-/// Mensagem centralizada para listas vazias.
+/// Mensagem centralizada para listas vazias com selo visual suave.
 class ListaVazia extends StatelessWidget {
   final IconData icone;
   final String mensagem;
@@ -39,16 +40,29 @@ class ListaVazia extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icone, size: 48, color: Colors.black26),
-              const SizedBox(height: 12),
-              Text(mensagem, textAlign: TextAlign.center, style: TextStyle(color: Colors.grey.shade600)),
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: SenpAiColors.indigoAizome.withValues(alpha: 0.08),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: SenpAiColors.bordaHairline),
+                ),
+                child: Icon(icone, size: 34, color: SenpAiColors.indigoAizome.withValues(alpha: 0.7)),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                mensagem,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: SenpAiColors.textoSecundario, height: 1.5),
+              ),
             ],
           ),
         ),
       );
 }
 
-/// Cabeçalho de seção em listas.
+/// Cabeçalho de seção em listas no padrão editorial SenpAI (Bambu Escuro WCAG AA).
 class CabecalhoSecao extends StatelessWidget {
   final String texto;
   final Color? cor;
@@ -56,15 +70,30 @@ class CabecalhoSecao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 6),
-        child: Text(
-          texto.toUpperCase(),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1.5,
-            color: cor ?? Colors.grey.shade700,
-          ),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 3,
+              height: 13,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                color: cor ?? SenpAiColors.bambuShinai,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                texto.toUpperCase(),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                  color: cor ?? SenpAiColors.bambuEscuro,
+                ),
+              ),
+            ),
+          ],
         ),
       );
 }
@@ -78,12 +107,21 @@ Future<bool> confirmar(
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      title: Text(titulo),
-      content: Text(mensagem),
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: Text(titulo, style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
+      content: Text(mensagem, style: const TextStyle(color: SenpAiColors.textoPrincipal, height: 1.45)),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('CANCELAR')),
-        TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(acao)),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          style: TextButton.styleFrom(foregroundColor: SenpAiColors.textoSecundario),
+          child: const Text('CANCELAR'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
+          child: Text(acao, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
       ],
     ),
   );
@@ -94,13 +132,14 @@ void avisar(BuildContext context, String mensagem) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(mensagem),
-      backgroundColor: Colors.black,
+      content: Text(mensagem, style: const TextStyle(color: SenpAiColors.washi)),
+      backgroundColor: SenpAiColors.indigoAizome,
       behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: SenpAiRadius.borderMd),
     ));
 }
 
-/// Campo numérico (inteiro ou decimal com vírgula).
+/// Campo numérico (inteiro ou decimal com vírgula), com números tabulares.
 class CampoNumero extends StatelessWidget {
   final TextEditingController controller;
   final String rotulo;
@@ -121,6 +160,7 @@ class CampoNumero extends StatelessWidget {
   Widget build(BuildContext context) => TextField(
         controller: controller,
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        style: const TextStyle(fontFeatures: senpAiTabularFigures),
         inputFormatters: [
           FilteringTextInputFormatter.allow(decimal ? RegExp(r'[0-9.,]') : RegExp(r'[0-9]')),
         ],
@@ -128,10 +168,52 @@ class CampoNumero extends StatelessWidget {
           labelText: rotulo,
           suffixText: sufixo,
           hintText: dica,
-          border: const OutlineInputBorder(borderRadius: BorderRadius.zero),
+          filled: true,
+          fillColor: SenpAiColors.superficieClara,
+          border: OutlineInputBorder(
+            borderRadius: SenpAiRadius.borderSm,
+            borderSide: const BorderSide(color: SenpAiColors.bordaHairline),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: SenpAiRadius.borderSm,
+            borderSide: const BorderSide(color: SenpAiColors.bordaHairline),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: SenpAiRadius.borderSm,
+            borderSide: const BorderSide(color: SenpAiColors.indigoAizome, width: 1.8),
+          ),
           isDense: true,
         ),
       );
 }
 
-const bordaReta = RoundedRectangleBorder(borderRadius: BorderRadius.zero);
+/// Forma padrão para botões, chips e modais do módulo Preparação Física.
+const bordaReta = SenpAiRadius.buttonShape;
+
+/// Borda padrão para inputs de texto.
+const bordaCampo = OutlineInputBorder(
+  borderRadius: SenpAiRadius.borderSm,
+  borderSide: BorderSide(color: SenpAiColors.bordaHairline),
+);
+
+/// Borda de foco para inputs de texto.
+const bordaCampoFoco = OutlineInputBorder(
+  borderRadius: SenpAiRadius.borderSm,
+  borderSide: BorderSide(color: SenpAiColors.indigoAizome, width: 1.8),
+);
+
+/// Estilo padrão de AppBar para telas que podem ser abertas isoladamente.
+AppBar appBarSenpai({
+  required String titulo,
+  List<Widget>? actions,
+  PreferredSizeWidget? bottom,
+}) =>
+    AppBar(
+      title: tituloAppBar(titulo),
+      centerTitle: true,
+      backgroundColor: SenpAiColors.indigoAizome,
+      foregroundColor: SenpAiColors.washi,
+      elevation: 0,
+      actions: actions,
+      bottom: bottom,
+    );

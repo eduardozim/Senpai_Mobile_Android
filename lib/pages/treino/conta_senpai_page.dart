@@ -4,6 +4,8 @@ import '../../senpai/config_senpai.dart';
 import '../../senpai/conta_senpai.dart';
 import '../../senpai/erros_senpai.dart';
 import '../../senpai/senpai_servicos.dart';
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/ia/contrato_ia.dart';
 import '../../treino/ia/servico_ia.dart';
 import '../../treino/modelos/datas.dart';
@@ -209,134 +211,271 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
     final usuario = _s.usuario.value;
     final ambiente = _s.config.ambiente;
     return Scaffold(
-      appBar: AppBar(title: tituloAppBar('CONTA SENPAI')),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'CONTA SENPAI'),
       body: !_carregado
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : AbsorbPointer(
               absorbing: _ocupado,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(0, 8, 0, 32),
                 children: [
-                  if (_ocupado) const LinearProgressIndicator(color: Colors.black),
-                  const Text(
-                    'A conta SenpAI é opcional. Com ela, você monta e lê fichas com IA e guarda '
-                    'um backup na nuvem. Sem ela, tudo continua funcionando neste celular.',
+                  if (_ocupado) const LinearProgressIndicator(color: SenpAiColors.indigoAizome),
+                  const SenpAiDicaBanner(
+                    titulo: 'Conta opcional e privacidade',
+                    texto: 'A conta SenpAI é opcional. Com ela, você monta e lê fichas com IA e guarda '
+                        'um backup na nuvem. Sem ela, tudo continua funcionando neste celular.',
+                    mostrarHanko: false,
                   ),
                   const CabecalhoSecao('Servidor'),
-                  Text('Ambiente: ${ambiente.rotulo}', style: TextStyle(color: Colors.grey.shade700)),
-                  const SizedBox(height: 8),
-                  if (ambiente.enderecoEditavel)
-                    Row(children: [
-                      Expanded(
-                        child: TextField(
-                          key: const Key('url'),
-                          controller: _url,
-                          keyboardType: TextInputType.url,
-                          decoration: const InputDecoration(
-                            labelText: 'Endereço',
-                            hintText: 'http://192.168.0.10:8080',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                  SenpAiCard(
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Ambiente: ${ambiente.rotulo}', style: const TextStyle(color: SenpAiColors.textoSecundario)),
+                        const SizedBox(height: 8),
+                        if (ambiente.enderecoEditavel)
+                          Row(children: [
+                            Expanded(
+                              child: TextField(
+                                key: const Key('url'),
+                                controller: _url,
+                                keyboardType: TextInputType.url,
+                                decoration: const InputDecoration(
+                                  labelText: 'Endereço',
+                                  hintText: 'http://192.168.0.10:8080',
+                                  filled: true,
+                                  fillColor: SenpAiColors.superficieClara,
+                                  border: bordaCampo,
+                                  enabledBorder: bordaCampo,
+                                  focusedBorder: bordaCampoFoco,
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            IconButton(
+                              icon: const Icon(Icons.check_rounded, color: SenpAiColors.indigoAizome),
+                              tooltip: 'Salvar servidor',
+                              onPressed: _salvarUrl,
+                            ),
+                          ])
+                        else
+                          Text(
+                            _s.config.urlBase?.toString() ?? 'Não configurado neste build',
+                            style: const TextStyle(fontWeight: FontWeight.w500),
                           ),
-                        ),
-                      ),
-                      IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar servidor', onPressed: _salvarUrl),
-                    ])
-                  else
-                    Text(_s.config.urlBase?.toString() ?? 'Não configurado neste build'),
+                      ],
+                    ),
+                  ),
                   const CabecalhoSecao('Conta'),
                   if (usuario != null) ...[
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.verified_user_outlined, color: Colors.black),
-                      title: Text(usuario.nome ?? usuario.email),
-                      subtitle: usuario.nome == null ? null : Text(usuario.email),
-                      trailing: TextButton(onPressed: _sair, child: const Text('SAIR')),
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      child: ListTile(
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: SenpAiColors.sucesso.withValues(alpha: 0.12),
+                            borderRadius: SenpAiRadius.borderSm,
+                          ),
+                          child: const Icon(Icons.verified_user_outlined, color: SenpAiColors.sucesso),
+                        ),
+                        title: Text(
+                          usuario.nome ?? usuario.email,
+                          style: const TextStyle(fontWeight: FontWeight.w700, color: SenpAiColors.indigoAizome),
+                        ),
+                        subtitle: usuario.nome == null
+                            ? null
+                            : Text(usuario.email, style: const TextStyle(color: SenpAiColors.textoSecundario)),
+                        trailing: TextButton(
+                          onPressed: _sair,
+                          style: TextButton.styleFrom(foregroundColor: SenpAiColors.hanko),
+                          child: const Text('SAIR'),
+                        ),
+                      ),
                     ),
                     const CabecalhoSecao('IA'),
-                    if (_consentiu == null || _termo == null)
-                      const Text('A IA ainda não está disponível neste servidor.')
-                    else ...[
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        activeThumbColor: Colors.black,
-                        title: const Text('Autorizo enviar dados para a IA'),
-                        subtitle: Text(_consentiu! ? 'Autorizado (termo ${_termo!.versao})' : 'Não autorizado'),
-                        value: _consentiu!,
-                        onChanged: (_) => _alternarConsentimento(),
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (_consentiu == null || _termo == null)
+                            const Text('A IA ainda não está disponível neste servidor.')
+                          else ...[
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: SenpAiColors.washi,
+                              activeTrackColor: SenpAiColors.indigoAizome,
+                              title: const Text('Autorizo enviar dados para a IA',
+                                  style: TextStyle(fontWeight: FontWeight.w600)),
+                              subtitle: Text(_consentiu! ? 'Autorizado (termo ${_termo!.versao})' : 'Não autorizado'),
+                              value: _consentiu!,
+                              onChanged: (_) => _alternarConsentimento(),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                foregroundColor: SenpAiColors.indigoAizome,
+                              ),
+                              onPressed: () => mostrarTermoIa(context, _termo!, somenteLer: true),
+                              child: const Text('LER O TERMO'),
+                            ),
+                            if (_uso != null)
+                              Text(
+                                'Hoje: ${_uso!.fichasUsadas}/${_uso!.fichasLimite} fichas com IA, '
+                                '${_uso!.leiturasUsadas}/${_uso!.leiturasLimite} leituras.',
+                                style: const TextStyle(
+                                  color: SenpAiColors.textoSecundario,
+                                  fontFeatures: senpAiTabularFigures,
+                                ),
+                              ),
+                          ],
+                        ],
                       ),
-                      TextButton(
-                          onPressed: () => mostrarTermoIa(context, _termo!, somenteLer: true),
-                          child: const Text('LER O TERMO')),
-                      if (_uso != null)
-                        Text(
-                          'Hoje: ${_uso!.fichasUsadas}/${_uso!.fichasLimite} fichas com IA, '
-                          '${_uso!.leiturasUsadas}/${_uso!.leiturasLimite} leituras.',
-                          style: TextStyle(color: Colors.grey.shade700),
-                        ),
-                    ],
+                    ),
                     const CabecalhoSecao('Backup na nuvem'),
-                    Text(
-                      _sincronizadoEm == null
-                          ? 'Este celular ainda não sincronizou.'
-                          : 'Última sincronização: ${formatarData(_sincronizadoEm!)}',
-                      style: TextStyle(color: Colors.grey.shade700),
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _sincronizadoEm == null
+                                ? 'Este celular ainda não sincronizou.'
+                                : 'Última sincronização: ${formatarData(_sincronizadoEm!)}',
+                            style: const TextStyle(color: SenpAiColors.textoSecundario),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  shape: bordaReta,
+                                  foregroundColor: SenpAiColors.indigoAizome,
+                                  side: const BorderSide(color: SenpAiColors.bordaHairline),
+                                ),
+                                onPressed: _enviarBackup,
+                                icon: const Icon(Icons.cloud_upload_outlined),
+                                label: const Text('ENVIAR'),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  shape: bordaReta,
+                                  foregroundColor: SenpAiColors.indigoAizome,
+                                  side: const BorderSide(color: SenpAiColors.bordaHairline),
+                                ),
+                                onPressed: _baixarBackup,
+                                icon: const Icon(Icons.cloud_download_outlined),
+                                label: const Text('BAIXAR'),
+                              ),
+                            ),
+                          ]),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(shape: bordaReta, foregroundColor: Colors.black),
-                          onPressed: _enviarBackup,
-                          icon: const Icon(Icons.cloud_upload_outlined),
-                          label: const Text('ENVIAR'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(shape: bordaReta, foregroundColor: Colors.black),
-                          onPressed: _baixarBackup,
-                          icon: const Icon(Icons.cloud_download_outlined),
-                          label: const Text('BAIXAR'),
-                        ),
-                      ),
-                    ]),
                   ] else if (!_s.config.configurado)
-                    const Text('Configure o servidor para entrar.')
-                  else if (!_pedirCodigo) ...[
-                    TextField(
-                      key: const Key('email'),
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'E-mail'),
+                    const SenpAiCard(
+                      margin: EdgeInsets.symmetric(horizontal: 16),
+                      padding: EdgeInsets.all(16),
+                      child: Text('Configure o servidor para entrar.'),
+                    )
+                  else if (!_pedirCodigo)
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            key: const Key('email'),
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            autofillHints: const [AutofillHints.email],
+                            decoration: const InputDecoration(
+                              labelText: 'E-mail',
+                              border: bordaCampo,
+                              enabledBorder: bordaCampo,
+                              focusedBorder: bordaCampoFoco,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const Key('senha'),
+                            controller: _senha,
+                            obscureText: true,
+                            autofillHints: const [AutofillHints.password],
+                            decoration: const InputDecoration(
+                              labelText: 'Senha',
+                              border: bordaCampo,
+                              enabledBorder: bordaCampo,
+                              focusedBorder: bordaCampoFoco,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: SenpAiColors.indigoAizome,
+                              foregroundColor: SenpAiColors.washi,
+                              shape: SenpAiRadius.pillShape,
+                            ),
+                            onPressed: _entrar,
+                            child: const Text('ENTRAR'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Digite o código de 6 dígitos do seu aplicativo autenticador '
+                            '(ou um código de recuperação).',
+                            style: TextStyle(color: SenpAiColors.textoSecundario, height: 1.4),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const Key('codigo'),
+                            controller: _codigo,
+                            keyboardType: TextInputType.visiblePassword,
+                            autofillHints: const [AutofillHints.oneTimeCode],
+                            decoration: const InputDecoration(
+                              labelText: 'Código',
+                              border: bordaCampo,
+                              enabledBorder: bordaCampo,
+                              focusedBorder: bordaCampoFoco,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: SenpAiColors.indigoAizome,
+                              foregroundColor: SenpAiColors.washi,
+                              shape: SenpAiRadius.pillShape,
+                            ),
+                            onPressed: _verificar,
+                            child: const Text('VERIFICAR'),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() => _pedirCodigo = false),
+                            child: const Text('VOLTAR'),
+                          ),
+                        ],
+                      ),
                     ),
-                    TextField(
-                      key: const Key('senha'),
-                      controller: _senha,
-                      obscureText: true,
-                      autofillHints: const [AutofillHints.password],
-                      decoration: const InputDecoration(labelText: 'Senha'),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _entrar, child: const Text('ENTRAR')),
-                  ] else ...[
-                    const Text('Digite o código de 6 dígitos do seu aplicativo autenticador '
-                        '(ou um código de recuperação).'),
-                    TextField(
-                      key: const Key('codigo'),
-                      controller: _codigo,
-                      keyboardType: TextInputType.visiblePassword,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      decoration: const InputDecoration(labelText: 'Código'),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(onPressed: _verificar, child: const Text('VERIFICAR')),
-                    TextButton(
-                      onPressed: () => setState(() => _pedirCodigo = false),
-                      child: const Text('VOLTAR'),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -350,16 +489,17 @@ Future<bool> mostrarTermoIa(BuildContext context, TermoIa termo, {bool somenteLe
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      shape: bordaReta,
-      title: Text(termo.titulo),
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: Text(termo.titulo, style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
       content: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(termo.texto),
+            Text(termo.texto, style: const TextStyle(height: 1.45)),
             const SizedBox(height: 12),
-            Text('Versão ${termo.versao}', style: TextStyle(color: Colors.grey.shade700)),
+            Text('Versão ${termo.versao}', style: const TextStyle(color: SenpAiColors.textoSecundario)),
           ],
         ),
       ),
@@ -367,7 +507,10 @@ Future<bool> mostrarTermoIa(BuildContext context, TermoIa termo, {bool somenteLe
           ? [TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('FECHAR'))]
           : [
               TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('AGORA NÃO')),
-              TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('AUTORIZO')),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('AUTORIZO', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
             ],
     ),
   );

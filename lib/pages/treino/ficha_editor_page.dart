@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
@@ -152,11 +154,10 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
         if (sair && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: tituloAppBar(widget.original == null || widget.nova ? 'Nova ficha' : 'Editar ficha'),
-          centerTitle: true,
-          actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _salvarESair)],
+        backgroundColor: SenpAiColors.fundoClaro,
+        appBar: appBarSenpai(
+          titulo: widget.original == null || widget.nova ? 'Nova ficha' : 'Editar ficha',
+          actions: [IconButton(icon: const Icon(Icons.check_rounded), tooltip: 'Salvar', onPressed: _salvarESair)],
         ),
         body: Column(
           children: [
@@ -168,17 +169,25 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
                 decoration: const InputDecoration(
                   labelText: 'Nome da ficha',
                   hintText: 'Ex.: Treino A: pernas e explosão',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                  filled: true,
+                  fillColor: SenpAiColors.superficieClara,
+                  border: bordaCampo,
+                  enabledBorder: bordaCampo,
+                  focusedBorder: bordaCampoFoco,
                 ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: DropdownButtonFormField<FocoKendo?>(
                 initialValue: _foco,
                 decoration: const InputDecoration(
                   labelText: 'Foco principal (opcional)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                  filled: true,
+                  fillColor: SenpAiColors.superficieClara,
+                  border: bordaCampo,
+                  enabledBorder: bordaCampo,
+                  focusedBorder: bordaCampoFoco,
                 ),
                 items: [
                   const DropdownMenuItem(value: null, child: Text('Nenhum')),
@@ -192,6 +201,7 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
               child: _itens.isEmpty
                   ? const ListaVazia(icone: Icons.fitness_center, mensagem: 'Nenhum exercício na ficha.')
                   : ReorderableListView.builder(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
                       itemCount: _itens.length,
                       // onReorderItem já desconta o item removido do índice novo.
                       onReorderItem: (de, para) => _mudar(() => _itens.insert(para, _itens.removeAt(de))),
@@ -199,89 +209,122 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
                         final item = _itens[i];
                         final e = _exercicios[item.exercicioId];
                         final pos = posicaoNoGrupo(_itens, i);
-                        return ListTile(
+                        return SenpAiCard(
                           key: ValueKey(item.id),
-                          leading: ReorderableDragStartListener(index: i, child: const Icon(Icons.drag_handle)),
-                          title: pos == null
-                              ? Text(e?.nome ?? '...')
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('${rotuloGrupo(pos.tamanho).toUpperCase()} ${pos.posicao}/${pos.tamanho}',
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                          child: ListTile(
+                            leading: ReorderableDragStartListener(
+                              index: i,
+                              child: const Icon(Icons.drag_handle_rounded, color: SenpAiColors.neutro),
+                            ),
+                            title: pos == null
+                                ? Text(
+                                    e?.nome ?? '...',
+                                    style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                                  )
+                                : Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${rotuloGrupo(pos.tamanho).toUpperCase()} ${pos.posicao}/${pos.tamanho}',
                                         style: const TextStyle(
-                                            fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
-                                    Text(e?.nome ?? '...'),
-                                  ],
-                                ),
-                          subtitle: Text(
-                            e == null
-                                ? ''
-                                : '${resumoPlanejado(series: item.series, alvo: item.alvo, medida: e.tipoMedida, cargaKg: item.cargaKg, descansoS: item.descansoS)}'
-                                    '\n${item.objetivo.rotulo}',
-                            style: TextStyle(color: Colors.grey.shade600),
-                          ),
-                          isThreeLine: true,
-                          onTap: () => _editar(i),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // O último de um bi-set pode puxar o próximo (vira
-                              // tri-set); os demais do grupo podem sair dele.
-                              if (i < _itens.length - 1 &&
-                                  (pos == null || (pos.posicao == pos.tamanho && pos.tamanho < maxItensGrupo)))
-                                IconButton(
-                                  icon: const Icon(Icons.link),
-                                  tooltip: 'Juntar com o próximo (bi-set/tri-set)',
-                                  onPressed: () => _juntar(i),
-                                )
-                              else if (pos != null)
-                                IconButton(
-                                  icon: const Icon(Icons.link_off),
-                                  tooltip: 'Separar do grupo',
-                                  onPressed: () => _separar(i),
-                                ),
-                              IconButton(
-                                icon: const Icon(Icons.close),
-                                tooltip: 'Remover',
-                                onPressed: () => _mudar(() => _itens.removeAt(i)),
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 1.4,
+                                          color: SenpAiColors.bambuEscuro,
+                                        ),
+                                      ),
+                                      Text(
+                                        e?.nome ?? '...',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: SenpAiColors.indigoAizome,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                            subtitle: Text(
+                              e == null
+                                  ? ''
+                                  : '${resumoPlanejado(series: item.series, alvo: item.alvo, medida: e.tipoMedida, cargaKg: item.cargaKg, descansoS: item.descansoS)}'
+                                      '\n${item.objetivo.rotulo}',
+                              style: const TextStyle(
+                                color: SenpAiColors.textoSecundario,
+                                fontFeatures: senpAiTabularFigures,
                               ),
-                            ],
+                            ),
+                            isThreeLine: true,
+                            onTap: () => _editar(i),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // O último de um bi-set pode puxar o próximo (vira
+                                // tri-set); os demais do grupo podem sair dele.
+                                if (i < _itens.length - 1 &&
+                                    (pos == null || (pos.posicao == pos.tamanho && pos.tamanho < maxItensGrupo)))
+                                  IconButton(
+                                    icon: const Icon(Icons.link_rounded, color: SenpAiColors.bambuEscuro),
+                                    tooltip: 'Juntar com o próximo (bi-set/tri-set)',
+                                    onPressed: () => _juntar(i),
+                                  )
+                                else if (pos != null)
+                                  IconButton(
+                                    icon: const Icon(Icons.link_off_rounded, color: SenpAiColors.bambuEscuro),
+                                    tooltip: 'Separar do grupo',
+                                    onPressed: () => _separar(i),
+                                  ),
+                                IconButton(
+                                  icon: const Icon(Icons.close_rounded, color: SenpAiColors.neutro),
+                                  tooltip: 'Remover',
+                                  onPressed: () => _mudar(() => _itens.removeAt(i)),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
                     ),
             ),
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          shape: bordaReta,
-                          foregroundColor: Colors.black,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+            Container(
+              decoration: const BoxDecoration(
+                color: SenpAiColors.superficieClara,
+                border: Border(top: BorderSide(color: SenpAiColors.bordaHairline)),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            shape: bordaReta,
+                            foregroundColor: SenpAiColors.indigoAizome,
+                            side: const BorderSide(color: SenpAiColors.indigoAizome, width: 1.2),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          icon: const Icon(Icons.add_rounded),
+                          label: const Text('EXERCÍCIO'),
+                          onPressed: _adicionar,
                         ),
-                        icon: const Icon(Icons.add),
-                        label: const Text('EXERCÍCIO'),
-                        onPressed: _adicionar,
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          shape: bordaReta,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: SenpAiColors.indigoAizome,
+                            foregroundColor: SenpAiColors.washi,
+                            shape: SenpAiRadius.pillShape,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          icon: const Icon(Icons.event_rounded, color: SenpAiColors.bambuShinai),
+                          label: const Text('SALVAR E AGENDAR'),
+                          onPressed: _salvarEAgendar,
                         ),
-                        icon: const Icon(Icons.event),
-                        label: const Text('SALVAR E AGENDAR'),
-                        onPressed: _salvarEAgendar,
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

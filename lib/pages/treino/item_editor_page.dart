@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
@@ -108,21 +110,38 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       TipoMedida.distancia => 'Distância',
     };
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar(widget.item == null ? 'Adicionar' : 'Editar'),
-        centerTitle: true,
-        actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Confirmar', onPressed: _confirmar)],
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: widget.item == null ? 'Adicionar' : 'Editar',
+        actions: [IconButton(icon: const Icon(Icons.check_rounded), tooltip: 'Confirmar', onPressed: _confirmar)],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(widget.exercicio.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          if (widget.exercicio.unilateral)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Unilateral: o alvo vale para cada lado.', style: TextStyle(color: Colors.grey.shade700)),
+          SenpAiCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.exercicio.nome,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: SenpAiColors.indigoAizome,
+                  ),
+                ),
+                if (widget.exercicio.unilateral)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Unilateral: o alvo vale para cada lado.',
+                      style: TextStyle(color: SenpAiColors.bambuEscuro, fontWeight: FontWeight.w500),
+                    ),
+                  ),
+              ],
             ),
+          ),
           const CabecalhoSecao('Objetivo'),
           Wrap(
             spacing: 8,
@@ -132,10 +151,15 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 ChoiceChip(
                   label: Text(o.rotulo),
                   selected: _objetivo == o,
-                  shape: bordaReta,
-                  selectedColor: Colors.black,
+                  shape: SenpAiRadius.chipShape,
+                  backgroundColor: SenpAiColors.superficieClara,
+                  selectedColor: SenpAiColors.indigoAizome,
+                  side: BorderSide(color: _objetivo == o ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
                   showCheckmark: false,
-                  labelStyle: TextStyle(color: _objetivo == o ? Colors.white : Colors.black),
+                  labelStyle: TextStyle(
+                    color: _objetivo == o ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                    fontWeight: _objetivo == o ? FontWeight.w600 : FontWeight.w500,
+                  ),
                   onSelected: (_) => setState(() {
                     _objetivo = o;
                     // Em item novo, o objetivo traz os valores iniciais dele.
@@ -163,11 +187,11 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                 Expanded(child: CampoNumero(controller: _faixaMax, rotulo: 'Faixa: máximo', dica: 'opcional')),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
               child: Text(
                 'A faixa orienta a progressão: ao chegar no máximo em todas as séries, o app vai sugerir subir a carga.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario, height: 1.4),
               ),
             ),
           ],

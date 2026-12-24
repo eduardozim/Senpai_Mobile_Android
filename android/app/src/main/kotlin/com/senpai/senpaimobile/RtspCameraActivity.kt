@@ -61,9 +61,9 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         localIp = getLocalIpAddress()
 
-        // Root FrameLayout
+        // Root FrameLayout (Modo Escuro SenpAI #101827)
         val rootLayout = FrameLayout(this)
-        rootLayout.setBackgroundColor(Color.BLACK)
+        rootLayout.setBackgroundColor(Color.parseColor("#101827"))
 
         // 1. OpenGL View (Camera Preview)
         openGlView = OpenGlView(this)
@@ -85,16 +85,20 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         )
         rootLayout.addView(overlayLayout, overlayParams)
 
-        // Top Header
+        // Top Header (Menu Escuro SenpAI #131F34)
         val topBar = LinearLayout(this)
         topBar.orientation = LinearLayout.HORIZONTAL
-        topBar.setBackgroundColor(Color.parseColor("#80000000"))
+        topBar.setBackgroundColor(Color.parseColor("#E0131F34"))
         topBar.setPadding(30, 30, 30, 30)
         topBar.gravity = Gravity.CENTER_VERTICAL
 
+        val washiColor = Color.parseColor("#F4F0E8")
+        val bambuColor = Color.parseColor("#C8A97E")
+        val secondaryDark = Color.parseColor("#B6C2D5")
+
         val closeBtn = ImageView(this)
         closeBtn.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-        closeBtn.setColorFilter(Color.WHITE)
+        closeBtn.setColorFilter(washiColor)
         closeBtn.setOnClickListener { finish() }
         topBar.addView(closeBtn, LinearLayout.LayoutParams(110, 110))
 
@@ -104,14 +108,14 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         val statusParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
 
         val statusLabel = TextView(this)
-        statusLabel.text = "STATUS"
-        statusLabel.setTextColor(Color.LTGRAY)
-        statusLabel.textSize = 12f
+        statusLabel.text = "SENPAI CAMERA"
+        statusLabel.setTextColor(bambuColor)
+        statusLabel.textSize = 11f
         statusLabel.gravity = Gravity.CENTER
 
         statusText = TextView(this)
         statusText.text = "OFFLINE"
-        statusText.setTextColor(Color.WHITE)
+        statusText.setTextColor(washiColor)
         statusText.textSize = 16f
         statusText.gravity = Gravity.CENTER
 
@@ -121,7 +125,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         val switchCamBtn = ImageView(this)
         switchCamBtn.setImageResource(android.R.drawable.ic_menu_camera)
-        switchCamBtn.setColorFilter(Color.WHITE)
+        switchCamBtn.setColorFilter(washiColor)
         switchCamBtn.setOnClickListener {
             try {
                 rtspCamera2.switchCamera()
@@ -137,22 +141,22 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         val spacer = View(this)
         overlayLayout.addView(spacer, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // RTSP Link Card
+        // RTSP Link Card (Cartão Índigo Aizome #1B2A4A)
         urlCard = LinearLayout(this)
         urlCard.orientation = LinearLayout.VERTICAL
-        urlCard.setBackgroundColor(Color.parseColor("#CC000000"))
-        urlCard.setPadding(30, 20, 30, 20)
+        urlCard.setBackgroundColor(Color.parseColor("#EB1B2A4A"))
+        urlCard.setPadding(36, 24, 36, 24)
         urlCard.gravity = Gravity.CENTER
         urlCard.visibility = View.GONE
 
         val urlTitle = TextView(this)
         urlTitle.text = "LINK RTSP PARA CONEXÃO (VLC / NVR)"
-        urlTitle.setTextColor(Color.LTGRAY)
-        urlTitle.textSize = 12f
+        urlTitle.setTextColor(bambuColor)
+        urlTitle.textSize = 11f
 
         urlText = TextView(this)
         urlText.text = "rtsp://$localIp:8554/live"
-        urlText.setTextColor(Color.WHITE)
+        urlText.setTextColor(washiColor)
         urlText.textSize = 18f
         urlText.setPadding(0, 10, 0, 10)
         urlText.setOnClickListener {
@@ -164,7 +168,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         val urlTip = TextView(this)
         urlTip.text = "* Servidor RTSP Nativo Ativo. Toque para copiar o link."
-        urlTip.setTextColor(Color.GRAY)
+        urlTip.setTextColor(secondaryDark)
         urlTip.textSize = 11f
 
         urlCard.addView(urlTitle)
@@ -178,17 +182,17 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         cardMargin.setMargins(50, 0, 50, 20)
         overlayLayout.addView(urlCard, cardMargin)
 
-        // Bottom Bar Controls
+        // Bottom Bar Controls (Menu Escuro SenpAI #131F34)
         val bottomBar = LinearLayout(this)
         bottomBar.orientation = LinearLayout.HORIZONTAL
-        bottomBar.setBackgroundColor(Color.parseColor("#80000000"))
+        bottomBar.setBackgroundColor(Color.parseColor("#E0131F34"))
         bottomBar.setPadding(40, 40, 40, 40)
         bottomBar.gravity = Gravity.CENTER
 
         // Rotate Button
         val rotateBtn = ImageView(this)
         rotateBtn.setImageResource(android.R.drawable.ic_menu_always_landscape_portrait)
-        rotateBtn.setColorFilter(Color.WHITE)
+        rotateBtn.setColorFilter(washiColor)
         rotateBtn.setOnClickListener {
             isVertical = !isVertical
             requestedOrientation = if (isVertical) {
@@ -204,7 +208,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         // Play/Stop Button
         playButton = ImageView(this)
         playButton.setImageResource(android.R.drawable.ic_media_play)
-        playButton.setColorFilter(Color.WHITE)
+        playButton.setColorFilter(bambuColor)
         playButton.setOnClickListener {
             toggleStreaming()
         }
@@ -215,7 +219,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         // Flash Button
         val flashBtn = ImageView(this)
         flashBtn.setImageResource(android.R.drawable.ic_menu_compass)
-        flashBtn.setColorFilter(Color.WHITE)
+        flashBtn.setColorFilter(washiColor)
         flashBtn.setOnClickListener {
             try {
                 if (isLanternOn) {

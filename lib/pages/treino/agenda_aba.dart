@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/dados/kendo_repositorio.dart';
 import '../../treino/dados/sessao_repositorio.dart';
 import '../../treino/modelos/comum.dart';
@@ -37,6 +39,7 @@ class _AgendaAbaState extends State<AgendaAba> {
     // Shiai que entrou na janela desde a última abertura vira sugestão.
     TreinoServicos.instancia.sugestoes.avaliarShiai(hoje: _hoje);
   }
+
   static const _limiteHistorico = 30;
 
   bool _pendente(StatusSessao s) => s == StatusSessao.planejada || s == StatusSessao.andamento;
@@ -66,10 +69,13 @@ class _AgendaAbaState extends State<AgendaAba> {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<AgendaKendo>(
-      stream: _kendo,
-      initialData: AgendaKendo.vazia,
-      builder: (context, kendo) => _lista(kendo.data!),
+    return Container(
+      color: SenpAiColors.fundoClaro,
+      child: StreamBuilder<AgendaKendo>(
+        stream: _kendo,
+        initialData: AgendaKendo.vazia,
+        builder: (context, kendo) => _lista(kendo.data!),
+      ),
     );
   }
 
@@ -78,7 +84,7 @@ class _AgendaAbaState extends State<AgendaAba> {
     return StreamBuilder<List<ResumoSessao>>(
       stream: _stream,
       builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
         final todas = snap.data!;
         if (todas.isEmpty && kendo.compromissos.isEmpty) {
           return const ListaVazia(
@@ -89,7 +95,8 @@ class _AgendaAbaState extends State<AgendaAba> {
         final atrasadas = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data.isBefore(hoje)).toList();
         final doDia = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data == hoje).toList();
         final proximas = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data.isAfter(hoje)).toList();
-        final historico = todas.where((r) => !_pendente(r.sessao.status)).toList().reversed.take(_limiteHistorico).toList();
+        final historico =
+            todas.where((r) => !_pendente(r.sessao.status)).toList().reversed.take(_limiteHistorico).toList();
         final kendoHoje = kendo.compromissos.where((c) => c.data == hoje).toList();
         // Próximas: sessões e compromissos de Kendo na ordem da data (o
         // compromisso antes da sessão no mesmo dia).
@@ -103,20 +110,27 @@ class _AgendaAbaState extends State<AgendaAba> {
           });
 
         return ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(top: 8, bottom: 28),
           children: [
             _AvisoSugestoes(stream: _pendentes),
             if (kendo.proximoShiai case final shiai?) _faixaShiai(shiai, hoje),
             if (atrasadas.isNotEmpty) ...[
-              CabecalhoSecao('Atrasadas (${atrasadas.length})', cor: Colors.red.shade800),
+              CabecalhoSecao('Atrasadas (${atrasadas.length})', cor: SenpAiColors.erro),
               for (final r in atrasadas) _tile(r, hoje, atrasada: true),
             ],
             const CabecalhoSecao('Hoje'),
             for (final c in kendoHoje) _tileKendo(c, hoje),
             if (doDia.isEmpty && kendoHoje.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text('Nenhum treino para hoje.', style: TextStyle(color: Colors.grey.shade600)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: SenpAiCard(
+                  color: SenpAiColors.superficieSuave,
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Text(
+                    'Nenhum treino para hoje.',
+                    style: TextStyle(color: SenpAiColors.textoSecundario),
+                  ),
+                ),
               ),
             for (final r in doDia) _tile(r, hoje, aviso: kendo.avisos[r.sessao.id]),
             if (futuras.isNotEmpty) ...[
@@ -139,49 +153,79 @@ class _AgendaAbaState extends State<AgendaAba> {
     if (faltam > 30) return const SizedBox.shrink();
     final quando = faltam == 0 ? 'Shiai hoje' : 'Shiai em $faltam ${faltam == 1 ? 'dia' : 'dias'}';
     final reducao = faltam >= 1 && faltam <= RegrasKendo.diasJanelaShiai;
-    return Container(
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Colors.black26))),
+    final accent = reducao ? SenpAiColors.atencao : SenpAiColors.bambuEscuro;
+    return SenpAiCard(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+      color: SenpAiColors.superficieSuave,
+      borderColor: accent.withValues(alpha: 0.45),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
       child: ListTile(
-        leading: const Icon(Icons.emoji_events_outlined, color: Colors.black),
-        title: Text('$quando · ${formatarData(shiai.data, hoje: hoje)}',
-            style: const TextStyle(fontWeight: FontWeight.bold)),
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.12),
+            borderRadius: SenpAiRadius.borderSm,
+          ),
+          child: Icon(Icons.emoji_events_outlined, color: accent),
+        ),
+        title: Text(
+          '$quando · ${formatarData(shiai.data, hoje: hoje)}',
+          style: const TextStyle(fontWeight: FontWeight.w700, color: SenpAiColors.indigoAizome),
+        ),
         subtitle: reducao
-            ? Text('Semana de shiai: volume menor e sem progressão.', style: TextStyle(color: Colors.grey.shade700))
+            ? const Text(
+                'Semana de shiai: volume menor e sem progressão.',
+                style: TextStyle(color: SenpAiColors.atencao),
+              )
             : null,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+        trailing: const Icon(Icons.chevron_right_rounded, color: SenpAiColors.bambuEscuro),
       ),
     );
   }
 
-  Widget _tileKendo(CompromissoKendo c, DateTime hoje) => Column(
-        children: [
-          ListTile(
-            dense: true,
-            leading: Icon(iconeKendo(c.tipo), color: Colors.black54),
-            title: Text(c.tipo.rotulo + (c.forte && c.tipo != TipoEventoKendo.shiai ? ' forte' : '')),
-            subtitle: Text(
-              [
-                formatarData(c.data, hoje: hoje),
-                if (c.recorrente) 'semanal',
-                if (c.evento?.observacao != null) c.evento!.observacao!,
-              ].join(' · '),
-              style: TextStyle(color: Colors.grey.shade600),
+  Widget _tileKendo(CompromissoKendo c, DateTime hoje) => SenpAiCard(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        color: SenpAiColors.superficieSuave,
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+        child: ListTile(
+          dense: true,
+          leading: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: SenpAiColors.bambuEscuro.withValues(alpha: 0.12),
+              borderRadius: SenpAiRadius.borderSm,
             ),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+            child: Icon(iconeKendo(c.tipo), size: 20, color: SenpAiColors.bambuEscuro),
           ),
-          const Divider(height: 1),
-        ],
+          title: Text(
+            c.tipo.rotulo + (c.forte && c.tipo != TipoEventoKendo.shiai ? ' forte' : ''),
+            style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.textoPrincipal),
+          ),
+          subtitle: Text(
+            [
+              formatarData(c.data, hoje: hoje),
+              if (c.recorrente) 'semanal',
+              if (c.evento?.observacao != null) c.evento!.observacao!,
+            ].join(' · '),
+            style: const TextStyle(color: SenpAiColors.textoSecundario),
+          ),
+        ),
       );
 
   Widget _tile(ResumoSessao r, DateTime hoje, {bool atrasada = false, String? aviso}) {
     final s = r.sessao;
     final pendente = _pendente(s.status);
-    final icone = switch (s.status) {
-      StatusSessao.concluida => Icons.check_circle,
-      StatusSessao.parcial => Icons.timelapse,
-      StatusSessao.pulada => Icons.remove_circle_outline,
-      StatusSessao.andamento => Icons.play_circle_outline,
-      StatusSessao.planejada => Icons.radio_button_unchecked,
+    final (icone, cor) = switch (s.status) {
+      StatusSessao.concluida => (Icons.check_circle_rounded, SenpAiColors.sucesso),
+      StatusSessao.parcial => (Icons.timelapse_rounded, SenpAiColors.atencao),
+      StatusSessao.pulada => (Icons.remove_circle_outline_rounded, SenpAiColors.neutro),
+      StatusSessao.andamento => (Icons.play_circle_outline_rounded, SenpAiColors.processamento),
+      StatusSessao.planejada => (
+          atrasada ? Icons.warning_amber_rounded : Icons.radio_button_unchecked,
+          atrasada ? SenpAiColors.erro : SenpAiColors.indigoAizome,
+        ),
     };
     final detalhes = [
       formatarData(s.data, hoje: hoje),
@@ -189,37 +233,71 @@ class _AgendaAbaState extends State<AgendaAba> {
       if (r.totalSeries > 0 && s.status != StatusSessao.pulada) '${r.seriesConcluidas}/${r.totalSeries} séries',
       if (s.rpeSessao != null) 'RPE ${s.rpeSessao}',
     ];
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(icone, color: atrasada ? Colors.red.shade800 : Colors.black),
-          title: Text(r.nomeFicha),
-          subtitle: aviso == null
-              ? Text(detalhes.join(' · '), style: TextStyle(color: Colors.grey.shade700))
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(detalhes.join(' · '), style: TextStyle(color: Colors.grey.shade700)),
-                    const SizedBox(height: 2),
-                    Text(aviso, style: TextStyle(fontSize: 12, color: Colors.red.shade800)),
-                  ],
-                ),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => SessaoPage(sessaoId: s.id)),
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      borderColor: atrasada ? SenpAiColors.erro.withValues(alpha: 0.45) : SenpAiColors.bordaHairline,
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: cor.withValues(alpha: 0.10),
+            borderRadius: SenpAiRadius.borderSm,
           ),
-          trailing: PopupMenuButton<_AcaoSessao>(
-            tooltip: 'Opções da sessão',
-            onSelected: (a) => _acao(a, r),
-            itemBuilder: (_) => [
-              if (s.status != StatusSessao.concluida)
-                const PopupMenuItem(value: _AcaoSessao.reagendar, child: Text('Reagendar')),
-              if (pendente) const PopupMenuItem(value: _AcaoSessao.pular, child: Text('Pular')),
-              const PopupMenuItem(value: _AcaoSessao.excluir, child: Text('Excluir')),
-            ],
-          ),
+          child: Icon(icone, color: cor),
         ),
-        const Divider(height: 1),
-      ],
+        title: Text(
+          r.nomeFicha,
+          style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+        ),
+        subtitle: aviso == null
+            ? Text(
+                detalhes.join(' · '),
+                style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    detalhes.join(' · '),
+                    style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.only(top: 1, right: 4),
+                        child: Icon(Icons.warning_amber_rounded, size: 14, color: SenpAiColors.atencao),
+                      ),
+                      Expanded(
+                        child: Text(
+                          aviso,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: SenpAiColors.atencao,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => SessaoPage(sessaoId: s.id)),
+        ),
+        trailing: PopupMenuButton<_AcaoSessao>(
+          tooltip: 'Opções da sessão',
+          onSelected: (a) => _acao(a, r),
+          itemBuilder: (_) => [
+            if (s.status != StatusSessao.concluida)
+              const PopupMenuItem(value: _AcaoSessao.reagendar, child: Text('Reagendar')),
+            if (pendente) const PopupMenuItem(value: _AcaoSessao.pular, child: Text('Pular')),
+            const PopupMenuItem(value: _AcaoSessao.excluir, child: Text('Excluir')),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -235,16 +313,21 @@ class _AvisoSugestoes extends StatelessWidget {
         builder: (context, snap) {
           final n = snap.data ?? 0;
           if (n == 0) return const SizedBox.shrink();
-          return Material(
-            color: Colors.black,
-            child: ListTile(
-              leading: const Icon(Icons.trending_up, color: Colors.white),
-              title: Text(
-                n == 1 ? '1 sugestão de progressão' : '$n sugestões de progressão',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+            child: Material(
+              color: SenpAiColors.indigoAizome,
+              borderRadius: SenpAiRadius.borderMd,
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(Icons.trending_up_rounded, color: SenpAiColors.bambuShinai),
+                title: Text(
+                  n == 1 ? '1 sugestão de progressão' : '$n sugestões de progressão',
+                  style: const TextStyle(color: SenpAiColors.washi, fontWeight: FontWeight.w700),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: SenpAiColors.bambuShinai),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
               ),
-              trailing: const Icon(Icons.chevron_right, color: Colors.white),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SugestoesPage())),
             ),
           );
         },

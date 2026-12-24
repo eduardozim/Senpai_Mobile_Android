@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
@@ -61,13 +63,22 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
 
   @override
   Widget build(BuildContext context) {
-    const borda = OutlineInputBorder(borderRadius: BorderRadius.zero);
+    InputDecoration dec(String label, {String? hint, String? helper}) => InputDecoration(
+          labelText: label,
+          hintText: hint,
+          helperText: helper,
+          filled: true,
+          fillColor: SenpAiColors.superficieClara,
+          border: bordaCampo,
+          enabledBorder: bordaCampo,
+          focusedBorder: bordaCampoFoco,
+        );
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: tituloAppBar(widget.exercicio == null ? 'Novo exercício' : 'Editar exercício'),
-        centerTitle: true,
-        actions: [IconButton(icon: const Icon(Icons.check), tooltip: 'Salvar', onPressed: _salvar)],
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(
+        titulo: widget.exercicio == null ? 'Novo exercício' : 'Editar exercício',
+        actions: [IconButton(icon: const Icon(Icons.check_rounded), tooltip: 'Salvar', onPressed: _salvar)],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -75,29 +86,28 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
           TextField(
             controller: _nome,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Nome', border: borda),
+            decoration: dec('Nome'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           TextField(
             controller: _sinonimos,
-            decoration: const InputDecoration(
-              labelText: 'Outros nomes (opcional)',
-              hintText: 'Separados por vírgula. Ex.: stiff, RDL',
-              helperText: 'Ajudam na busca e na leitura de fichas impressas',
-              border: borda,
+            decoration: dec(
+              'Outros nomes (opcional)',
+              hint: 'Separados por vírgula. Ex.: stiff, RDL',
+              helper: 'Ajudam na busca e na leitura de fichas impressas',
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           DropdownButtonFormField<CategoriaExercicio>(
             initialValue: _categoria,
-            decoration: const InputDecoration(labelText: 'Categoria', border: borda),
+            decoration: dec('Categoria'),
             items: [for (final c in CategoriaExercicio.values) DropdownMenuItem(value: c, child: Text(c.rotulo))],
             onChanged: (v) => setState(() => _categoria = v!),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           DropdownButtonFormField<TipoMedida>(
             initialValue: _medida,
-            decoration: const InputDecoration(labelText: 'Medido em', border: borda),
+            decoration: dec('Medido em'),
             items: const [
               DropdownMenuItem(value: TipoMedida.repeticoes, child: Text('Repetições')),
               DropdownMenuItem(value: TipoMedida.tempo, child: Text('Tempo (segundos)')),
@@ -105,23 +115,26 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
             ],
             onChanged: (v) => setState(() => _medida = v!),
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Unilateral (um lado por vez)'),
-            value: _unilateral,
-            activeTrackColor: Colors.black,
-            onChanged: (v) => setState(() => _unilateral = v),
+          const SizedBox(height: 10),
+          SenpAiCard(
+            child: SwitchListTile(
+              title: const Text('Unilateral (um lado por vez)', style: TextStyle(fontWeight: FontWeight.w500)),
+              value: _unilateral,
+              activeTrackColor: SenpAiColors.indigoAizome,
+              onChanged: (v) => setState(() => _unilateral = v),
+            ),
           ),
+          const SizedBox(height: 14),
           TextField(
             controller: _equipamento,
-            decoration: const InputDecoration(labelText: 'Equipamento', border: borda),
+            decoration: dec('Equipamento'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           TextField(
             controller: _instrucoes,
             maxLines: 3,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Como fazer', border: borda),
+            decoration: dec('Como fazer'),
           ),
           const CabecalhoSecao('Foco no Kendo'),
           Wrap(
@@ -132,7 +145,15 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
                 FilterChip(
                   label: Text(f.rotulo),
                   selected: _focos.contains(f),
-                  shape: bordaReta,
+                  shape: SenpAiRadius.chipShape,
+                  showCheckmark: false,
+                  backgroundColor: SenpAiColors.superficieClara,
+                  selectedColor: SenpAiColors.indigoAizome,
+                  side: BorderSide(color: _focos.contains(f) ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
+                  labelStyle: TextStyle(
+                    color: _focos.contains(f) ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                    fontWeight: _focos.contains(f) ? FontWeight.w600 : FontWeight.w500,
+                  ),
                   onSelected: (v) => setState(() => v ? _focos.add(f) : _focos.remove(f)),
                 ),
             ],

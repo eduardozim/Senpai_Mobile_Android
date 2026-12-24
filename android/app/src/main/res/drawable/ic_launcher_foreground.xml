@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Emblema SenpAI (512x512) escalado com margem segura dentro da zona de 66dp -->
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.140625"
+        android:scaleY="0.140625">
+
+        <!-- Pincelada circular sumi-ê (Ensō) em Washi Claro (#F4F0E8) -->
+        <path
+            android:fillColor="#F4F0E8"
+            android:pathData="M256,76 C156,76 76,156 76,256 C76,356 156,436 256,436 C320,436 376,402 408,350 C374,390 318,412 256,412 C170,412 102,344 102,256 C102,168 170,100 256,100 C295,100 330,113 358,135 C332,100 296,76 256,76 Z" />
+        <path
+            android:fillColor="#F4F0E8"
+            android:fillAlpha="0.45"
+            android:pathData="M248,92 C162,96 92,168 92,256 C92,344 162,418 250,420 C174,410 114,342 114,256 C114,170 174,102 248,92 Z" />
+        <path
+            android:fillColor="#F4F0E8"
+            android:fillAlpha="0.85"
+            android:pathData="M412,168 C428,194 436,224 436,256 C436,292 425,326 406,354 C420,326 426,292 424,256 C422,224 418,195 412,168 Z" />
+
+        <!-- Eixos de alinhamento -->
+        <path
+            android:strokeColor="#F4F0E8"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:pathData="M256,42 L256,112 M256,400 L256,470 M42,256 L112,256 M400,256 L470,256" />
+
+        <!-- Linhas e cantoneiras de telemetria -->
+        <path
+            android:strokeColor="#C8A97E"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:pathData="M154,188 L186,156 L218,124 M318,298 L352,332 L390,294 L416,256" />
+        <path
+            android:strokeColor="#F4F0E8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:pathData="M186,156 L226,196" />
+        <path
+            android:strokeColor="#C8A97E"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:pathData="M206,206 L206,234 L234,234 M306,306 L306,278 L278,278" />
+
+        <!-- Nós em Bambu Shinai (#C8A97E) -->
+        <path
+            android:fillColor="#C8A97E"
+            android:pathData="M247,88 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z M247,424 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z M79,256 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z M415,256 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0 Z M147,188 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M179,156 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M211,124 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M345,332 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z M383,294 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+        <path
+            android:fillColor="#F4F0E8"
+            android:pathData="M311,298 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0 Z" />
+
+        <!-- Shinai diagonal (-45 graus centrada em 256,256) -->
+        <group
+            android:pivotX="256"
+            android:pivotY="256"
+            android:rotation="-45">
+
+            <!-- Tsuka (cabo) -->
+            <path
+                android:fillColor="#C8A97E"
+                android:strokeColor="#101827"
+                android:strokeWidth="6"
+                android:pathData="M72,242 L162,242 A8,8 0 0,1 170,250 L170,262 A8,8 0 0,1 162,270 L72,270 A8,8 0 0,1 64,262 L64,250 A8,8 0 0,1 72,242 Z" />
+
+            <!-- Tsuka-ito -->
+            <path
+                android:strokeColor="#101827"
+                android:strokeWidth="4"
+                android:strokeLineCap="round"
+                android:pathData="M84,242 L96,270 M104,242 L116,270 M124,242 L136,270 M144,242 L156,270" />
+
+            <!-- Tsuba (guarda) -->
+            <path
+                android:fillColor="#C8A97E"
+                android:strokeColor="#101827"
+                android:strokeWidth="6"
+                android:pathData="M166,256 a10,34 0 1,0 20,0 a10,34 0 1,0 -20,0 Z" />
+
+            <!-- Take (lâmina de bambu) -->
+            <path
+                android:fillColor="#C8A97E"
+                android:strokeColor="#101827"
+                android:strokeWidth="6"
+                android:strokeLineJoin="round"
+                android:pathData="M186,240 L420,245 C436,245 446,249 446,256 C446,263 436,267 420,267 L186,272 Z" />
+
+            <!-- Nakayui (tira de couro) -->
+            <path
+                android:fillColor="#101827"
+                android:pathData="M337,243 L345,243 A3,3 0 0,1 348,246 L348,266 A3,3 0 0,1 345,269 L337,269 A3,3 0 0,1 334,266 L334,246 A3,3 0 0,1 337,243 Z" />
+
+            <!-- Sakigawa e linha central -->
+            <path
+                android:strokeColor="#101827"
+                android:strokeWidth="5"
+                android:pathData="M418,245 L418,267" />
+            <path
+                android:strokeColor="#101827"
+                android:strokeWidth="3.5"
+                android:strokeLineCap="round"
+                android:pathData="M188,256 L334,256 M348,256 L418,256" />
+        </group>
+    </group>
+</vector>

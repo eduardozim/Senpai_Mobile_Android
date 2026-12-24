@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/ficha.dart';
@@ -59,44 +61,64 @@ class _AgendarPageState extends State<AgendarPage> {
   Widget build(BuildContext context) {
     final datas = _datas;
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Agendar'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Agendar'),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(widget.ficha.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          SenpAiCard(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              widget.ficha.nome,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: SenpAiColors.indigoAizome,
+              ),
+            ),
+          ),
           const CabecalhoSecao('Data'),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
               shape: bordaReta,
-              foregroundColor: Colors.black,
+              foregroundColor: SenpAiColors.indigoAizome,
+              backgroundColor: SenpAiColors.superficieClara,
+              side: const BorderSide(color: SenpAiColors.bordaHairline),
               alignment: Alignment.centerLeft,
               padding: const EdgeInsets.all(16),
             ),
-            icon: const Icon(Icons.calendar_today_outlined),
-            label: Text(formatarData(_data)),
+            icon: const Icon(Icons.calendar_today_outlined, color: SenpAiColors.bambuEscuro),
+            label: Text(formatarData(_data), style: const TextStyle(fontWeight: FontWeight.w600)),
             onPressed: _escolherData,
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Repetir semanalmente'),
-            value: _repetir,
-            activeTrackColor: Colors.black,
-            onChanged: (v) => setState(() => _repetir = v),
+          const SizedBox(height: 8),
+          SenpAiCard(
+            child: SwitchListTile(
+              title: const Text('Repetir semanalmente', style: TextStyle(fontWeight: FontWeight.w600)),
+              value: _repetir,
+              activeTrackColor: SenpAiColors.indigoAizome,
+              onChanged: (v) => setState(() => _repetir = v),
+            ),
           ),
           if (_repetir) ...[
             const CabecalhoSecao('Dias da semana'),
             Wrap(
               spacing: 6,
+              runSpacing: 6,
               children: [
                 for (var d = 1; d <= 7; d++)
                   FilterChip(
                     label: Text(diaSemanaCurto(d)),
                     selected: _dias.contains(d),
-                    shape: bordaReta,
+                    shape: SenpAiRadius.chipShape,
                     showCheckmark: false,
-                    selectedColor: Colors.black,
-                    labelStyle: TextStyle(color: _dias.contains(d) ? Colors.white : Colors.black),
+                    backgroundColor: SenpAiColors.superficieClara,
+                    selectedColor: SenpAiColors.indigoAizome,
+                    side: BorderSide(color: _dias.contains(d) ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
+                    labelStyle: TextStyle(
+                      color: _dias.contains(d) ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                      fontWeight: _dias.contains(d) ? FontWeight.w600 : FontWeight.w500,
+                    ),
                     onSelected: (v) => setState(() => v ? _dias.add(d) : _dias.remove(d)),
                   ),
               ],
@@ -104,7 +126,13 @@ class _AgendarPageState extends State<AgendarPage> {
             const CabecalhoSecao('Por quantas semanas'),
             DropdownButtonFormField<int>(
               initialValue: _semanas,
-              decoration: const InputDecoration(border: OutlineInputBorder(borderRadius: BorderRadius.zero)),
+              decoration: const InputDecoration(
+                filled: true,
+                fillColor: SenpAiColors.superficieClara,
+                border: bordaCampo,
+                enabledBorder: bordaCampo,
+                focusedBorder: bordaCampoFoco,
+              ),
               items: [
                 for (final n in [1, 2, 3, 4, 6, 8, 12])
                   DropdownMenuItem(value: n, child: Text(n == 1 ? '1 semana' : '$n semanas')),
@@ -119,13 +147,18 @@ class _AgendarPageState extends State<AgendarPage> {
                 : datas.length == 1
                     ? 'Será criada 1 sessão em ${formatarData(datas.first)}.'
                     : 'Serão criadas ${datas.length} sessões, de ${formatarData(datas.first)} a ${formatarData(datas.last)}.',
-            style: TextStyle(color: Colors.grey.shade700),
+            style: const TextStyle(color: SenpAiColors.textoSecundario),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(shape: bordaReta, padding: const EdgeInsets.symmetric(vertical: 16)),
-            icon: const Icon(Icons.event_available),
-            label: const Text('AGENDAR'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: SenpAiColors.indigoAizome,
+              foregroundColor: SenpAiColors.washi,
+              shape: SenpAiRadius.pillShape,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+            ),
+            icon: const Icon(Icons.event_available_rounded, color: SenpAiColors.bambuShinai),
+            label: const Text('AGENDAR', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.4)),
             onPressed: _agendar,
           ),
         ],

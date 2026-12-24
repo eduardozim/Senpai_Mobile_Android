@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/kendo.dart';
@@ -55,12 +57,12 @@ class _EventosPageState extends State<EventosPage> {
   Widget build(BuildContext context) {
     final hoje = soData(widget.hoje ?? DateTime.now());
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Agenda de Kendo'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Agenda de Kendo'),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        shape: bordaReta,
+        backgroundColor: SenpAiColors.indigoAizome,
+        foregroundColor: SenpAiColors.washi,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         tooltip: 'Novo evento',
         onPressed: _editar,
         child: const Icon(Icons.add),
@@ -79,16 +81,26 @@ class _EventosPageState extends State<EventosPage> {
                   : dias
                       .map((d) => '${diaSemanaCurto(d)}${p!.diasKeikoForte.contains(d) ? ' (forte)' : ''}')
                       .join(', ');
-              return ListTile(
-                leading: const Icon(Icons.sports_martial_arts, color: Colors.black),
-                title: Text(texto),
-                subtitle: Text('Definido no perfil', style: TextStyle(color: Colors.grey.shade600)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PerfilPage())),
+              return SenpAiCard(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                child: ListTile(
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: SenpAiColors.bambuEscuro.withValues(alpha: 0.12),
+                      borderRadius: SenpAiRadius.borderSm,
+                    ),
+                    child: const Icon(Icons.sports_martial_arts, color: SenpAiColors.bambuEscuro),
+                  ),
+                  title: Text(texto, style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome)),
+                  subtitle: const Text('Definido no perfil', style: TextStyle(color: SenpAiColors.textoSecundario)),
+                  trailing: const Icon(Icons.chevron_right_rounded, color: SenpAiColors.bambuEscuro),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PerfilPage())),
+                ),
               );
             },
           ),
-          const Divider(height: 1),
           StreamBuilder<List<EventoKendo>>(
             stream: _eventos,
             builder: (context, snap) {
@@ -100,10 +112,16 @@ class _EventosPageState extends State<EventosPage> {
                 children: [
                   const CabecalhoSecao('Próximos eventos'),
                   if (proximos.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Text('Nenhum evento. Toque em + para cadastrar um shiai, exame ou keiko extra.',
-                          style: TextStyle(color: Colors.grey.shade600)),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      child: SenpAiCard(
+                        color: SenpAiColors.superficieSuave,
+                        padding: EdgeInsets.all(14),
+                        child: Text(
+                          'Nenhum evento. Toque em + para cadastrar um shiai, exame ou keiko extra.',
+                          style: TextStyle(color: SenpAiColors.textoSecundario),
+                        ),
+                      ),
                     ),
                   for (final e in proximos) _tile(e, hoje),
                   if (passados.isNotEmpty) ...[
@@ -122,30 +140,38 @@ class _EventosPageState extends State<EventosPage> {
   Widget _tile(EventoKendo e, DateTime hoje) {
     final faltam = e.data.difference(hoje).inDays;
     final emJanela = e.tipo == TipoEventoKendo.shiai && faltam >= 1 && faltam <= RegrasKendo.diasJanelaShiai;
-    return Column(
-      children: [
-        ListTile(
-          leading: Icon(iconeKendo(e.tipo), color: Colors.black),
-          title: Text(e.tipo.rotulo),
-          subtitle: Text(
-            [
-              formatarData(e.data, hoje: hoje),
-              if (faltam == 0) 'hoje' else if (faltam > 0) 'em $faltam ${faltam == 1 ? 'dia' : 'dias'}',
-              if (e.tipo != TipoEventoKendo.shiai) e.intensidade.rotulo,
-              if (emJanela) 'semana de shiai',
-              if (e.observacao != null) e.observacao!,
-            ].join(' · '),
-            style: TextStyle(color: Colors.grey.shade700),
+    final accent = emJanela ? SenpAiColors.atencao : SenpAiColors.indigoAizome;
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      borderColor: emJanela ? SenpAiColors.atencao.withValues(alpha: 0.45) : SenpAiColors.bordaHairline,
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.10),
+            borderRadius: SenpAiRadius.borderSm,
           ),
-          onTap: () => _editar(e),
-          trailing: IconButton(
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Excluir',
-            onPressed: () => _excluir(e),
-          ),
+          child: Icon(iconeKendo(e.tipo), color: accent),
         ),
-        const Divider(height: 1),
-      ],
+        title: Text(e.tipo.rotulo, style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome)),
+        subtitle: Text(
+          [
+            formatarData(e.data, hoje: hoje),
+            if (faltam == 0) 'hoje' else if (faltam > 0) 'em $faltam ${faltam == 1 ? 'dia' : 'dias'}',
+            if (e.tipo != TipoEventoKendo.shiai) e.intensidade.rotulo,
+            if (emJanela) 'semana de shiai',
+            if (e.observacao != null) e.observacao!,
+          ].join(' · '),
+          style: const TextStyle(color: SenpAiColors.textoSecundario),
+        ),
+        onTap: () => _editar(e),
+        trailing: IconButton(
+          icon: const Icon(Icons.delete_outline, color: SenpAiColors.neutro),
+          tooltip: 'Excluir',
+          onPressed: () => _excluir(e),
+        ),
+      ),
     );
   }
 }
@@ -183,8 +209,12 @@ class _DialogoEventoState extends State<_DialogoEvento> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        shape: bordaReta,
-        title: Text(widget.atual == null ? 'Novo evento' : 'Editar evento'),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: Text(
+          widget.atual == null ? 'Novo evento' : 'Editar evento',
+          style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600),
+        ),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -198,24 +228,31 @@ class _DialogoEventoState extends State<_DialogoEvento> {
                     ChoiceChip(
                       label: Text(t.rotulo),
                       selected: _tipo == t,
-                      shape: bordaReta,
+                      shape: SenpAiRadius.chipShape,
                       showCheckmark: false,
-                      selectedColor: Colors.black,
-                      labelStyle: TextStyle(color: _tipo == t ? Colors.white : Colors.black),
+                      backgroundColor: SenpAiColors.superficieClara,
+                      selectedColor: SenpAiColors.indigoAizome,
+                      side: BorderSide(color: _tipo == t ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
+                      labelStyle: TextStyle(color: _tipo == t ? SenpAiColors.washi : SenpAiColors.textoPrincipal),
                       onSelected: (_) => setState(() => _tipo = t),
                     ),
                 ],
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(shape: bordaReta, foregroundColor: Colors.black),
-                icon: const Icon(Icons.event),
+                style: OutlinedButton.styleFrom(
+                  shape: bordaReta,
+                  foregroundColor: SenpAiColors.indigoAizome,
+                  side: const BorderSide(color: SenpAiColors.bordaHairline),
+                ),
+                icon: const Icon(Icons.event, color: SenpAiColors.bambuEscuro),
                 label: Text(formatarData(_data, hoje: widget.hoje)),
                 onPressed: _escolherData,
               ),
               if (_tipo != TipoEventoKendo.shiai) ...[
                 const SizedBox(height: 12),
-                const Text('Intensidade', style: TextStyle(fontWeight: FontWeight.bold)),
+                const Text('Intensidade', style: TextStyle(fontWeight: FontWeight.w700, color: SenpAiColors.indigoAizome)),
+                const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
                   children: [
@@ -223,10 +260,16 @@ class _DialogoEventoState extends State<_DialogoEvento> {
                       ChoiceChip(
                         label: Text(i.rotulo),
                         selected: _intensidade == i,
-                        shape: bordaReta,
+                        shape: SenpAiRadius.chipShape,
                         showCheckmark: false,
-                        selectedColor: Colors.black,
-                        labelStyle: TextStyle(color: _intensidade == i ? Colors.white : Colors.black),
+                        backgroundColor: SenpAiColors.superficieClara,
+                        selectedColor: SenpAiColors.indigoAizome,
+                        side: BorderSide(
+                          color: _intensidade == i ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline,
+                        ),
+                        labelStyle: TextStyle(
+                          color: _intensidade == i ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                        ),
                         onSelected: (_) => setState(() => _intensidade = i),
                       ),
                   ],
@@ -238,7 +281,9 @@ class _DialogoEventoState extends State<_DialogoEvento> {
                 maxLength: 200,
                 decoration: const InputDecoration(
                   labelText: 'Observação (opcional)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.zero),
+                  border: bordaCampo,
+                  enabledBorder: bordaCampo,
+                  focusedBorder: bordaCampoFoco,
                   isDense: true,
                 ),
               ),
@@ -255,7 +300,7 @@ class _DialogoEventoState extends State<_DialogoEvento> {
               intensidade: _tipo == TipoEventoKendo.shiai ? IntensidadeKendo.forte : _intensidade,
               observacao: _obs.text,
             )),
-            child: const Text('SALVAR'),
+            child: const Text('SALVAR', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ],
       );

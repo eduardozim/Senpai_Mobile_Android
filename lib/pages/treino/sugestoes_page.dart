@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/dados/sugestao_repositorio.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
@@ -34,27 +36,31 @@ class _SugestoesPageState extends State<SugestoesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Sugestões'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Sugestões'),
       body: StreamBuilder<List<SugestaoDetalhada>>(
         stream: _stream,
         builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
           final todas = snap.data!;
           final pendentes = todas.where((d) => d.sugestao.status == StatusSugestao.pendente).toList();
           final respondidas =
               todas.where((d) => d.sugestao.status != StatusSugestao.pendente).take(_limiteRespondidas).toList();
           return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
+            padding: const EdgeInsets.only(bottom: 28),
             children: [
               const _Aviso(),
               const CabecalhoSecao('Pendentes'),
               if (pendentes.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Text(
-                    'Nenhuma sugestão pendente. Elas aparecem quando você finaliza uma sessão.',
-                    style: TextStyle(color: Colors.grey.shade600),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: SenpAiCard(
+                    color: SenpAiColors.superficieSuave,
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Nenhuma sugestão pendente. Elas aparecem quando você finaliza uma sessão.',
+                      style: TextStyle(color: SenpAiColors.textoSecundario),
+                    ),
                   ),
                 ),
               for (final d in pendentes) _cartao(d),
@@ -81,40 +87,75 @@ class _SugestoesPageState extends State<SugestoesPage> {
   Widget _cartao(SugestaoDetalhada d) {
     final s = d.sugestao;
     final mudancas = _mudancas(d);
-    return Container(
+    return SenpAiCard(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      decoration: BoxDecoration(border: Border.all(color: Colors.black26)),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(_titulo(d), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text(
+                  _titulo(d),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: SenpAiColors.indigoAizome,
+                  ),
+                ),
               ),
-              Text(s.tipo.rotulo.toUpperCase(),
-                  style: TextStyle(fontSize: 11, letterSpacing: 1.2, color: Colors.grey.shade700)),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: SenpAiColors.bambuEscuro.withValues(alpha: 0.10),
+                  borderRadius: SenpAiRadius.borderPill,
+                ),
+                child: Text(
+                  s.tipo.rotulo.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.0,
+                    color: SenpAiColors.bambuEscuro,
+                  ),
+                ),
+              ),
             ],
           ),
-          if (d.nomeFicha != null)
-            Text('${d.nomeFicha} · ${formatarData(s.criadaEm)}', style: TextStyle(color: Colors.grey.shade600)),
-          const SizedBox(height: 8),
-          for (final m in mudancas) Text(m, style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (d.nomeFicha != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              '${d.nomeFicha} · ${formatarData(s.criadaEm)}',
+              style: const TextStyle(color: SenpAiColors.textoSecundario, fontSize: 13),
+            ),
+          ],
+          const SizedBox(height: 10),
+          for (final m in mudancas)
+            Text(
+              m,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: SenpAiColors.sucesso,
+                fontFeatures: senpAiTabularFigures,
+              ),
+            ),
           if (mudancas.isNotEmpty) const SizedBox(height: 6),
-          Text(s.motivo),
+          Text(s.motivo, style: const TextStyle(color: SenpAiColors.textoPrincipal, height: 1.45)),
+          const SizedBox(height: 4),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
                 onPressed: () => _recusar(s),
-                style: TextButton.styleFrom(foregroundColor: Colors.grey.shade800),
+                style: TextButton.styleFrom(foregroundColor: SenpAiColors.textoSecundario),
                 child: const Text('RECUSAR'),
               ),
+              const SizedBox(width: 4),
               TextButton(
                 onPressed: () => _aceitar(s),
-                style: TextButton.styleFrom(foregroundColor: Colors.black),
-                child: const Text('ACEITAR', style: TextStyle(fontWeight: FontWeight.bold)),
+                style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
+                child: const Text('ACEITAR', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
             ],
           ),
@@ -125,23 +166,27 @@ class _SugestoesPageState extends State<SugestoesPage> {
 
   Widget _respondida(SugestaoDetalhada d) {
     final s = d.sugestao;
-    final icone = switch (s.status) {
-      StatusSugestao.aceita => Icons.check,
-      StatusSugestao.recusada => Icons.close,
-      _ => Icons.remove,
+    final (icone, cor) = switch (s.status) {
+      StatusSugestao.aceita => (Icons.check_circle_outline_rounded, SenpAiColors.sucesso),
+      StatusSugestao.recusada => (Icons.cancel_outlined, SenpAiColors.neutro),
+      _ => (Icons.remove_circle_outline, SenpAiColors.neutro),
     };
     final mudancas = _mudancas(d);
-    return ListTile(
-      dense: true,
-      leading: Icon(icone, color: Colors.black54),
-      title: Text(_titulo(d)),
-      subtitle: Text(
-        [
-          s.status.rotulo,
-          if (s.respondidaEm != null) formatarData(s.respondidaEm!),
-          if (mudancas.isNotEmpty) mudancas.join(', ') else s.tipo.rotulo,
-        ].join(' · '),
-        style: TextStyle(color: Colors.grey.shade700),
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      color: SenpAiColors.superficieSuave,
+      child: ListTile(
+        dense: true,
+        leading: Icon(icone, color: cor),
+        title: Text(_titulo(d), style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.textoPrincipal)),
+        subtitle: Text(
+          [
+            s.status.rotulo,
+            if (s.respondidaEm != null) formatarData(s.respondidaEm!),
+            if (mudancas.isNotEmpty) mudancas.join(', ') else s.tipo.rotulo,
+          ].join(' · '),
+          style: const TextStyle(color: SenpAiColors.textoSecundario),
+        ),
       ),
     );
   }
@@ -151,15 +196,11 @@ class _Aviso extends StatelessWidget {
   const _Aviso();
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        color: Colors.grey.shade100,
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          'Sugestões automáticas, geradas por regras fixas a partir das suas sessões. '
-          'Não substituem a orientação de um sensei ou preparador físico. '
-          'Com dor, não aumente o treino.',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
-        ),
+  Widget build(BuildContext context) => const SenpAiDicaBanner(
+        titulo: 'Dica do SenpAI',
+        texto: 'Sugestões automáticas, geradas por regras fixas a partir das suas sessões. '
+            'Não substituem a orientação de um sensei ou preparador físico. '
+            'Com dor, não aumente o treino.',
+        mostrarHanko: true,
       );
 }

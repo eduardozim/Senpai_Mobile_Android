@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../tabata/tabata_config.dart';
 import '../tabata/tabata_storage.dart';
+import '../theme/senpai_brand_widgets.dart';
+import '../theme/senpai_theme.dart';
 import 'tabata_timer_page.dart';
 
 /// Tela de configuração do Tabata, com salvamento automático e perfis.
@@ -69,7 +71,12 @@ class _TabataPageState extends State<TabataPage> {
 
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), backgroundColor: Colors.black, behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(text, style: const TextStyle(color: SenpAiColors.washi)),
+        backgroundColor: SenpAiColors.indigoAizome,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: SenpAiRadius.borderMd),
+      ),
     );
   }
 
@@ -167,17 +174,18 @@ class _TabataPageState extends State<TabataPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-        title: Text(title),
-        content: Text(message),
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: Text(title, style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
+        content: Text(message, style: const TextStyle(color: SenpAiColors.textoPrincipal)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('CANCELAR', style: TextStyle(color: Colors.black)),
+            child: const Text('CANCELAR', style: TextStyle(color: SenpAiColors.textoSecundario)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(confirmLabel, style: const TextStyle(color: Colors.black)),
+            child: Text(confirmLabel, style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -191,8 +199,8 @@ class _TabataPageState extends State<TabataPage> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      backgroundColor: SenpAiColors.superficieClara,
+      shape: SenpAiRadius.sheetShape,
       builder: (sheetCtx) => StatefulBuilder(
         builder: (sheetCtx, setSheet) {
           Future<void> run(Future<void> Function() action) async {
@@ -208,18 +216,23 @@ class _TabataPageState extends State<TabataPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 8),
                     child: Text(
                       'PERFIS DE CONFIGURAÇÃO',
-                      style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.5,
+                        color: SenpAiColors.indigoAizome,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                   if (_profiles.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                       child: Text(
                         'Nenhum perfil salvo ainda. Ajuste o treino e salve-o como perfil.',
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: TextStyle(color: SenpAiColors.textoSecundario, height: 1.4),
                       ),
                     )
                   else
@@ -233,11 +246,11 @@ class _TabataPageState extends State<TabataPage> {
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.save_outlined),
-                      label: const Text('SALVAR CONFIGURAÇÃO ATUAL COMO PERFIL', style: TextStyle(letterSpacing: 1)),
+                      label: const Text('SALVAR CONFIGURAÇÃO ATUAL COMO PERFIL', style: TextStyle(letterSpacing: 0.8)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.black,
-                        side: const BorderSide(color: Colors.black),
-                        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                        foregroundColor: SenpAiColors.indigoAizome,
+                        side: const BorderSide(color: SenpAiColors.indigoAizome, width: 1.2),
+                        shape: SenpAiRadius.buttonShape,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () => run(_saveAsProfile),
@@ -260,9 +273,21 @@ class _TabataPageState extends State<TabataPage> {
     final active = _activeProfile?.id == p.id;
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 20, right: 4),
-      leading: Icon(active ? Icons.radio_button_checked : Icons.radio_button_off, color: Colors.black),
-      title: Text(p.name, style: TextStyle(fontWeight: active ? FontWeight.bold : FontWeight.normal)),
-      subtitle: Text(p.config.summary, style: TextStyle(color: Colors.grey.shade600)),
+      leading: Icon(
+        active ? Icons.radio_button_checked : Icons.radio_button_off,
+        color: active ? SenpAiColors.indigoAizome : SenpAiColors.neutro,
+      ),
+      title: Text(
+        p.name,
+        style: TextStyle(
+          fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          color: active ? SenpAiColors.indigoAizome : SenpAiColors.textoPrincipal,
+        ),
+      ),
+      subtitle: Text(
+        p.config.summary,
+        style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+      ),
       onTap: () {
         _applyProfile(p);
         Navigator.of(sheetCtx).pop();
@@ -293,13 +318,16 @@ class _TabataPageState extends State<TabataPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: SenpAiColors.fundoClaro,
       appBar: AppBar(
         title: const Text(
           'TIMER DE TREINO',
-          style: TextStyle(fontWeight: FontWeight.w300, letterSpacing: 2),
+          style: TextStyle(fontWeight: FontWeight.w600, letterSpacing: 1.5, fontSize: 15),
         ),
         centerTitle: true,
+        backgroundColor: SenpAiColors.indigoAizome,
+        foregroundColor: SenpAiColors.washi,
+        elevation: 0,
         actions: [
           IconButton(
             icon: const Icon(Icons.restart_alt),
@@ -313,61 +341,66 @@ class _TabataPageState extends State<TabataPage> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          Opacity(
-            opacity: 0.03,
-            child: Container(
-              decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/mon-bunbukan.png'),
-                  repeat: ImageRepeat.repeat,
-                  scale: 6.0,
-                ),
+      body: SenpAiDojoBackground(
+        showWatermark: true,
+        watermarkScale: 6.0,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
+            : Column(
+                children: [
+                  if (_activeProfile != null) _profileBanner(),
+                  Expanded(child: _settingsList()),
+                  _footer(context),
+                ],
               ),
-            ),
-          ),
-          if (_loading)
-            const Center(child: CircularProgressIndicator(color: Colors.black))
-          else
-            Column(
-              children: [
-                if (_activeProfile != null) _profileBanner(),
-                Expanded(child: _settingsList()),
-                _footer(context),
-              ],
-            ),
-        ],
       ),
     );
   }
 
   Widget _profileBanner() {
-    return Material(
-      color: Colors.grey.shade100,
-      child: InkWell(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      child: SenpAiCard(
         onTap: _openProfiles,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-          child: Row(
-            children: [
-              const Icon(Icons.bookmark, size: 18, color: Colors.black),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: 'PERFIL  ', style: TextStyle(letterSpacing: 2, fontSize: 12)),
-                      TextSpan(text: _activeProfile!.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      if (_modified)
-                        TextSpan(text: '  (modificado)', style: TextStyle(color: Colors.grey.shade600)),
-                    ],
-                  ),
-                  overflow: TextOverflow.ellipsis,
+        color: SenpAiColors.superficieSuave,
+        borderColor: _modified ? SenpAiColors.bambuShinai : SenpAiColors.bordaHairline,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            const Icon(Icons.bookmark_rounded, size: 18, color: SenpAiColors.bambuEscuro),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: 'PERFIL  ',
+                      style: TextStyle(
+                        letterSpacing: 1.5,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: SenpAiColors.bambuEscuro,
+                      ),
+                    ),
+                    TextSpan(
+                      text: _activeProfile!.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: SenpAiColors.indigoAizome,
+                      ),
+                    ),
+                    if (_modified)
+                      const TextSpan(
+                        text: '  (modificado)',
+                        style: TextStyle(color: SenpAiColors.atencao, fontWeight: FontWeight.w500),
+                      ),
+                  ],
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: SenpAiColors.bambuEscuro),
+          ],
         ),
       ),
     );
@@ -375,7 +408,7 @@ class _TabataPageState extends State<TabataPage> {
 
   Widget _settingsList() {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
         _stepper(
           label: 'Preparação',
@@ -388,7 +421,7 @@ class _TabataPageState extends State<TabataPage> {
         ),
         _stepper(
           label: 'Trabalho',
-          icon: Icons.sports_martial_arts,
+          icon: Icons.flash_on,
           value: _config.workSeconds,
           range: TabataConfig.workRange,
           step: 5,
@@ -397,7 +430,7 @@ class _TabataPageState extends State<TabataPage> {
         ),
         _stepper(
           label: 'Descanso',
-          icon: Icons.self_improvement,
+          icon: Icons.pause_circle_outline,
           value: _config.restSeconds,
           range: TabataConfig.restRange,
           step: 5,
@@ -422,8 +455,8 @@ class _TabataPageState extends State<TabataPage> {
         ),
         if (_config.sets > 1)
           _stepper(
-            label: 'Intervalo entre séries',
-            icon: Icons.pause_circle_outline,
+            label: 'Descanso entre séries',
+            icon: Icons.self_improvement,
             value: _config.setRestSeconds,
             range: TabataConfig.setRestRange,
             step: 15,
@@ -436,44 +469,59 @@ class _TabataPageState extends State<TabataPage> {
 
   Widget _footer(BuildContext context) {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      decoration: const BoxDecoration(
+        color: SenpAiColors.superficieClara,
+        border: Border(top: BorderSide(color: SenpAiColors.bordaHairline)),
+      ),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'TEMPO TOTAL  ${formatSeconds(_config.totalSeconds)}',
-              style: TextStyle(
-                color: Colors.grey.shade700,
-                letterSpacing: 2,
-                fontWeight: FontWeight.w500,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.schedule_rounded, size: 16, color: SenpAiColors.bambuEscuro),
+                  const SizedBox(width: 6),
+                  Text(
+                    'DURAÇÃO TOTAL  ${formatSeconds(_config.totalSeconds)}',
+                    style: const TextStyle(
+                      color: SenpAiColors.indigoAizome,
+                      letterSpacing: 1.5,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      fontFeatures: senpAiTabularFigures,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.play_arrow),
-                label: const Text(
-                  'INICIAR',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 2),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  icon: const Icon(Icons.play_arrow_rounded, color: SenpAiColors.bambuShinai),
+                  label: const Text(
+                    'INICIAR',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 2),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: SenpAiColors.indigoAizome,
+                    foregroundColor: SenpAiColors.washi,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    elevation: 0,
+                    shape: SenpAiRadius.pillShape,
+                  ),
+                  onPressed: () {
+                    _storage.saveLastConfig(_config);
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => TabataTimerPage(config: _config)),
+                    );
+                  },
                 ),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  elevation: 0,
-                  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-                ),
-                onPressed: () {
-                  _storage.saveLastConfig(_config);
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => TabataTimerPage(config: _config)),
-                  );
-                },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -495,44 +543,56 @@ class _TabataPageState extends State<TabataPage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.white.withValues(alpha: 0.9),
-        shape: Border.all(color: Colors.black12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Row(
-            children: [
-              Icon(icon, size: 28, color: Colors.black),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  label.toUpperCase(),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, letterSpacing: 1),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: SenpAiCard(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: SenpAiColors.indigoAizome.withValues(alpha: 0.08),
+                borderRadius: SenpAiRadius.borderSm,
+              ),
+              child: Icon(icon, size: 22, color: SenpAiColors.indigoAizome),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                label.toUpperCase(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  letterSpacing: 0.8,
+                  color: SenpAiColors.textoPrincipal,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.remove),
-                onPressed: value > range.min ? () => change(-step) : null,
-              ),
-              SizedBox(
-                width: 64,
-                child: Text(
-                  isTime ? formatSeconds(value) : '$value',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                  ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.remove),
+              color: SenpAiColors.indigoAizome,
+              onPressed: value > range.min ? () => change(-step) : null,
+            ),
+            SizedBox(
+              width: 64,
+              child: Text(
+                isTime ? formatSeconds(value) : '$value',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: SenpAiColors.indigoAizome,
+                  fontFeatures: senpAiTabularFigures,
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.add),
-                onPressed: value < range.max ? () => change(step) : null,
-              ),
-            ],
-          ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.add),
+              color: SenpAiColors.indigoAizome,
+              onPressed: value < range.max ? () => change(step) : null,
+            ),
+          ],
         ),
       ),
     );
@@ -569,14 +629,19 @@ class _NameDialogState extends State<_NameDialog> {
     void save() => Navigator.of(context).pop(value);
 
     return AlertDialog(
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      title: Text(widget.title),
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: Text(widget.title, style: const TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
       content: TextField(
         controller: _controller,
         autofocus: true,
         maxLength: 40,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(labelText: 'Nome do perfil', errorText: error),
+        decoration: InputDecoration(
+          labelText: 'Nome do perfil',
+          errorText: error,
+          border: const OutlineInputBorder(borderRadius: SenpAiRadius.borderSm),
+        ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
           if (canSave) save();
@@ -585,11 +650,17 @@ class _NameDialogState extends State<_NameDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('CANCELAR', style: TextStyle(color: Colors.black)),
+          child: const Text('CANCELAR', style: TextStyle(color: SenpAiColors.textoSecundario)),
         ),
         TextButton(
           onPressed: canSave ? save : null,
-          child: Text('SALVAR', style: TextStyle(color: canSave ? Colors.black : Colors.black26)),
+          child: Text(
+            'SALVAR',
+            style: TextStyle(
+              color: canSave ? SenpAiColors.indigoAizome : SenpAiColors.neutro,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ],
     );

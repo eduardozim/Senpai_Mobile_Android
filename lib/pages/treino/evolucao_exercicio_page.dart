@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/evolucao/estatisticas.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/exercicio.dart';
@@ -49,10 +51,10 @@ class _EvolucaoExercicioPageState extends State<EvolucaoExercicioPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(title: tituloAppBar('Evolução'), centerTitle: true),
+      backgroundColor: SenpAiColors.fundoClaro,
+      appBar: appBarSenpai(titulo: 'Evolução'),
       body: _carregando
-          ? const Center(child: CircularProgressIndicator(color: Colors.black))
+          ? const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome))
           : _exercicio == null
               ? const ListaVazia(icone: Icons.help_outline, mensagem: 'Exercício não encontrado.')
               : _conteudo(_exercicio!),
@@ -62,17 +64,28 @@ class _EvolucaoExercicioPageState extends State<EvolucaoExercicioPage> {
   Widget _conteudo(Exercicio e) {
     final metrica = _metrica;
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: Text(e.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(
-            '${_pontos.length} ${_pontos.length == 1 ? 'sessão' : 'sessões'} com séries feitas',
-            style: TextStyle(color: Colors.grey.shade700),
+        SenpAiCard(
+          margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                e.nome,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: SenpAiColors.indigoAizome,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${_pontos.length} ${_pontos.length == 1 ? 'sessão' : 'sessões'} com séries feitas',
+                style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+              ),
+            ],
           ),
         ),
         if (metrica == null)
@@ -85,7 +98,7 @@ class _EvolucaoExercicioPageState extends State<EvolucaoExercicioPage> {
           )
         else ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -94,57 +107,87 @@ class _EvolucaoExercicioPageState extends State<EvolucaoExercicioPage> {
                   ChoiceChip(
                     label: Text(m.rotulo),
                     selected: m == metrica,
-                    shape: bordaReta,
+                    shape: SenpAiRadius.chipShape,
                     showCheckmark: false,
-                    selectedColor: Colors.black,
-                    labelStyle: TextStyle(color: m == metrica ? Colors.white : Colors.black),
+                    backgroundColor: SenpAiColors.superficieClara,
+                    selectedColor: SenpAiColors.indigoAizome,
+                    side: BorderSide(color: m == metrica ? SenpAiColors.indigoAizome : SenpAiColors.bordaHairline),
+                    labelStyle: TextStyle(
+                      color: m == metrica ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                      fontWeight: m == metrica ? FontWeight.w600 : FontWeight.w500,
+                    ),
                     onSelected: (_) => setState(() => _metrica = m),
                   ),
               ],
             ),
           ),
-          GraficoLinha(
-            pontos: [
-              for (final p in _pontos)
-                if (metrica.valor(p) != null) (p.data, metrica.valor(p)!),
-            ],
-            unidade: _unidade(metrica),
+          SenpAiCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            child: GraficoLinha(
+              pontos: [
+                for (final p in _pontos)
+                  if (metrica.valor(p) != null) (p.data, metrica.valor(p)!),
+              ],
+              unidade: _unidade(metrica),
+            ),
           ),
           if (metrica == MetricaExercicio.umRm)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
                 'Estimativa pela fórmula de Epley (carga × (1 + reps ÷ 30)), menos precisa acima de 10 repetições.',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: SenpAiColors.textoSecundario),
               ),
             ),
           const CabecalhoSecao('Recordes'),
-          for (final m in metricasDisponiveis(_pontos))
-            if (recorde(_pontos, m) case final r?)
-              ListTile(
-                dense: true,
-                leading: const Icon(Icons.emoji_events_outlined, color: Colors.black),
-                title: Text(m.rotulo),
-                subtitle: Text(formatarData(r.data)),
-                trailing: Text(_valor(r.valor, m), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              ),
+          SenpAiCard(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                for (final (idx, m) in metricasDisponiveis(_pontos).indexed)
+                  if (recorde(_pontos, m) case final r?) ...[
+                    if (idx > 0) const Divider(height: 1),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.emoji_events_outlined, color: SenpAiColors.bambuEscuro),
+                      title: Text(m.rotulo, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(formatarData(r.data), style: const TextStyle(color: SenpAiColors.textoSecundario)),
+                      trailing: Text(
+                        _valor(r.valor, m),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: SenpAiColors.indigoAizome,
+                          fontFeatures: senpAiTabularFigures,
+                        ),
+                      ),
+                    ),
+                  ],
+              ],
+            ),
+          ),
           const CabecalhoSecao('Últimas sessões'),
-          for (final p in _pontos.reversed.take(10)) ...[
-            ListTile(
-              dense: true,
-              title: Text(formatarData(p.data)),
-              subtitle: Text(
-                [
-                  '${p.series} ${p.series == 1 ? 'série' : 'séries'}',
-                  'melhor ${p.melhorSerie} ${e.tipoMedida.unidade}',
-                  'total ${p.total} ${e.tipoMedida.unidade}',
-                  if (p.cargaMax != null) 'até ${formatarNumero(p.cargaMax!)} kg',
-                ].join(' · '),
-                style: TextStyle(color: Colors.grey.shade700),
+          for (final p in _pontos.reversed.take(10))
+            SenpAiCard(
+              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: ListTile(
+                dense: true,
+                title: Text(
+                  formatarData(p.data),
+                  style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                ),
+                subtitle: Text(
+                  [
+                    '${p.series} ${p.series == 1 ? 'série' : 'séries'}',
+                    'melhor ${p.melhorSerie} ${e.tipoMedida.unidade}',
+                    'total ${p.total} ${e.tipoMedida.unidade}',
+                    if (p.cargaMax != null) 'até ${formatarNumero(p.cargaMax!)} kg',
+                  ].join(' · '),
+                  style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+                ),
               ),
             ),
-            const Divider(height: 1),
-          ],
         ],
       ],
     );

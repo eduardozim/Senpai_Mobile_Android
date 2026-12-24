@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/senpai_brand_widgets.dart';
+import '../../theme/senpai_theme.dart';
 import '../../treino/dados/evolucao_repositorio.dart';
 import '../../treino/evolucao/desempenho.dart';
 import '../../treino/evolucao/estatisticas.dart';
@@ -31,104 +33,117 @@ class _PainelAbaState extends State<PainelAba> {
   @override
   Widget build(BuildContext context) {
     final hoje = soData(widget.hoje ?? DateTime.now());
-    return StreamBuilder<DadosEvolucao>(
-      stream: _stream,
-      builder: (context, snap) {
-        if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Colors.black));
-        final d = snap.data!;
-        final testes = _SecaoTestes(
-          resumo: resumirTestes(d.testes),
-          lembrete: horaDosTestes(d.testes, d.eventos, hoje),
-          primeira: d.testes.isEmpty,
-        );
-        final botaoLinha = Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              shape: bordaReta,
-              foregroundColor: Colors.black,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-            icon: const Icon(Icons.timeline),
-            label: const Text('LINHA DO TEMPO'),
-            onPressed: () =>
-                Navigator.of(context).push(MaterialPageRoute(builder: (_) => LinhaDoTempoPage(hoje: widget.hoje))),
-          ),
-        );
-        if (d.finalizadas.isEmpty) {
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              const ListaVazia(
-                icone: Icons.insights_outlined,
-                mensagem: 'Nenhuma sessão finalizada ainda.\nSua evolução aparece aqui depois do primeiro treino.',
+    return Container(
+      color: SenpAiColors.fundoClaro,
+      child: StreamBuilder<DadosEvolucao>(
+        stream: _stream,
+        builder: (context, snap) {
+          if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
+          final d = snap.data!;
+          final testes = _SecaoTestes(
+            resumo: resumirTestes(d.testes),
+            lembrete: horaDosTestes(d.testes, d.eventos, hoje),
+            primeira: d.testes.isEmpty,
+          );
+          final botaoLinha = Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                shape: bordaReta,
+                foregroundColor: SenpAiColors.indigoAizome,
+                backgroundColor: SenpAiColors.superficieClara,
+                side: const BorderSide(color: SenpAiColors.bordaHairline),
+                padding: const EdgeInsets.symmetric(vertical: 14),
               ),
-              if (d.testes.isNotEmpty) botaoLinha,
+              icon: const Icon(Icons.timeline_rounded, color: SenpAiColors.bambuEscuro),
+              label: const Text('LINHA DO TEMPO'),
+              onPressed: () =>
+                  Navigator.of(context).push(MaterialPageRoute(builder: (_) => LinhaDoTempoPage(hoje: widget.hoje))),
+            ),
+          );
+          if (d.finalizadas.isEmpty) {
+            return ListView(
+              padding: const EdgeInsets.only(bottom: 24),
+              children: [
+                const ListaVazia(
+                  icone: Icons.insights_outlined,
+                  mensagem: 'Nenhuma sessão finalizada ainda.\nSua evolução aparece aqui depois do primeiro treino.',
+                ),
+                if (d.testes.isNotEmpty) botaoLinha,
+                testes,
+              ],
+            );
+          }
+          final ha30 = DateTime(hoje.year, hoje.month, hoje.day - 29);
+          final ha4Semanas = DateTime(hoje.year, hoje.month, hoje.day - 27);
+          final aderencia30 = aderencia(d.sessoes, hoje: hoje, desde: ha30);
+          final aderenciaTotal = aderencia(d.sessoes, hoje: hoje);
+          final rpe = rpeMedio(d.sessoes, desde: ha4Semanas);
+          final porCategoria = seriesPorCategoria(d.finalizadas, d.exercicios, desde: ha4Semanas);
+          final exercicios = exerciciosComHistorico(d.finalizadas, d.exercicios);
+
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 28),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Indicador(
+                      titulo: 'Aderência',
+                      valor: _porcento(aderencia30),
+                      detalhe: '30 dias · total ${_porcento(aderenciaTotal)}',
+                    ),
+                    const SizedBox(width: 10),
+                    _Indicador(
+                      titulo: 'Sequência',
+                      valor: '${semanasSeguidas(d.sessoes, hoje: hoje)}',
+                      detalhe: 'semanas seguidas',
+                    ),
+                    const SizedBox(width: 10),
+                    _Indicador(titulo: 'RPE médio', valor: rpe == null ? '—' : formatarNumero(rpe), detalhe: '4 semanas'),
+                  ],
+                ),
+              ),
+              botaoLinha,
+              const CabecalhoSecao('Sessões por semana'),
+              SenpAiCard(
+                margin: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+                child: GraficoBarrasSemanas(semanas: sessoesPorSemana(d.sessoes, hoje: hoje)),
+              ),
+              const CabecalhoSecao('Séries por categoria · 4 semanas'),
+              if (porCategoria.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  child: Text('Nenhuma série nas últimas 4 semanas.', style: TextStyle(color: SenpAiColors.textoSecundario)),
+                )
+              else
+                _SeriesPorCategoria(porCategoria),
               testes,
+              const CabecalhoSecao('Exercícios'),
+              for (final r in exercicios)
+                SenpAiCard(
+                  margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: ListTile(
+                    title: Text(
+                      r.exercicio.nome,
+                      style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                    ),
+                    subtitle: Text(
+                      '${r.sessoes} ${r.sessoes == 1 ? 'sessão' : 'sessões'} · última ${formatarData(r.ultima, hoje: hoje)}',
+                      style: const TextStyle(color: SenpAiColors.textoSecundario, fontFeatures: senpAiTabularFigures),
+                    ),
+                    trailing: const Icon(Icons.show_chart_rounded, color: SenpAiColors.bambuEscuro),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(builder: (_) => EvolucaoExercicioPage(exercicioId: r.exercicio.id))),
+                  ),
+                ),
             ],
           );
-        }
-        final ha30 = DateTime(hoje.year, hoje.month, hoje.day - 29);
-        final ha4Semanas = DateTime(hoje.year, hoje.month, hoje.day - 27);
-        final aderencia30 = aderencia(d.sessoes, hoje: hoje, desde: ha30);
-        final aderenciaTotal = aderencia(d.sessoes, hoje: hoje);
-        final rpe = rpeMedio(d.sessoes, desde: ha4Semanas);
-        final porCategoria = seriesPorCategoria(d.finalizadas, d.exercicios, desde: ha4Semanas);
-        final exercicios = exerciciosComHistorico(d.finalizadas, d.exercicios);
-
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Row(
-                children: [
-                  _Indicador(
-                    titulo: 'Aderência',
-                    valor: _porcento(aderencia30),
-                    detalhe: '30 dias · total ${_porcento(aderenciaTotal)}',
-                  ),
-                  const SizedBox(width: 8),
-                  _Indicador(
-                    titulo: 'Sequência',
-                    valor: '${semanasSeguidas(d.sessoes, hoje: hoje)}',
-                    detalhe: 'semanas seguidas',
-                  ),
-                  const SizedBox(width: 8),
-                  _Indicador(titulo: 'RPE médio', valor: rpe == null ? '—' : formatarNumero(rpe), detalhe: '4 semanas'),
-                ],
-              ),
-            ),
-            botaoLinha,
-            const CabecalhoSecao('Sessões por semana'),
-            GraficoBarrasSemanas(semanas: sessoesPorSemana(d.sessoes, hoje: hoje)),
-            const CabecalhoSecao('Séries por categoria · 4 semanas'),
-            if (porCategoria.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Text('Nenhuma série nas últimas 4 semanas.', style: TextStyle(color: Colors.grey.shade600)),
-              )
-            else
-              _SeriesPorCategoria(porCategoria),
-            testes,
-            const CabecalhoSecao('Exercícios'),
-            for (final r in exercicios) ...[
-              ListTile(
-                title: Text(r.exercicio.nome),
-                subtitle: Text(
-                  '${r.sessoes} ${r.sessoes == 1 ? 'sessão' : 'sessões'} · última ${formatarData(r.ultima, hoje: hoje)}',
-                  style: TextStyle(color: Colors.grey.shade700),
-                ),
-                trailing: const Icon(Icons.show_chart),
-                onTap: () =>
-                    Navigator.of(context)
-                        .push(MaterialPageRoute(builder: (_) => EvolucaoExercicioPage(exercicioId: r.exercicio.id))),
-              ),
-              const Divider(height: 1),
-            ],
-          ],
-        );
-      },
+        },
+      ),
     );
   }
 
@@ -143,20 +158,39 @@ class _Indicador extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(border: Border.all(color: Colors.black26)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(titulo.toUpperCase(), style: TextStyle(fontSize: 10, letterSpacing: 1.2, color: Colors.grey.shade700)),
-          const SizedBox(height: 4),
-          Text(valor, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          Text(detalhe, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-        ],
-      ),
-    ),
-  );
+        child: SenpAiCard(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                titulo.toUpperCase(),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                  color: SenpAiColors.bambuEscuro,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                valor,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: SenpAiColors.indigoAizome,
+                  fontFeatures: senpAiTabularFigures,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detalhe,
+                style: const TextStyle(fontSize: 11, color: SenpAiColors.textoSecundario, height: 1.25),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 class _SeriesPorCategoria extends StatelessWidget {
@@ -167,22 +201,32 @@ class _SeriesPorCategoria extends StatelessWidget {
   Widget build(BuildContext context) {
     final itens = total.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final maior = itens.first.value;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         children: [
           for (final MapEntry(key: categoria, value: n) in itens)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
-                  SizedBox(width: 130, child: Text(categoria.rotulo, style: const TextStyle(fontSize: 13))),
+                  SizedBox(
+                    width: 130,
+                    child: Text(
+                      categoria.rotulo,
+                      style: const TextStyle(fontSize: 13, color: SenpAiColors.textoPrincipal),
+                    ),
+                  ),
                   Expanded(
-                    child: LinearProgressIndicator(
-                      value: n / maior,
-                      minHeight: 10,
-                      color: Colors.black,
-                      backgroundColor: Colors.black12,
+                    child: ClipRRect(
+                      borderRadius: SenpAiRadius.borderPill,
+                      child: LinearProgressIndicator(
+                        value: n / maior,
+                        minHeight: 9,
+                        color: SenpAiColors.indigoAizome,
+                        backgroundColor: SenpAiColors.washi,
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -190,7 +234,11 @@ class _SeriesPorCategoria extends StatelessWidget {
                     child: Text(
                       '$n',
                       textAlign: TextAlign.right,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: SenpAiColors.indigoAizome,
+                        fontFeatures: senpAiTabularFigures,
+                      ),
                     ),
                   ),
                 ],
@@ -218,36 +266,52 @@ class _SecaoTestes extends StatelessWidget {
         const CabecalhoSecao('Testes de desempenho'),
         if (lembrete)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Material(
-              color: Colors.black,
+              color: SenpAiColors.indigoAizome,
+              borderRadius: SenpAiRadius.borderMd,
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
-                leading: const Icon(Icons.timer_outlined, color: Colors.white),
+                leading: const Icon(Icons.timer_outlined, color: SenpAiColors.bambuShinai),
                 title: Text(
                   primeira ? 'Faça sua primeira bateria de testes' : 'Hora de refazer os testes',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  style: const TextStyle(color: SenpAiColors.washi, fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
                   'A cada $semanasEntreTestes semanas, para medir a evolução.',
-                  style: const TextStyle(color: Colors.white70),
+                  style: const TextStyle(color: SenpAiColors.textoSecundarioEscuro),
                 ),
+                trailing: const Icon(Icons.chevron_right_rounded, color: SenpAiColors.bambuShinai),
                 onTap: registrar,
               ),
             ),
           ),
-        for (final tipo in TipoTeste.values)
-          ListTile(
-            dense: true,
-            title: Text(tipo.rotulo),
-            subtitle: Text(tipo.mede, style: TextStyle(color: Colors.grey.shade600)),
-            trailing: _valor(resumo[tipo]),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TesteDetalhePage(tipo: tipo))),
+        SenpAiCard(
+          margin: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              for (var i = 0; i < TipoTeste.values.length; i++) ...[
+                if (i > 0) const Divider(height: 1),
+                ListTile(
+                  dense: true,
+                  title: Text(
+                    TipoTeste.values[i].rotulo,
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+                  ),
+                  subtitle: Text(TipoTeste.values[i].mede, style: const TextStyle(color: SenpAiColors.textoSecundario)),
+                  trailing: _valor(resumo[TipoTeste.values[i]]),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => TesteDetalhePage(tipo: TipoTeste.values[i]))),
+                ),
+              ],
+            ],
           ),
+        ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: Colors.black),
-            icon: const Icon(Icons.add),
+            style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
+            icon: const Icon(Icons.add_rounded),
             label: const Text('REGISTRAR TESTES'),
             onPressed: registrar,
           ),
@@ -257,20 +321,32 @@ class _SecaoTestes extends StatelessWidget {
   }
 
   Widget _valor(ResumoTeste? r) {
-    if (r == null) return Text('—', style: TextStyle(color: Colors.grey.shade500));
+    if (r == null) return const Text('—', style: TextStyle(color: SenpAiColors.neutro));
     final v = r.variacaoUltima;
+    final corVariacao = v == null
+        ? SenpAiColors.textoSecundario
+        : v < -0.005
+            ? SenpAiColors.erro
+            : v > 0.005
+                ? SenpAiColors.sucesso
+                : SenpAiColors.textoSecundario;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Text(
           '${formatarNumero(r.ultimo.valor)} ${r.tipo.unidade}',
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: SenpAiColors.indigoAizome,
+            fontFeatures: senpAiTabularFigures,
+          ),
         ),
         if (v != null)
           Text(
             descreverVariacao(v),
-            style: TextStyle(fontSize: 12, color: v < -0.005 ? Colors.red.shade800 : Colors.grey.shade700),
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: corVariacao),
           ),
       ],
     );
