@@ -4,7 +4,7 @@
 > Atualize este arquivo a cada entrega, decisão ou mudança de escopo (ver "Como atualizar" no fim).
 
 **Fase atual:** F4-A concluída no app (conta SenpAI, IA e backup na nuvem, testados contra um servidor falso). Próximo: aprovar a proposta F4-B no Senpai-MS ([PROPOSTA_SENPAI_MS.md](PROPOSTA_SENPAI_MS.md)). Pendente também: T3.9 (foto real no aparelho). F5-A (Health Connect) pronta no app; falta testar com o relógio do usuário (T5.4, pergunta 3)
-**Última atualização:** 2026-12-23
+**Última atualização:** 2026-12-24
 
 Legenda: 📋 planejado · 🔄 em andamento · ✅ concluído · ⏸️ bloqueado · ❌ cancelado
 
@@ -146,10 +146,12 @@ F4-A (app), F4-B (Senpai-MS, com aprovação lá pelo AGENTS.md de lá) e F4-C (
 | D-034 | 2026-12-22 | Do relógio, só o resumo por sessão fica guardado (FC média e máxima, calorias ativas, segundos em cada zona, FC de referência), sem as amostras. Vai no backup (arquivo e nuvem da Conta SenpAI, como os registros de dor) e no CSV; não vai para a IA | Dado de saúde: guardar o mínimo útil | Aceita |
 | D-035 | 2026-12-22 | Zonas de FC por % da FC máxima (50, 60, 70, 80 e 90%), mais "abaixo da zona 1" para o descanso. A FC máxima fica no perfil; sem teste, a estimativa 220 − idade, marcada como estimada (a idade não é guardada). Uma amostra conta até a seguinte, no máximo 60 s | Simples e conhecido; o aviso deixa claro que não é orientação médica | Aceita |
 | D-036 | 2026-12-22 | `minSdk` 26 (era 24, o padrão do Flutter) e `MainActivity` como `FlutterFragmentActivity`, exigidos pelo pacote `health`. O Android 7 deixa de ser atendido | Requisito do Health Connect no app | Aceita |
+| D-037 | 2026-12-24 | SenpAI Camera (F08-08 do Senpai-MS, issue #231 de lá, M1 a M5): usuário e senha novos a cada transmissão, com Digest para todos; só o próprio aparelho publica; só vídeo, sem microfone; H.264 Baseline; RTSP só por TCP. O codificador é autenticado no ANNOUNCE, e a conexão dele segue valendo | O vídeo ficava aberto a qualquer aparelho do Wi-Fi, e o WebRTC do navegador não aceita quadros B nem AAC. A RootEncoder 2.4.3 repete no SETUP e no RECORD o Digest do ANNOUNCE, que ali já não confere | Aceita |
 ## 4. Histórico de mudanças
 
 | Data | Mudança |
 |---|---|
+| 2026-12-24 | SenpAI Camera ajustada para a F08-08 do Senpai-MS (D-037): servidor RTSP separado em `RtspServer.kt`, com 17 testes unitários; permissão do microfone retirada do app; SDP provisório (`a=rtrmap`) removido, com 503 até o ANNOUNCE; endereço completo na tela, com o IP lido a cada início e cópia sensível. Validado no emulador (Android 17) com `ffprobe`, VLC 3.0.21 e MediaMTX 1.23.0: Constrained Baseline, sem quadros B e sem áudio; 401 sem senha ou com a senha anterior, 403 para ANNOUNCE de fora do loopback, 461 para UDP. **Falta o teste no celular real.** O retrato das rotas não mudou: espera o merge da F08-08b |
 | 2026-12-23 | Build no Windows, correção do registro de 2026-12-22: quem deixa as pastas somente leitura é a sincronização do Google Drive em `D:\Projetos`, não o AGP. O erro voltou em `packageDebugResources` (`AccessDeniedException`). Com o Drive pausado, a marcação parou; sem o atributo nas pastas de `build`, duas builds de debug seguidas e a tarefa `packageDebugResources` forçada passaram. Pendente: tirar o projeto do Drive, senão o erro pode voltar |
 | 2026-12-22 | Build no Windows: a mesclagem de assets do AGP 9.1 deixava as pastas de `build/app/intermediates/assets` somente leitura, e a build seguinte falhava em `cleanMergeDebugAssets` ("Unable to delete directory"). O `android/app/build.gradle.kts` tira esse atributo antes das tarefas de assets; três builds seguidas e o `flutter run` no emulador passaram |
 | 2026-12-22 | A4b ajustada no Senpai-MS (PR #170, merge `79c6ca2`) a pedido da revisão de arquitetura: SDK da Anthropic fora do ambiente de testes e do lockfile do CI, só na imagem da API; o `.venv-baseline` compartilhado voltou ao que era (os 6 pacotes instalados sem aprovação foram removidos) e o provedor real usa o `.venv-ia`. Nenhuma chamada à API real |

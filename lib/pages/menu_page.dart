@@ -77,14 +77,8 @@ class MenuPage extends StatelessWidget {
               icon: Icons.videocam_outlined,
               accentColor: SenpAiColors.indigoAizome,
               onTap: () async {
-                // Solicita permissões de Câmera e Microfone ao tocar na SenpAI Camera
-                Map<Permission, PermissionStatus> statuses = await [
-                  Permission.camera,
-                  Permission.microphone,
-                ].request();
-
-                if (statuses[Permission.camera] == PermissionStatus.granted &&
-                    statuses[Permission.microphone] == PermissionStatus.granted) {
+                // Só a câmera: a transmissão não tem áudio.
+                if (await Permission.camera.request().isGranted) {
                   const platform = MethodChannel('com.senpai.senpaimobile/rtsp');
                   try {
                     await platform.invokeMethod('openRtspCamera');
@@ -95,7 +89,7 @@ class MenuPage extends StatelessWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('É necessário conceder permissão para a Câmera e Microfone.'),
+                        content: Text('É necessário conceder permissão para a Câmera.'),
                         backgroundColor: SenpAiColors.indigoAizome,
                         behavior: SnackBarBehavior.floating,
                       ),

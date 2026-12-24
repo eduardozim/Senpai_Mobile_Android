@@ -6,8 +6,10 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Color
+import android.media.MediaCodecInfo
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.PersistableBundle
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
@@ -17,16 +19,9 @@ import android.widget.*
 import com.pedro.common.ConnectChecker
 import com.pedro.library.rtsp.RtspCamera2
 import com.pedro.library.view.OpenGlView
-import java.io.InputStream
-import java.io.OutputStream
+import java.io.IOException
 import java.net.NetworkInterface
-import java.net.ServerSocket
-import java.net.Socket
-import java.nio.charset.StandardCharsets
-import java.util.ArrayList
 import java.util.Collections
-import java.util.concurrent.CopyOnWriteArrayList
-import kotlin.concurrent.thread
 
 class RtspCameraActivity : Activity(), ConnectChecker {
 
@@ -35,17 +30,13 @@ class RtspCameraActivity : Activity(), ConnectChecker {
     private var isStreaming = false
     private var isVertical = true
     private var isLanternOn = false
-    private var localIp = "0.0.0.0"
 
     private lateinit var statusText: TextView
     private lateinit var playButton: ImageView
     private lateinit var urlCard: LinearLayout
     private lateinit var urlText: TextView
 
-    private var serverSocket: ServerSocket? = null
-    private var isServerRunning = false
-    private val viewerOutputs = CopyOnWriteArrayList<OutputStream>()
-    private var currentSdp = ""
+    private var rtspServer: RtspServer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,13 +44,10 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         // Request Runtime Permissions if not granted
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED ||
-                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf<String>(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO), 101)
+            if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf<String>(android.Manifest.permission.CAMERA), 101)
             }
         }
-
-        localIp = getLocalIpAddress()
 
         // Root FrameLayout (Modo Escuro SenpAI #101827)
         val rootLayout = FrameLayout(this)
@@ -155,19 +143,13 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         urlTitle.textSize = 11f
 
         urlText = TextView(this)
-        urlText.text = "rtsp://$localIp:8554/live"
         urlText.setTextColor(washiColor)
         urlText.textSize = 18f
         urlText.setPadding(0, 10, 0, 10)
-        urlText.setOnClickListener {
-            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val clip = ClipData.newPlainText("RTSP Link", urlText.text)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Link RTSP copiado!", Toast.LENGTH_SHORT).show()
-        }
+        urlText.setOnClickListener { copyUrl() }
 
         val urlTip = TextView(this)
-        urlTip.text = "* Servidor RTSP Nativo Ativo. Toque para copiar o link."
+        urlTip.text = "* Toque para copiar o link. A senha muda a cada transmissão."
         urlTip.setTextColor(secondaryDark)
         urlTip.textSize = 11f
 
@@ -240,205 +222,71 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         setContentView(rootLayout)
     }
 
-    private fun startRtspServer() {
-        if (isServerRunning) return
-        isServerRunning = true
-        currentSdp = "v=0\r\no=- 0 0 IN IP4 $localIp\r\ns=SenpAI RTSP Camera\r\nc=IN IP4 $localIp\r\nt=0 0\r\nm=video 0 RTP/AVP 96\r\na=rtrmap:96 H264/90000\r\na=fmtp:96 packetization-mode=1\r\na=control:streamid=0\r\nm=audio 0 RTP/AVP 97\r\na=rtrmap:97 MPEG4-GENERIC/32000/2\r\na=fmtp:97 profile-level-id=1; mode=AAC-hbr; config=1290; sizelength=13; indexlength=3; indexdeltalength=3\r\na=control:streamid=1\r\n"
-
-        thread {
-            try {
-                serverSocket = ServerSocket(8554)
-                while (isServerRunning) {
-                    val socket = serverSocket?.accept() ?: break
-                    handleRtspClient(socket)
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun handleRtspClient(socket: Socket) {
-        thread {
-            try {
-                val input = socket.getInputStream()
-                val output = socket.getOutputStream()
-                var isViewerRegistered = false
-
-                while (socket.isConnected && isServerRunning) {
-                    val req = readRtspRequest(input) ?: break
-
-                    if (req == "$") {
-                        // Binary RTP Interleaved frame
-                        val channel = input.read()
-                        val lenHigh = input.read()
-                        val lenLow = input.read()
-                        if (channel == -1 || lenHigh == -1 || lenLow == -1) break
-                        val length = (lenHigh shl 8) or lenLow
-                        val payload = ByteArray(length)
-                        var readBytes = 0
-                        while (readBytes < length) {
-                            val r = input.read(payload, readBytes, length - readBytes)
-                            if (r == -1) break
-                            readBytes += r
-                        }
-
-                        // Broadcast binary RTP frame to all active VLC/NVR viewer sockets
-                        if (viewerOutputs.isNotEmpty()) {
-                            val frameHeader = byteArrayOf(0x24.toByte(), channel.toByte(), lenHigh.toByte(), lenLow.toByte())
-                            for (vOut in viewerOutputs) {
-                                try {
-                                    vOut.write(frameHeader)
-                                    vOut.write(payload)
-                                    vOut.flush()
-                                } catch (_: Exception) {
-                                    viewerOutputs.remove(vOut)
-                                }
-                            }
-                        }
-                    } else {
-                        // Text RTSP Header command
-                        var cseq = "1"
-                        val cseqIdx = req.indexOf("CSeq:")
-                        if (cseqIdx != -1) {
-                            val endIdx = req.indexOf("\r\n", cseqIdx)
-                            if (endIdx != -1) {
-                                cseq = req.substring(cseqIdx + 5, endIdx).trim()
-                            }
-                        }
-
-                        // Read SDP body for ANNOUNCE if Content-Length present
-                        var requestBody = ""
-                        val clIdx = req.indexOf("Content-Length:")
-                        if (clIdx != -1) {
-                            val clEnd = req.indexOf("\r\n", clIdx)
-                            if (clEnd != -1) {
-                                val contentLenStr = req.substring(clIdx + 15, clEnd).trim()
-                                val contentLen = try { contentLenStr.toInt() } catch (e: Exception) { 0 }
-                                if (contentLen > 0) {
-                                    val bodyBytes = ByteArray(contentLen)
-                                    var rCount = 0
-                                    while (rCount < contentLen) {
-                                        val r = input.read(bodyBytes, rCount, contentLen - rCount)
-                                        if (r == -1) break
-                                        rCount += r
-                                    }
-                                    requestBody = java.lang.String(bodyBytes, StandardCharsets.UTF_8).toString()
-                                }
-                            }
-                        }
-
-                        if (req.indexOf("ANNOUNCE") == 0) {
-                            if (requestBody.length > 0) {
-                                currentSdp = requestBody
-                            }
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                        } else if (req.indexOf("OPTIONS") == 0) {
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nPublic: OPTIONS, DESCRIBE, SETUP, TEARDOWN, PLAY, PAUSE, ANNOUNCE, RECORD\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                        } else if (req.indexOf("DESCRIBE") == 0) {
-                            val sdpBytes = currentSdp.toByteArray(StandardCharsets.UTF_8)
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nContent-Type: application/sdp\r\nContent-Length: ${sdpBytes.size}\r\n\r\n$currentSdp"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                        } else if (req.indexOf("SETUP") == 0) {
-                            var streamId = "0"
-                            if (req.indexOf("streamid=1") != -1) streamId = "1"
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nTransport: RTP/AVP/TCP;unicast;interleaved=${if (streamId == "0") "0-1" else "2-3"}\r\nSession: 12345678\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                        } else if (req.indexOf("PLAY") == 0) {
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nSession: 12345678\r\nRange: npt=0.000-\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                            if (!isViewerRegistered) {
-                                viewerOutputs.add(output)
-                                isViewerRegistered = true
-                                runOnUiThread {
-                                    Toast.makeText(this, "Cliente VLC conectado!", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        } else if (req.indexOf("RECORD") == 0) {
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\nSession: 12345678\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                        } else if (req.indexOf("TEARDOWN") == 0) {
-                            val response = "RTSP/1.0 200 OK\r\nCSeq: $cseq\r\n\r\n"
-                            output.write(response.toByteArray(StandardCharsets.UTF_8))
-                            output.flush()
-                            break
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            } finally {
-                try { socket.close() } catch (_: Exception) {}
-            }
-        }
-    }
-
-    private fun readRtspRequest(input: InputStream): String? {
-        val bytes = ArrayList<Byte>()
-        while (true) {
-            val b = input.read()
-            if (b == -1) {
-                if (bytes.isEmpty()) return null
-                break
-            }
-            bytes.add(b.toByte())
-            val size = bytes.size
-            if (size == 1 && bytes.get(0) == 0x24.toByte()) {
-                return "$"
-            }
-            if (size >= 4 &&
-                bytes.get(size - 4) == 13.toByte() && bytes.get(size - 3) == 10.toByte() &&
-                bytes.get(size - 2) == 13.toByte() && bytes.get(size - 1) == 10.toByte()
-            ) {
-                break
-            }
-        }
-        val arr = ByteArray(bytes.size)
-        for (i in 0 until bytes.size) {
-            arr[i] = bytes.get(i)
-        }
-        return java.lang.String(arr, StandardCharsets.UTF_8).toString()
-    }
-
-    private fun stopRtspServer() {
-        isServerRunning = false
-        try {
-            serverSocket?.close()
-            serverSocket = null
-        } catch (_: Exception) {}
-        viewerOutputs.clear()
-    }
-
     private fun toggleStreaming() {
-        if (!isStreaming) {
-            startRtspServer()
-            if (rtspCamera2.prepareVideo(1280, 720, 30, 1200 * 1024, 0) && rtspCamera2.prepareAudio()) {
-                rtspCamera2.startStream("rtsp://127.0.0.1:8554/live")
-                isStreaming = true
-                statusText.text = "SERVIDOR RTSP ATIVO"
-                statusText.setTextColor(Color.GREEN)
-                playButton.setImageResource(android.R.drawable.ic_media_pause)
-                urlCard.visibility = View.VISIBLE
-            } else {
-                Toast.makeText(this, "Erro ao preparar codificador de vídeo/áudio", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            rtspCamera2.stopStream()
-            stopRtspServer()
-            isStreaming = false
-            statusText.text = "OFFLINE"
-            statusText.setTextColor(Color.WHITE)
-            playButton.setImageResource(android.R.drawable.ic_media_play)
-            urlCard.visibility = View.GONE
+        if (isStreaming) stopStreaming() else startStreaming()
+    }
+
+    private fun startStreaming() {
+        // Usuário e senha novos a cada transmissão.
+        val server = RtspServer(onViewerConnected = {
+            runOnUiThread { Toast.makeText(this, "Cliente conectado!", Toast.LENGTH_SHORT).show() }
+        })
+        try {
+            server.start(RTSP_PORT)
+        } catch (e: IOException) {
+            e.printStackTrace()
+            Toast.makeText(this, "Não foi possível abrir a porta $RTSP_PORT", Toast.LENGTH_SHORT).show()
+            return
         }
+        if (!prepareBaselineVideo()) {
+            server.stop()
+            Toast.makeText(this, "Erro ao preparar codificador de vídeo", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        rtspServer = server
+        rtspCamera2.streamClient.setOnlyVideo(true)
+        rtspCamera2.streamClient.setAuthorization(server.user, server.password)
+        rtspCamera2.startStream("rtsp://127.0.0.1:$RTSP_PORT/live")
+        isStreaming = true
+        // O IP muda com a rede: lido de novo a cada início.
+        urlText.text = server.url(getLocalIpAddress())
+        statusText.text = "SERVIDOR RTSP ATIVO"
+        statusText.setTextColor(Color.GREEN)
+        playButton.setImageResource(android.R.drawable.ic_media_pause)
+        urlCard.visibility = View.VISIBLE
+    }
+
+    private fun stopStreaming() {
+        if (!isStreaming) return
+        isStreaming = false
+        rtspCamera2.stopStream()
+        rtspServer?.stop()
+        rtspServer = null
+        urlText.text = ""
+        statusText.text = "OFFLINE"
+        statusText.setTextColor(Color.WHITE)
+        playButton.setImageResource(android.R.drawable.ic_media_play)
+        urlCard.visibility = View.GONE
+    }
+
+    /** H.264 Baseline, que não tem quadros B: o WebRTC do navegador não os aceita (F08-08, M4). */
+    private fun prepareBaselineVideo(): Boolean {
+        val profile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline
+        // 3.1 é o nível de 1280x720 a 30 fps. Se o aparelho o recusar, ele escolhe o nível, mas não o perfil.
+        return listOf(MediaCodecInfo.CodecProfileLevel.AVCLevel31, -1).any { level ->
+            rtspCamera2.prepareVideo(1280, 720, 30, 1200 * 1024, 2, 0, profile, level)
+        }
+    }
+
+    private fun copyUrl() {
+        val clip = ClipData.newPlainText("RTSP Link", urlText.text)
+        // A senha vai junto: o Android 13+ esconde a prévia do texto. Nos anteriores, a marca é ignorada.
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+        (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        Toast.makeText(this, "Link RTSP copiado!", Toast.LENGTH_SHORT).show()
     }
 
     private fun getLocalIpAddress(): String {
@@ -467,10 +315,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isStreaming) {
-            rtspCamera2.stopStream()
-            stopRtspServer()
-        }
+        stopStreaming()
     }
 
     // ConnectChecker callbacks
@@ -488,7 +333,10 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
     override fun onConnectionFailed(reason: String) {
         runOnUiThread {
-            Toast.makeText(this, "Erro no RTSP: $reason", Toast.LENGTH_SHORT).show()
+            if (isStreaming) {
+                stopStreaming()
+                Toast.makeText(this, "Erro no RTSP: $reason", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -498,7 +346,14 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         }
     }
 
-    override fun onAuthError() {}
+    override fun onAuthError() {
+        onConnectionFailed("autenticação recusada")
+    }
+
     override fun onAuthSuccess() {}
     override fun onNewBitrate(bitrate: Long) {}
+
+    private companion object {
+        const val RTSP_PORT = 8554
+    }
 }
