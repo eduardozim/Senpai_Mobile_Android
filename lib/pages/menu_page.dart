@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
+import 'configuracoes_page.dart';
 import 'tabata_page.dart';
 import 'treino/treino_home_page.dart';
 import 'welcome_page.dart';
@@ -72,6 +73,32 @@ class MenuPage extends StatelessWidget {
             ),
             _buildMenuCard(
               context,
+              title: 'Preparação Física',
+              subtitle: 'Agenda, fichas, catálogo e evolução',
+              icon: Icons.fitness_center_rounded,
+              accentColor: SenpAiColors.sucesso,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const TreinoHomePage()),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildMenuCard(
+              context,
+              title: 'Timer de Treino',
+              subtitle: 'Tabata e intervalos com alertas sonoros',
+              icon: Icons.timer_outlined,
+              accentColor: SenpAiColors.bambuEscuro,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const TabataPage()),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildMenuCard(
+              context,
               title: 'SenpAI Camera',
               subtitle: 'Transmitir vídeo RTSP (VLC / NVR)',
               icon: Icons.videocam_outlined,
@@ -101,38 +128,14 @@ class MenuPage extends StatelessWidget {
             const SizedBox(height: 12),
             _buildMenuCard(
               context,
-              title: 'Timer de Treino',
-              subtitle: 'Tabata e intervalos com alertas sonoros',
-              icon: Icons.timer_outlined,
-              accentColor: SenpAiColors.bambuEscuro,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const TabataPage()),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context,
-              title: 'Preparação Física',
-              subtitle: 'Agenda, fichas, catálogo e evolução',
-              icon: Icons.fitness_center_rounded,
-              accentColor: SenpAiColors.sucesso,
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const TreinoHomePage()),
-                );
-              },
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context,
               title: 'Configurações',
-              subtitle: 'Ajustes do sistema',
+              subtitle: 'Conta, relógio e backup',
               icon: Icons.settings_outlined,
               accentColor: SenpAiColors.neutro,
               onTap: () {
-                // TODO: Implement settings
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const ConfiguracoesPage()),
+                );
               },
             ),
             const SizedBox(height: 28),
