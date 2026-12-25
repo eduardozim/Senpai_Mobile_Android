@@ -8,21 +8,19 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.thread
 
 /**
  * Servidor RTSP da SenpAI Camera (F08-08): recebe o vídeo do codificador do próprio aparelho (ANNOUNCE/RECORD) e o
- * repassa a quem assiste (DESCRIBE/PLAY), só por TCP. Todos se autenticam por Digest, inclusive o codificador.
+ * repassa a quem assiste (DESCRIBE/PLAY), só por TCP. Não há usuário nem senha: qualquer aparelho da rede pode
+ * assistir. Publicar continua restrito ao próprio aparelho.
  *
- * Uma instância vale por uma transmissão: usuário e senha nascem com ela, e [stop] fecha todos os sockets.
+ * Uma instância vale por uma transmissão, e [stop] fecha todos os sockets.
  * Sem dependência do Android, para ser testado na JVM.
  */
 class RtspServer(
-    val user: String = randomAlphanumeric(8),
-    val password: String = randomAlphanumeric(20),
     private val isOwnDevice: (InetAddress) -> Boolean = { it.isLoopbackAddress },
     private val onViewerConnected: () -> Unit = {},
 ) {
@@ -38,7 +36,7 @@ class RtspServer(
 
     val port: Int get() = serverSocket?.localPort ?: -1
 
-    fun url(ip: String) = "rtsp://$user:$password@$ip:$port/live"
+    fun url(ip: String) = "rtsp://$ip:$port/live"
 
     /** Abre a porta antes de voltar: quem chama já pode conectar o codificador. Lança IOException se estiver ocupada. */
     fun start(port: Int) {
@@ -81,7 +79,6 @@ class RtspServer(
 
     private inner class Connection(private val socket: Socket) {
         private val writeLock = Any()
-        private val nonce = randomHex(16)
         private val session = randomHex(8)
         private var channels: Channels? = null
         private var recording = false
@@ -90,7 +87,7 @@ class RtspServer(
         fun run() {
             try {
                 socket.tcpNoDelay = true
-                socket.soTimeout = UNAUTHENTICATED_TIMEOUT_MS
+                socket.soTimeout = IDLE_TIMEOUT_MS
                 val input = BufferedInputStream(socket.getInputStream(), 64 * 1024)
                 while (running) {
                     val first = input.read()
@@ -171,16 +168,7 @@ class RtspServer(
                 reply(request, "200 OK", "Public: $METHODS")
                 return true
             }
-            // A RootEncoder calcula o Digest no ANNOUNCE e o repete no SETUP e no RECORD, onde ele já não confere.
-            // Por isso o codificador é autenticado no ANNOUNCE, e a conexão dele segue valendo.
             val isPublisher = synchronized(lock) { publisher === this }
-            if ((!isPublisher || request.method == "ANNOUNCE") &&
-                !DigestAuth.isValid(request.header("Authorization"), request.method, user, password, nonce)
-            ) {
-                reply(request, "401 Unauthorized", "WWW-Authenticate: ${DigestAuth.challenge(nonce)}")
-                return true
-            }
-            socket.soTimeout = 0
 
             when (request.method) {
                 "ANNOUNCE" -> announce(request)
@@ -188,6 +176,7 @@ class RtspServer(
                     !isPublisher -> reply(request, "403 Forbidden")
                     channels == null -> reply(request, NOT_VALID_IN_STATE)
                     else -> {
+                        socket.soTimeout = 0
                         recording = true
                         reply(request, "200 OK", "Session: $session")
                     }
@@ -211,6 +200,8 @@ class RtspServer(
                     synchronized(lock) { sdp } == null -> reply(request, NO_VIDEO_YET, "Retry-After: 1")
                     else -> {
                         reply(request, "200 OK", "Session: $session", "Range: npt=0.000-")
+                        // Só quem assiste ou transmite fica sem prazo: uma conexão parada não ocupa a vaga de outra.
+                        socket.soTimeout = 0
                         if (!playing) {
                             playing = true
                             onViewerConnected()
@@ -262,17 +253,12 @@ class RtspServer(
 
     companion object {
         private const val MAX_CONNECTIONS = 16
-        private const val UNAUTHENTICATED_TIMEOUT_MS = 10_000
+        private const val IDLE_TIMEOUT_MS = 10_000
         private const val NOT_VALID_IN_STATE = "455 Method Not Valid in This State"
         private const val NO_VIDEO_YET = "503 Service Unavailable"
         private const val METHODS =
             "OPTIONS, DESCRIBE, SETUP, PLAY, PAUSE, GET_PARAMETER, TEARDOWN, ANNOUNCE, RECORD"
-        private const val ALPHANUMERIC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
         private val random = SecureRandom()
-
-        /** Só letras e números: entra na URL sem precisar de escape. */
-        fun randomAlphanumeric(length: Int) =
-            String(CharArray(length) { ALPHANUMERIC[random.nextInt(ALPHANUMERIC.length)] })
 
         private fun randomHex(bytes: Int) = ByteArray(bytes).also(random::nextBytes).toHex()
 
@@ -316,30 +302,6 @@ internal class RtspRequest(
     val body: String,
 ) {
     fun header(name: String) = headers[name.lowercase()]
-}
-
-/** Digest MD5 sem qop (RFC 2069), a forma que a RootEncoder, o VLC e o MediaMTX entendem. */
-internal object DigestAuth {
-    private const val REALM = "SenpAI Camera"
-    private val parameter = Regex("""(\w+)\s*=\s*(?:"([^"]*)"|([^\s,]+))""")
-
-    // A RootEncoder só reconhece realm e nonce nesta ordem, separados por vírgula e espaço.
-    fun challenge(nonce: String) = "Digest realm=\"$REALM\", nonce=\"$nonce\""
-
-    fun response(method: String, uri: String, user: String, password: String, nonce: String) =
-        md5("${md5("$user:$REALM:$password")}:$nonce:${md5("$method:$uri")}")
-
-    /** A uri vem do cabeçalho: há clientes que assinam o SETUP com o endereço base, e o servidor só tem um vídeo. */
-    fun isValid(header: String?, method: String, user: String, password: String, nonce: String): Boolean {
-        if (header == null || !header.startsWith("Digest ", ignoreCase = true)) return false
-        val sent = parameter.findAll(header.substring(7))
-            .associate { it.groupValues[1].lowercase() to it.groupValues[2].ifEmpty { it.groupValues[3] } }
-        if (sent["username"] != user || sent["nonce"] != nonce) return false
-        val expected = response(method, sent["uri"] ?: return false, user, password, nonce)
-        return MessageDigest.isEqual(expected.toByteArray(), sent["response"].orEmpty().lowercase().toByteArray())
-    }
-
-    private fun md5(text: String) = MessageDigest.getInstance("MD5").digest(text.toByteArray()).toHex()
 }
 
 private const val MAX_HEADER_BYTES = 16 * 1024

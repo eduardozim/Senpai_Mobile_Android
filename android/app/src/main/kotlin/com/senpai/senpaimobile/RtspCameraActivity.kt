@@ -9,7 +9,6 @@ import android.graphics.Color
 import android.media.MediaCodecInfo
 import android.net.wifi.WifiManager
 import android.os.Bundle
-import android.os.PersistableBundle
 import android.text.format.Formatter
 import android.view.Gravity
 import android.view.View
@@ -149,7 +148,7 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         urlText.setOnClickListener { copyUrl() }
 
         val urlTip = TextView(this)
-        urlTip.text = "* Toque para copiar o link. A senha muda a cada transmissão."
+        urlTip.text = "* Sem senha: qualquer pessoa neste Wi-Fi pode ver a câmera. Toque para copiar."
         urlTip.setTextColor(secondaryDark)
         urlTip.textSize = 11f
 
@@ -227,7 +226,6 @@ class RtspCameraActivity : Activity(), ConnectChecker {
     }
 
     private fun startStreaming() {
-        // Usuário e senha novos a cada transmissão.
         val server = RtspServer(onViewerConnected = {
             runOnUiThread { Toast.makeText(this, "Cliente conectado!", Toast.LENGTH_SHORT).show() }
         })
@@ -246,7 +244,6 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         rtspServer = server
         rtspCamera2.streamClient.setOnlyVideo(true)
-        rtspCamera2.streamClient.setAuthorization(server.user, server.password)
         rtspCamera2.startStream("rtsp://127.0.0.1:$RTSP_PORT/live")
         isStreaming = true
         // O IP muda com a rede: lido de novo a cada início.
@@ -281,10 +278,6 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
     private fun copyUrl() {
         val clip = ClipData.newPlainText("RTSP Link", urlText.text)
-        // A senha vai junto: o Android 13+ esconde a prévia do texto. Nos anteriores, a marca é ignorada.
-        clip.description.extras = PersistableBundle().apply {
-            putBoolean("android.content.extra.IS_SENSITIVE", true)
-        }
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         Toast.makeText(this, "Link RTSP copiado!", Toast.LENGTH_SHORT).show()
     }

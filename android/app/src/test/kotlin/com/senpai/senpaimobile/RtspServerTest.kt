@@ -11,7 +11,6 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,16 +39,10 @@ class RtspServerTest {
         val socket = Socket("127.0.0.1", server.port).apply { soTimeout = 5_000 }
         val input = DataInputStream(socket.getInputStream().buffered())
         val uri = "rtsp://127.0.0.1:${server.port}/live"
-        var nonce = ""
         private var cseq = 0
 
-        fun send(method: String, headers: List<String> = emptyList(), body: String = "", password: String? = server.password) {
+        fun send(method: String, headers: List<String> = emptyList(), body: String = "") {
             val lines = mutableListOf("$method $uri RTSP/1.0", "CSeq: ${++cseq}")
-            if (password != null && nonce.isNotEmpty()) {
-                val response = DigestAuth.response(method, uri, server.user, password, nonce)
-                lines += "Authorization: Digest username=\"${server.user}\", realm=\"SenpAI Camera\", " +
-                    "nonce=\"$nonce\", uri=\"$uri\", response=\"$response\""
-            }
             lines += headers
             if (body.isNotEmpty()) lines += "Content-Length: ${body.toByteArray().size}"
             socket.getOutputStream().write((lines.joinToString("\r\n") + "\r\n\r\n" + body).toByteArray())
@@ -64,16 +57,9 @@ class RtspServerTest {
             return Response(head.substring(9, 12).toInt(), head.toString(), String(body))
         }
 
-        fun ask(method: String, vararg headers: String, body: String = "", password: String? = server.password): Response {
-            send(method, headers.toList(), body, password)
+        fun ask(method: String, vararg headers: String, body: String = ""): Response {
+            send(method, headers.toList(), body)
             return read()
-        }
-
-        fun login(): Client {
-            val challenge = ask("DESCRIBE", password = null)
-            assertEquals(401, challenge.status)
-            nonce = Regex("nonce=\"(\\w+)\"").find(challenge.head)!!.groupValues[1]
-            return this
         }
 
         fun frame(channel: Int, payload: ByteArray) {
@@ -90,65 +76,52 @@ class RtspServerTest {
         fun isClosed() = try { input.read() == -1 } catch (_: SocketException) { true }
     }
 
-    /** Como a RootEncoder: vídeo nos canais 2-3, e o Digest do ANNOUNCE não vale para os outros comandos. */
-    private fun publisher(server: RtspServer): Client = client(server).login().apply {
+    /** Como a RootEncoder: vídeo nos canais 2-3. */
+    private fun publisher(server: RtspServer): Client = client(server).apply {
         assertEquals(200, ask("ANNOUNCE", body = ANNOUNCED).status)
-        assertEquals(200, ask("SETUP", "Transport: RTP/AVP/TCP;unicast;interleaved=2-3;mode=record", password = "x").status)
-        assertEquals(200, ask("RECORD", password = "x").status)
+        assertEquals(200, ask("SETUP", "Transport: RTP/AVP/TCP;unicast;interleaved=2-3;mode=record").status)
+        assertEquals(200, ask("RECORD").status)
     }
 
-    private fun viewer(server: RtspServer, channels: String = "0-1"): Client = client(server).login().apply {
+    private fun viewer(server: RtspServer, channels: String = "0-1"): Client = client(server).apply {
         assertEquals(200, ask("DESCRIBE").status)
         assertEquals(200, ask("SETUP", "Transport: RTP/AVP/TCP;unicast;interleaved=$channels").status)
         assertEquals(200, ask("PLAY").status)
     }
 
     @Test
-    fun `credenciais sao alfanumericas e mudam a cada transmissao`() {
-        val a = RtspServer()
-        val b = RtspServer()
-        for (value in listOf(a.user, a.password)) assertTrue(value.matches(Regex("[A-Za-z0-9]{8,}")))
-        assertNotEquals(a.user, b.user)
-        assertNotEquals(a.password, b.password)
-    }
-
-    @Test
-    fun `url leva usuario, senha, ip e porta`() {
+    fun `url leva so ip e porta`() {
         val server = server()
-        assertEquals("rtsp://${server.user}:${server.password}@10.0.0.7:${server.port}/live", server.url("10.0.0.7"))
+        assertEquals("rtsp://10.0.0.7:${server.port}/live", server.url("10.0.0.7"))
     }
 
     @Test
-    fun `sem Digest valido todos recebem 401, menos no OPTIONS`() {
-        val client = client(server())
-        assertEquals(200, client.ask("OPTIONS").status)
-        for (method in listOf("DESCRIBE", "SETUP", "PLAY", "ANNOUNCE", "RECORD", "GET_PARAMETER", "TEARDOWN")) {
-            assertEquals(method, 401, client.ask(method, password = null).status)
-        }
-        client.login()
-        assertEquals(401, client.ask("DESCRIBE", password = "errada").status)
-        assertEquals(503, client.ask("DESCRIBE").status)
-    }
-
-    @Test
-    fun `nonce de outra conexao nao vale`() {
+    fun `assistir nao pede usuario e senha, e um cabecalho de autenticacao e ignorado`() {
         val server = server()
-        val first = client(server).login()
-        val second = client(server).login()
-        second.nonce = first.nonce
-        assertEquals(401, second.ask("DESCRIBE").status)
+        publisher(server)
+        val answer = client(server).ask("DESCRIBE")
+        assertEquals(200, answer.status)
+        assertNull(answer.header("WWW-Authenticate"))
+        assertEquals(200, client(server).ask("DESCRIBE", "Authorization: Basic eDp5").status)
+        viewer(server)
     }
 
     @Test
-    fun `desafio segue o formato que a RootEncoder reconhece`() {
-        val challenge = client(server()).ask("DESCRIBE", password = null).header("WWW-Authenticate")!!
-        assertTrue(Regex("realm=\"(.+)\",\\s+nonce=\"(\\w+)\"").containsMatchIn(challenge))
+    fun `quem so consulta e fica parado e desconectado, e quem assiste nao`() {
+        val server = server()
+        publisher(server)
+        val watching = viewer(server)
+        val idle = client(server)
+        assertEquals(200, idle.ask("DESCRIBE").status)
+        idle.socket.soTimeout = 15_000
+        assertTrue(idle.isClosed())
+        assertEquals(200, watching.ask("GET_PARAMETER").status)
     }
 
     @Test
     fun `ANNOUNCE e RECORD so do proprio aparelho`() {
         val server = server(ownDevice = { false })
-        val client = client(server).login()
+        val client = client(server)
         assertEquals(403, client.ask("ANNOUNCE", body = ANNOUNCED).status)
         client.ask("SETUP", "Transport: RTP/AVP/TCP;unicast;interleaved=0-1")
         assertEquals(403, client.ask("RECORD").status)
@@ -157,20 +130,20 @@ class RtspServerTest {
 
     @Test
     fun `por padrao so o loopback publica`() {
-        assertEquals(200, client(RtspServer().also { it.start(0); servers += it }).login().ask("ANNOUNCE", body = ANNOUNCED).status)
+        assertEquals(200, client(RtspServer().also { it.start(0); servers += it }).ask("ANNOUNCE", body = ANNOUNCED).status)
     }
 
     @Test
     fun `segundo codificador e recusado`() {
         val server = server()
         publisher(server)
-        assertEquals(403, client(server).login().ask("ANNOUNCE", body = ANNOUNCED).status)
+        assertEquals(403, client(server).ask("ANNOUNCE", body = ANNOUNCED).status)
     }
 
     @Test
     fun `DESCRIBE responde 503 ate o ANNOUNCE e depois so o video`() {
         val server = server()
-        val viewer = client(server).login()
+        val viewer = client(server)
         assertEquals(503, viewer.ask("DESCRIBE").status)
         publisher(server)
         val answer = viewer.ask("DESCRIBE")
@@ -187,14 +160,14 @@ class RtspServerTest {
     @Test
     fun `ANNOUNCE sem video e recusado`() {
         assertNull(RtspServer.videoSdp("v=0\r\nm=audio 0 RTP/AVP 97\r\na=rtpmap:97 MPEG4-GENERIC/32000/2\r\n"))
-        assertEquals(400, client(server()).login().ask("ANNOUNCE", body = "v=0\r\n").status)
+        assertEquals(400, client(server()).ask("ANNOUNCE", body = "v=0\r\n").status)
     }
 
     @Test
     fun `transporte UDP recebe 461 e TCP usa os canais pedidos`() {
         val server = server()
         publisher(server)
-        val client = client(server).login()
+        val client = client(server)
         assertEquals(461, client.ask("SETUP", "Transport: RTP/AVP;unicast;client_port=5000-5001").status)
         assertEquals(461, client.ask("SETUP").status)
         val answer = client.ask("SETUP", "Transport: RTP/AVP/TCP;unicast;interleaved=6-7")
@@ -282,9 +255,9 @@ class RtspServerTest {
         val server = server()
         val publisher = publisher(server)
         val viewer = viewer(server)
-        publisher.ask("TEARDOWN", password = "x")
+        publisher.ask("TEARDOWN")
         assertTrue(viewer.isClosed())
-        assertEquals(503, client(server).login().ask("DESCRIBE").status)
+        assertEquals(503, client(server).ask("DESCRIBE").status)
     }
 
     @Test

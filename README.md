@@ -36,14 +36,14 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 * **Servidor e Relay RTSP 1.0**:
   * Escuta na porta padrão **8554**.
   * Código em `RtspServer.kt`, sem dependência do Android; testes em `android/app/src/test/` (`cd android && ./gradlew :app:testDebugUnitTest`).
-  * Usuário e senha alfanuméricos novos a cada transmissão, com autenticação Digest. Só o `OPTIONS` responde sem senha.
+  * Sem usuário e senha: qualquer aparelho na mesma rede pode assistir enquanto a câmera transmite. Use só numa rede de confiança.
   * Só o próprio aparelho publica vídeo (`ANNOUNCE`, `RECORD` e quadros).
   * `DESCRIBE` responde `503` até o codificador anunciar o vídeo; o SDP leva os parâmetros reais (SPS/PPS).
   * Só TCP (RTP intercalado): pedido de UDP recebe `461`, e os canais seguem o `SETUP` de cada cliente.
   * Repassa os pacotes RTP a clientes como VLC, MediaMTX, OBS ou gravadores NVR. Parar a transmissão fecha todas as conexões.
 * **URL de Conexão na Rede Local**:
   ```text
-  rtsp://<usuario>:<senha>@<IP-DO-CELULAR>:8554/live
+  rtsp://<IP-DO-CELULAR>:8554/live
   ```
 
 ### Controles e Interface Otimizados
@@ -53,7 +53,7 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 * **Lanterna / Flash (140x140px)**: Liga ou desliga o LED da câmera.
 * **Trocar Câmera (110x110px)**: Alterna entre a câmera traseira e frontal.
 * **Fechar (110x110px)**: Retorna ao menu do aplicativo Flutter.
-* **Cópia do Link**: Toque no endereço RTSP para copiar a URL com usuário e senha. A cópia é marcada como sensível: o Android 13 ou mais novo esconde a prévia.
+* **Cópia do Link**: Toque no endereço RTSP para copiar a URL.
 
 ---
 
@@ -133,7 +133,7 @@ Os arquivos ficam em `build/app/outputs/flutter-apk/`:
 5. Vá em `Mídia` -> `Abrir Transmissão de Rede` (Ctrl + N).
 6. Digite a URL exibida no aplicativo, por exemplo:
    ```text
-   rtsp://Ab3dE9xQ:k2Jm8Zt4Rw6Yp1Ns5Hc7@192.168.100.171:8554/live
+   rtsp://192.168.100.171:8554/live
    ```
-   O usuário e a senha mudam a cada transmissão.
+   Não há usuário nem senha.
 7. Clique em **Reproduzir**.
