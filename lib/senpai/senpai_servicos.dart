@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../treino/ia/servico_ia.dart';
 import '../treino/treino_servicos.dart';
+import 'anuncio_camera.dart';
 import 'backup_nuvem.dart';
+import 'canal_camera.dart';
 import 'cliente_senpai.dart';
 import 'cofre.dart';
 import 'config_senpai.dart';
@@ -35,6 +37,14 @@ class SenpaiServicos {
   late final ServicoIa ia = ServicoIaSenpai(cliente, tarefas);
   late final backup = BackupNuvem(cliente, () => TreinoServicos.instancia.exportacao);
 
+  /// Este celular como câmera da conta. A câmera pode ser aberta antes de
+  /// qualquer tela da conta, então a configuração é lida aqui.
+  late final camera = AnuncioCamera(cliente, aparelhoCamera, conectada: () async {
+    await carregar();
+    return _config.configurado && await conta.conectada();
+  });
+  final AparelhoCamera aparelhoCamera;
+
   /// Espera entre as consultas de uma tarefa (curta nos testes).
   final Duration intervaloTarefas;
 
@@ -43,6 +53,7 @@ class SenpaiServicos {
     required http.Client cliente,
     required ConfigSenpai config,
     this.intervaloTarefas = const Duration(seconds: 2),
+    this.aparelhoCamera = const CanalCamera(),
   })
       : httpCliente = cliente,
         _config = config; // ignore: prefer_initializing_formals

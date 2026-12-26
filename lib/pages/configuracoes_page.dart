@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../senpai/anuncio_camera.dart';
+import '../senpai/senpai_servicos.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
 import 'treino/conta_senpai_page.dart';
@@ -30,6 +32,8 @@ class ConfiguracoesPage extends StatelessWidget {
               onTap: () => abrir(const ContaSenpaiPage()),
             ),
           ]),
+          const CabecalhoSecao('SenpAI Camera'),
+          const _Secao([_ItemNomeCelular()]),
           const CabecalhoSecao('Saúde'),
           _Secao([
             _Item(
@@ -65,6 +69,81 @@ class ConfiguracoesPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nome com que este celular aparece na conta (M9).
+class _ItemNomeCelular extends StatefulWidget {
+  const _ItemNomeCelular();
+
+  @override
+  State<_ItemNomeCelular> createState() => _ItemNomeCelularState();
+}
+
+class _ItemNomeCelularState extends State<_ItemNomeCelular> {
+  final _camera = SenpaiServicos.instancia.camera;
+  String _nome = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _ler();
+  }
+
+  Future<void> _ler() async {
+    final nome = await _camera.nome();
+    if (mounted) setState(() => _nome = nome);
+  }
+
+  Future<void> _editar() async {
+    final novo = await showDialog<String>(context: context, builder: (_) => _DialogoNome(_nome));
+    if (novo == null) return;
+    await _camera.definirNome(novo);
+    await _ler();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Item(
+        icone: Icons.videocam_outlined,
+        titulo: 'Nome deste celular',
+        descricao: _nome,
+        onTap: _editar,
+      );
+}
+
+class _DialogoNome extends StatefulWidget {
+  final String nome;
+  const _DialogoNome(this.nome);
+
+  @override
+  State<_DialogoNome> createState() => _DialogoNomeState();
+}
+
+class _DialogoNomeState extends State<_DialogoNome> {
+  late final _texto = TextEditingController(text: widget.nome);
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Nome deste celular'),
+        content: TextField(
+          controller: _texto,
+          autofocus: true,
+          maxLength: AnuncioCamera.nomeMaximo,
+          decoration: const InputDecoration(
+            helperText: 'Aparece na sua conta, ao escolher a câmera da luta. Vazio volta ao modelo.',
+            helperMaxLines: 3,
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCELAR')),
+          FilledButton(onPressed: () => Navigator.pop(context, _texto.text), child: const Text('SALVAR')),
+        ],
+      );
 }
 
 class _Secao extends StatelessWidget {

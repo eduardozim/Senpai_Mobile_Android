@@ -47,6 +47,11 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
   * Na pausa, `DESCRIBE` recebe `503`. Numa pausa longa o Android pode congelar o app, e o cliente recebe tempo esgotado: quem reconecta deve tratar os dois casos.
   * Se a câmera não voltar (ocupada, bloqueada ou sem permissão), a transmissão é encerrada com um aviso.
   * Só o botão de parar ou fechar a tela da câmera encerra o servidor.
+* **Celular na conta SenpAI** (opcional):
+  * Com a conta aberta em **Configurações > Conta SenpAI**, ligar a câmera anuncia este celular ao Senpai-MS, para a luta ao vivo usá-lo sem digitar IP e porta. O cartão na tela mostra a situação.
+  * O anúncio leva nome, estado, IP e porta. Ele é renovado enquanto a câmera está ligada, acompanha a pausa e a troca de Wi-Fi e é retirado ao parar.
+  * O nome é editável em **Configurações > Nome deste celular**; o padrão é o modelo do aparelho.
+  * Sem conta ou sem servidor, a câmera funciona igual pelo endereço abaixo.
 * **URL de Conexão na Rede Local**:
   ```text
   rtsp://<IP-DO-CELULAR>:8554/live

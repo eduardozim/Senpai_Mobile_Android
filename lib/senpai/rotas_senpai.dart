@@ -55,11 +55,16 @@ abstract final class RotasSenpai {
   static const lerFicha = RotaSenpai('POST', '/api/v1/me/preparacao/ia/leituras', _e);
   static const usoIa = RotaSenpai('GET', '/api/v1/me/preparacao/ia/uso', _p);
 
+  // Celular na conta como câmera da luta ao vivo (F08-08f do Senpai-MS).
+  static const anunciarCamera = RotaSenpai('PUT', '/api/v1/me/cameras/{camera_id}', _e);
+  static const desligarCamera = RotaSenpai('DELETE', '/api/v1/me/cameras/{camera_id}', _e);
+
   static const todas = [
     login, mfaVerificar, logout, eu, //
     termos, consentimentos, consentir, revogarConsentimento,
     tarefa, cancelarTarefa,
     versaoBackup, baixarBackup, enviarBackup,
     declararFoto, concluirFoto, gerarFicha, lerFicha, usoIa,
+    anunciarCamera, desligarCamera,
   ];
 }

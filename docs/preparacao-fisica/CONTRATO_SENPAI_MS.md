@@ -139,7 +139,22 @@ Acima do limite, a tarefa responde `429 limite-ia` com `Retry-After`.
 - Só a própria pessoa lê e grava. O backup entra na exportação de dados e sai na exclusão da conta. Menor de idade: `403 consentimento-do-responsavel`.
 - **Conflito:** outro celular enviou depois. O kendoca escolhe entre substituir o que está na nuvem e baixar primeiro. Baixar **junta** o backup com os dados do celular e não apaga nada (D-018).
 
-## 9. Versionamento
+## 9. Celular na conta como câmera (F08-08f do Senpai-MS, issue #256, PR #257)
+
+> No `main` do Senpai-MS desde 2026-12-26 (merge `c563586`). Exige `SENPAI_API_CLIENTE_MOBILE=1` e o gateway ligado.
+
+| Rota | Corpo | Resposta |
+|---|---|---|
+| `PUT /me/cameras/{camera_id}` | `{"nome","estado","ip","porta"}`; `estado` ∈ `pronta \| pausada`; `nome` até 40 caracteres; `porta` de 1024 a 65535 | `{"renovar_em_s","expira_em","em_uso"}` |
+| `DELETE /me/cameras/{camera_id}` | | 204 |
+
+- `camera_id` é um UUID sorteado na instalação, fora do backup do Android.
+- O app anuncia ao ligar (com o vídeo já saindo), pausar, voltar e trocar de IP, e renova a cada `renovar_em_s`. Sem renovação por 45 s, a câmera sai da lista.
+- Um pedido por vez, sempre com o estado mais novo: o `DELETE` sai depois do último `PUT`.
+- Erros: 401 para de tentar e pede login. `403 so-no-app`, `409 limite-cameras`, `422 endereco-recusado` e 503 mostram o motivo, e o app tenta de novo no prazo da renovação. Sem resposta, tenta de novo em 5 s.
+- Numa pausa longa, o Android congela o app e a renovação para: a câmera sai da lista e reaparece na volta.
+
+## 10. Versionamento
 
 - `versao` no corpo dos pedidos de IA. Mudança incompatível = versão 2, e o servidor aceita as duas durante a transição.
 - Campos novos opcionais não mudam a versão. O app ignora campos que não conhece.

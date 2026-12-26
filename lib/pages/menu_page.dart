@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../senpai/canal_camera.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
 import 'configuracoes_page.dart';
@@ -106,9 +107,8 @@ class MenuPage extends StatelessWidget {
               onTap: () async {
                 // Só a câmera: a transmissão não tem áudio.
                 if (await Permission.camera.request().isGranted) {
-                  const platform = MethodChannel('com.senpai.senpaimobile/rtsp');
                   try {
-                    await platform.invokeMethod('openRtspCamera');
+                    await CanalCamera.abrir();
                   } on PlatformException catch (e) {
                     debugPrint("Erro ao abrir câmera RTSP: '${e.message}'.");
                   }

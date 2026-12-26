@@ -7,6 +7,11 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.media.MediaCodecInfo
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.os.Handler
@@ -45,6 +50,16 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     private lateinit var flashBtn: ImageView
     private lateinit var urlCard: LinearLayout
     private lateinit var urlText: TextView
+    private lateinit var accountText: TextView
+
+    private var localIp = NO_IP
+    private val refreshAddress = Runnable { updateAddress() }
+
+    // Só Wi-Fi, mesmo sem internet: é por ele que o vídeo sai.
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onLinkPropertiesChanged(network: Network, properties: LinkProperties) = networkChanged()
+        override fun onLost(network: Network) = networkChanged()
+    }
 
     private var rtspServer: RtspServer? = null
 
@@ -165,6 +180,13 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         urlTip.setTextColor(secondaryDark)
         urlTip.textSize = 11f
 
+        accountText = TextView(this)
+        accountText.setTextColor(washiColor)
+        accountText.textSize = 16f
+        accountText.gravity = Gravity.CENTER
+        accountText.setPadding(0, 0, 0, 16)
+
+        urlCard.addView(accountText)
         urlCard.addView(urlTitle)
         urlCard.addView(urlText)
         urlCard.addView(urlTip)
@@ -267,7 +289,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
             return fail("Erro ao abrir a câmera")
         }
         // O IP muda com a rede: lido de novo a cada início e a cada volta.
-        urlText.text = server.url(getLocalIpAddress())
+        localIp = getLocalIpAddress()
+        showAddress(server)
         updateControls()
         failUnlessPublishing("Erro ao transmitir: a câmera não enviou vídeo", START_TIMEOUT_MS)
     }
@@ -279,6 +302,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
             handler.removeCallbacksAndMessages(null)
             rtspCamera2.stopStream()
             rtspServer?.disconnectAll()
+            announce("pausada")
         }
         closeCamera()
         updateControls()
@@ -297,7 +321,42 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         if (rtspCamera2.isStreaming) rtspCamera2.stopStream()
         rtspServer?.stop()
         rtspServer = null
+        announce("desligada")
         updateControls()
+    }
+
+    /** O lado Flutter leva o estado à conta SenpAI. O vídeo não depende disso. */
+    private fun announce(cameraState: String) {
+        CameraBridge.onCameraChanged?.invoke(cameraState, localIp, RTSP_PORT)
+    }
+
+    private fun announceReady() {
+        if (state == State.LIVE && rtspServer?.isPublishing == true) announce("pronta")
+    }
+
+    // Chega em outra thread, e às vezes antes de o WifiManager ter o IP novo.
+    private fun networkChanged() {
+        handler.removeCallbacks(refreshAddress)
+        handler.postDelayed(refreshAddress, NETWORK_SETTLE_MS)
+    }
+
+    /** O Wi-Fi mudou com a câmera ligada: o endereço na tela e o anúncio seguem o IP novo. */
+    private fun updateAddress() {
+        val server = rtspServer ?: return
+        val ip = getLocalIpAddress()
+        if (state != State.LIVE || ip == localIp) return
+        localIp = ip
+        showAddress(server)
+        announceReady()
+    }
+
+    private fun showAddress(server: RtspServer) {
+        urlText.text = if (localIp == NO_IP) "Sem Wi-Fi" else server.url(localIp)
+    }
+
+    private fun showAccountStatus(text: String) {
+        accountText.text = text
+        accountText.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /** O stopStream da RootEncoder deixa a prévia, e com ela a câmera, aberta. */
@@ -357,6 +416,10 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     override fun onStart() {
         super.onStart()
         isVisible = true
+        CameraBridge.onAccountStatus = ::showAccountStatus
+        showAccountStatus(CameraBridge.accountStatus)
+        val wifi = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(wifi, networkCallback)
         resumeStreaming()
     }
 
@@ -370,6 +433,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     override fun onStop() {
         super.onStop()
         isVisible = false
+        CameraBridge.onAccountStatus = null
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         pauseStreaming()
     }
 
@@ -412,6 +477,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     }
 
     private fun copyUrl() {
+        if (localIp == NO_IP) return
         val clip = ClipData.newPlainText("RTSP Link", urlText.text)
         (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
         Toast.makeText(this, "Link RTSP copiado!", Toast.LENGTH_SHORT).show()
@@ -427,6 +493,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
             val netInterfaces = NetworkInterface.getNetworkInterfaces()
             if (netInterfaces != null) {
                 for (networkInterface in Collections.list(netInterfaces)) {
+                    // O IP da rede móvel não serve: ninguém no Wi-Fi chega a ele.
+                    if (LOCAL_INTERFACES.none { networkInterface.name.startsWith(it) }) continue
                     for (address in Collections.list(networkInterface.inetAddresses)) {
                         val host = address.hostAddress
                         if (!address.isLoopbackAddress && !host.isNullOrEmpty() && !host.contains(':')) {
@@ -438,7 +506,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         } catch (e: Exception) {
             e.printStackTrace()
         }
-        return "0.0.0.0"
+        return NO_IP
     }
 
     override fun onDestroy() {
@@ -456,6 +524,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     override fun onConnectionSuccess() {
         runOnUiThread {
             requestKeyFrame()
+            announceReady()
             Toast.makeText(this, "Servidor RTSP transmitindo!", Toast.LENGTH_SHORT).show()
         }
     }
@@ -482,6 +551,11 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         const val START_TIMEOUT_MS = 8_000L
         const val CONNECTION_GRACE_MS = 3_000L
         const val CAMERA_LOST_DELAY_MS = 1_500L
+        const val NETWORK_SETTLE_MS = 500L
+        const val NO_IP = "0.0.0.0"
+
+        // Wi-Fi, ponto de acesso do próprio celular e cabo de rede.
+        val LOCAL_INTERFACES = listOf("wlan", "swlan", "ap", "softap", "eth")
         val WASHI = Color.parseColor("#F4F0E8")
         val BAMBOO = Color.parseColor("#C8A97E")
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -34,6 +35,16 @@ class ServidorFalso {
   Map<String, dynamic> respostaFicha = {};
   Map<String, dynamic> respostaLeitura = {};
   String? falhaIa;
+
+  /// Câmeras anunciadas (id -> último anúncio).
+  final cameras = <String, Map<String, dynamic>>{};
+  bool cameraEmUso = false;
+
+  /// Recusa os anúncios de câmera com este erro.
+  (int, String)? falhaCamera;
+
+  /// Prende os pedidos de câmera até completar (rede lenta).
+  Completer<void>? travaCamera;
 
   Map<String, dynamic>? backup;
   int _versao = 0;
@@ -112,6 +123,18 @@ class ServidorFalso {
     if (m == 'POST' && caminho == '/api/v1/auth/logout') {
       sessoes.remove(t);
       return http.Response('', 204);
+    }
+    if (caminho.startsWith('/api/v1/me/cameras/')) {
+      await travaCamera?.future;
+      if (r.headers['X-Senpai-Cliente'] != 'senpai-mobile') return _problema(403, 'so-no-app');
+      if (falhaCamera case (final status, final codigo)) return _problema(status, codigo);
+      final id = caminho.split('/').last;
+      if (m == 'DELETE') {
+        cameras.remove(id);
+        return http.Response('', 204);
+      }
+      cameras[id] = corpo as Map<String, dynamic>;
+      return _json(200, {'renovar_em_s': 15, 'expira_em': '2026-12-26T12:00:45Z', 'em_uso': cameraEmUso});
     }
     if (m == 'GET' && caminho == '/api/v1/me/consentimentos') return _json(200, consentimentos);
     if (m == 'POST' && caminho == '/api/v1/me/consentimentos') {
