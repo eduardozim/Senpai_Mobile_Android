@@ -30,7 +30,7 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 ### Características Técnicas
 
-* **Codificação de Vídeo**: H.264 Baseline, sem quadros B (1280x720 @ 30 FPS), com aceleração de hardware via GPU.
+* **Codificação de Vídeo**: H.264 Baseline, sem quadros B (1280x720 @ 30 FPS com o celular deitado, 720x1280 em pé), com aceleração de hardware via GPU.
 * **Sem áudio**: o app não usa nem pede o microfone.
 * **Preview em Tempo Real**: `OpenGlView` com aceleração OpenGL ES.
 * **Servidor e Relay RTSP 1.0**:
@@ -60,7 +60,7 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 ### Controles e Interface Otimizados
 
 * **Ícone Play / Stop (200x200px)**: Inicia ou encerra a transmissão RTSP.
-* **Girar Tela (140x140px)**: Alterna a orientação da câmera entre Retrato e Paisagem.
+* **Girar Tela (140x140px)**: Antes do Play, a tela acompanha o celular sozinha. Transmitindo, a posição fica travada: vire o celular e toque no botão para o vídeo recomeçar na posição nova (quem assiste é desconectado).
 * **Lanterna / Flash (140x140px)**: Liga ou desliga o LED da câmera. O ícone fica bambu com o LED ligado, e a pausa apaga o LED.
 * **Trocar Câmera (110x110px)**: Alterna entre a câmera traseira e frontal.
 * **Fechar (110x110px)**: Retorna ao menu do aplicativo Flutter.

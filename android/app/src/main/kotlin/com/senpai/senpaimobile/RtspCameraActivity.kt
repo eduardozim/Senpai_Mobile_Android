@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.Looper
 import android.text.format.Formatter
 import android.view.Gravity
+import android.view.OrientationEventListener
 import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
@@ -43,7 +44,19 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     private var isVisible = false
     private var isSurfaceReady = false
     private val handler = Handler(Looper.getMainLooper())
-    private var isVertical = true
+
+    // Posição do celular quando a transmissão começou: vale até parar, inclusive depois das pausas.
+    private var streamRotation = 0
+
+    /** Posição física, na mesma escala de [streamRotation]; null com o celular na horizontal, sobre uma mesa. */
+    private var physicalRotation: Int? = null
+    private val orientationListener by lazy {
+        object : OrientationEventListener(this) {
+            override fun onOrientationChanged(degrees: Int) {
+                physicalRotation = if (degrees == ORIENTATION_UNKNOWN) null else ((degrees + 45) / 90 * 90 + 90) % 360
+            }
+        }
+    }
 
     private lateinit var statusText: TextView
     private lateinit var playButton: ImageView
@@ -51,6 +64,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     private lateinit var urlCard: LinearLayout
     private lateinit var urlText: TextView
     private lateinit var accountText: TextView
+    private lateinit var overlayLayout: LinearLayout
 
     private var localIp = NO_IP
     private val refreshAddress = Runnable { updateAddress() }
@@ -92,7 +106,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         openGlView.holder.addCallback(this)
 
         // 2. Overlay UI
-        val overlayLayout = LinearLayout(this)
+        overlayLayout = LinearLayout(this)
         overlayLayout.orientation = LinearLayout.VERTICAL
         val overlayParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -210,12 +224,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         rotateBtn.setImageResource(android.R.drawable.ic_menu_always_landscape_portrait)
         rotateBtn.setColorFilter(washiColor)
         rotateBtn.setOnClickListener {
-            isVertical = !isVertical
-            requestedOrientation = if (isVertical) {
-                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-            } else {
-                ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            }
+            rotateScreen()
         }
         val btnParams = LinearLayout.LayoutParams(140, 140)
         btnParams.setMargins(40, 0, 40, 0)
@@ -249,6 +258,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         overlayLayout.addView(bottomBar)
 
         setContentView(rootLayout)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        updateControls()
     }
 
     private fun toggleStreaming() {
@@ -270,6 +281,9 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
             return
         }
         rtspServer = server
+        // Travada enquanto transmite: virar o celular sem querer não pode cortar nem tombar a imagem.
+        streamRotation = CameraHelper.getCameraOrientation(this)
+        requestedOrientation = orientationOf(streamRotation)
         goLive(server)
     }
 
@@ -293,6 +307,32 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         showAddress(server)
         updateControls()
         failUnlessPublishing("Erro ao transmitir: a câmera não enviou vídeo", START_TIMEOUT_MS)
+    }
+
+    /**
+     * Botão de girar: adota a posição em que o celular está. Girar só a tela, com ele parado, tombaria a imagem.
+     * Transmitindo, o vídeo recomeça na posição nova, e quem assiste precisa reconectar.
+     */
+    private fun rotateScreen() {
+        val next = physicalRotation ?: if (CameraHelper.isPortrait(this)) 0 else 90
+        if (next == CameraHelper.getCameraOrientation(this)) {
+            Toast.makeText(this, "Vire o celular e toque aqui de novo", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (state == State.LIVE) {
+            streamRotation = next
+            pauseStreaming()
+            // Normalmente quem retoma é o surfaceChanged, com a tela já girada.
+            handler.postDelayed({ resumeStreaming() }, ROTATE_TIMEOUT_MS)
+        }
+        requestedOrientation = orientationOf(next)
+    }
+
+    private fun orientationOf(rotation: Int) = when (rotation) {
+        90 -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        270 -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+        180 -> ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+        else -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
     }
 
     /** Sair da tela: solta a câmera e o codificador, e o servidor continua na porta, sem vídeo. */
@@ -321,6 +361,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         if (rtspCamera2.isStreaming) rtspCamera2.stopStream()
         rtspServer?.stop()
         rtspServer = null
+        closeCamera()
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         announce("desligada")
         updateControls()
     }
@@ -405,6 +447,8 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         val icon = if (state == State.OFFLINE) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
         playButton.setImageResource(icon)
         urlCard.visibility = if (state == State.OFFLINE) View.GONE else View.VISIBLE
+        // Desligada, a prévia fica com o último quadro parado: o fundo o cobre.
+        overlayLayout.setBackgroundColor(if (state == State.OFFLINE) BACKGROUND else Color.TRANSPARENT)
         updateLantern()
     }
 
@@ -416,6 +460,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     override fun onStart() {
         super.onStart()
         isVisible = true
+        orientationListener.enable()
         CameraBridge.onAccountStatus = ::showAccountStatus
         showAccountStatus(CameraBridge.accountStatus)
         val wifi = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
@@ -433,6 +478,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
     override fun onStop() {
         super.onStop()
         isVisible = false
+        orientationListener.disable()
         CameraBridge.onAccountStatus = null
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkCallback)
         pauseStreaming()
@@ -472,7 +518,7 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         val profile = MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline
         // 3.1 é o nível de 1280x720 a 30 fps. Se o aparelho o recusar, ele escolhe o nível, mas não o perfil.
         return listOf(MediaCodecInfo.CodecProfileLevel.AVCLevel31, -1).any { level ->
-            rtspCamera2.prepareVideo(1280, 720, 30, 1200 * 1024, 2, 0, profile, level)
+            rtspCamera2.prepareVideo(1280, 720, 30, 1200 * 1024, 2, streamRotation, profile, level)
         }
     }
 
@@ -552,10 +598,12 @@ class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceH
         const val CONNECTION_GRACE_MS = 3_000L
         const val CAMERA_LOST_DELAY_MS = 1_500L
         const val NETWORK_SETTLE_MS = 500L
+        const val ROTATE_TIMEOUT_MS = 1_500L
         const val NO_IP = "0.0.0.0"
 
         // Wi-Fi, ponto de acesso do próprio celular e cabo de rede.
         val LOCAL_INTERFACES = listOf("wlan", "swlan", "ap", "softap", "eth")
+        val BACKGROUND = Color.parseColor("#101827")
         val WASHI = Color.parseColor("#F4F0E8")
         val BAMBOO = Color.parseColor("#C8A97E")
     }
