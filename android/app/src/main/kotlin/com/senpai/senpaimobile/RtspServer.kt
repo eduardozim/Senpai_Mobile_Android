@@ -17,7 +17,7 @@ import kotlin.concurrent.thread
  * repassa a quem assiste (DESCRIBE/PLAY), só por TCP. Não há usuário nem senha: qualquer aparelho da rede pode
  * assistir. Publicar continua restrito ao próprio aparelho.
  *
- * Uma instância vale por uma transmissão, e [stop] fecha todos os sockets.
+ * Uma instância vale por uma transmissão, inclusive nas pausas ([disconnectAll]), e [stop] fecha todos os sockets.
  * Sem dependência do Android, para ser testado na JVM.
  */
 class RtspServer(
@@ -33,6 +33,9 @@ class RtspServer(
     // Protegidos por lock: o codificador atual e o SDP que ele anunciou.
     private var publisher: Connection? = null
     private var sdp: String? = null
+
+    /** Há um codificador enviando vídeo agora. */
+    val isPublishing: Boolean get() = synchronized(lock) { publisher?.recording == true }
 
     val port: Int get() = serverSocket?.localPort ?: -1
 
@@ -58,6 +61,19 @@ class RtspServer(
         }
     }
 
+    /**
+     * Pausa: desconecta o codificador e quem assiste, mas continua escutando. Até o próximo ANNOUNCE, DESCRIBE recebe
+     * 503. O codificador antigo sai na hora, para não ocupar a vaga do novo quando a volta é rápida.
+     */
+    fun disconnectAll() {
+        val open = synchronized(lock) {
+            publisher = null
+            sdp = null
+            connections.toList().onEach { it.closed = true }
+        }
+        open.forEach { it.close() }
+    }
+
     fun stop() {
         val open = synchronized(lock) {
             running = false
@@ -81,7 +97,11 @@ class RtspServer(
         private val writeLock = Any()
         private val session = randomHex(8)
         private var channels: Channels? = null
-        private var recording = false
+        @Volatile var recording = false
+            private set
+
+        // Definido sob lock: impede que um ANNOUNCE já lido do socket publique depois da pausa.
+        @Volatile var closed = false
         @Volatile private var playing = false
 
         fun run() {
@@ -89,7 +109,7 @@ class RtspServer(
                 socket.tcpNoDelay = true
                 socket.soTimeout = IDLE_TIMEOUT_MS
                 val input = BufferedInputStream(socket.getInputStream(), 64 * 1024)
-                while (running) {
+                while (running && !closed) {
                     val first = input.read()
                     when {
                         first == -1 -> break
@@ -107,7 +127,9 @@ class RtspServer(
         }
 
         fun close() {
+            closed = true
             playing = false
+            recording = false
             try { socket.close() } catch (_: IOException) {}
         }
 
@@ -227,7 +249,7 @@ class RtspServer(
             if (!isOwnDevice(socket.inetAddress)) return reply(request, "403 Forbidden")
             val video = videoSdp(request.body) ?: return reply(request, "400 Bad Request")
             val accepted = synchronized(lock) {
-                (running && (publisher == null || publisher === this)).also {
+                (running && !closed && (publisher == null || publisher === this)).also {
                     if (it) {
                         publisher = this
                         sdp = video

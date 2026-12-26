@@ -58,7 +58,7 @@
         <activity
             android:name=".RtspCameraActivity"
             android:exported="false"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
 
         <!-- Don't delete the meta-data below.

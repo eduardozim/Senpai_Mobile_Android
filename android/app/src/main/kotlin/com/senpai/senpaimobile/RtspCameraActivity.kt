@@ -9,29 +9,40 @@ import android.graphics.Color
 import android.media.MediaCodecInfo
 import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.format.Formatter
 import android.view.Gravity
+import android.view.SurfaceHolder
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.*
 import com.pedro.common.ConnectChecker
+import com.pedro.encoder.input.video.CameraCallbacks
+import com.pedro.encoder.input.video.CameraHelper
 import com.pedro.library.rtsp.RtspCamera2
 import com.pedro.library.view.OpenGlView
 import java.io.IOException
 import java.net.NetworkInterface
 import java.util.Collections
 
-class RtspCameraActivity : Activity(), ConnectChecker {
+class RtspCameraActivity : Activity(), ConnectChecker, CameraCallbacks, SurfaceHolder.Callback {
+
+    /** PAUSED: a tela saiu da frente. O servidor segue na porta, sem câmera, até a volta. */
+    private enum class State { OFFLINE, LIVE, PAUSED }
 
     private lateinit var openGlView: OpenGlView
     private lateinit var rtspCamera2: RtspCamera2
-    private var isStreaming = false
+    private var state = State.OFFLINE
+    private var isVisible = false
+    private var isSurfaceReady = false
+    private val handler = Handler(Looper.getMainLooper())
     private var isVertical = true
-    private var isLanternOn = false
 
     private lateinit var statusText: TextView
     private lateinit var playButton: ImageView
+    private lateinit var flashBtn: ImageView
     private lateinit var urlCard: LinearLayout
     private lateinit var urlText: TextView
 
@@ -62,6 +73,8 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
         // Initialize RTSP Camera
         rtspCamera2 = RtspCamera2(openGlView, this)
+        rtspCamera2.setCameraCallbacks(this)
+        openGlView.holder.addCallback(this)
 
         // 2. Overlay UI
         val overlayLayout = LinearLayout(this)
@@ -79,8 +92,8 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         topBar.setPadding(30, 30, 30, 30)
         topBar.gravity = Gravity.CENTER_VERTICAL
 
-        val washiColor = Color.parseColor("#F4F0E8")
-        val bambuColor = Color.parseColor("#C8A97E")
+        val washiColor = WASHI
+        val bambuColor = BAMBOO
         val secondaryDark = Color.parseColor("#B6C2D5")
 
         val closeBtn = ImageView(this)
@@ -198,18 +211,13 @@ class RtspCameraActivity : Activity(), ConnectChecker {
         bottomBar.addView(playButton, playParams)
 
         // Flash Button
-        val flashBtn = ImageView(this)
+        flashBtn = ImageView(this)
         flashBtn.setImageResource(android.R.drawable.ic_menu_compass)
         flashBtn.setColorFilter(washiColor)
         flashBtn.setOnClickListener {
             try {
-                if (isLanternOn) {
-                    rtspCamera2.disableLantern()
-                    isLanternOn = false
-                } else {
-                    rtspCamera2.enableLantern()
-                    isLanternOn = true
-                }
+                if (rtspCamera2.isLanternEnabled) rtspCamera2.disableLantern() else rtspCamera2.enableLantern()
+                updateLantern()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -222,12 +230,15 @@ class RtspCameraActivity : Activity(), ConnectChecker {
     }
 
     private fun toggleStreaming() {
-        if (isStreaming) stopStreaming() else startStreaming()
+        if (state == State.OFFLINE) startStreaming() else stopStreaming()
     }
 
     private fun startStreaming() {
         val server = RtspServer(onViewerConnected = {
-            runOnUiThread { Toast.makeText(this, "Cliente conectado!", Toast.LENGTH_SHORT).show() }
+            runOnUiThread {
+                requestKeyFrame()
+                Toast.makeText(this, "Cliente conectado!", Toast.LENGTH_SHORT).show()
+            }
         })
         try {
             server.start(RTSP_PORT)
@@ -236,35 +247,159 @@ class RtspCameraActivity : Activity(), ConnectChecker {
             Toast.makeText(this, "Não foi possível abrir a porta $RTSP_PORT", Toast.LENGTH_SHORT).show()
             return
         }
-        if (!prepareBaselineVideo()) {
-            server.stop()
-            Toast.makeText(this, "Erro ao preparar codificador de vídeo", Toast.LENGTH_SHORT).show()
-            return
-        }
-
         rtspServer = server
+        goLive(server)
+    }
+
+    /** Liga a câmera e o codificador no servidor dado: no início e na volta da pausa. */
+    private fun goLive(server: RtspServer) {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            return fail("Sem permissão para usar a câmera")
+        }
+        if (!prepareBaselineVideo()) return fail("Erro ao preparar codificador de vídeo")
+
+        state = State.LIVE
         rtspCamera2.streamClient.setOnlyVideo(true)
-        rtspCamera2.startStream("rtsp://127.0.0.1:$RTSP_PORT/live")
-        isStreaming = true
-        // O IP muda com a rede: lido de novo a cada início.
+        try {
+            rtspCamera2.startStream("rtsp://127.0.0.1:$RTSP_PORT/live")
+        } catch (e: RuntimeException) {
+            e.printStackTrace()
+            return fail("Erro ao abrir a câmera")
+        }
+        // O IP muda com a rede: lido de novo a cada início e a cada volta.
         urlText.text = server.url(getLocalIpAddress())
-        statusText.text = "SERVIDOR RTSP ATIVO"
-        statusText.setTextColor(Color.GREEN)
-        playButton.setImageResource(android.R.drawable.ic_media_pause)
-        urlCard.visibility = View.VISIBLE
+        updateControls()
+        failUnlessPublishing("Erro ao transmitir: a câmera não enviou vídeo", START_TIMEOUT_MS)
+    }
+
+    /** Sair da tela: solta a câmera e o codificador, e o servidor continua na porta, sem vídeo. */
+    private fun pauseStreaming() {
+        if (state == State.LIVE) {
+            state = State.PAUSED
+            handler.removeCallbacksAndMessages(null)
+            rtspCamera2.stopStream()
+            rtspServer?.disconnectAll()
+        }
+        closeCamera()
+        updateControls()
+    }
+
+    /** Só volta com a tela visível e a superfície da prévia pronta, em qualquer ordem que cheguem. */
+    private fun resumeStreaming() {
+        val server = rtspServer ?: return
+        if (state == State.PAUSED && isVisible && isSurfaceReady) goLive(server)
     }
 
     private fun stopStreaming() {
-        if (!isStreaming) return
-        isStreaming = false
-        rtspCamera2.stopStream()
+        if (state == State.OFFLINE && rtspServer == null) return
+        state = State.OFFLINE
+        handler.removeCallbacksAndMessages(null)
+        if (rtspCamera2.isStreaming) rtspCamera2.stopStream()
         rtspServer?.stop()
         rtspServer = null
-        urlText.text = ""
-        statusText.text = "OFFLINE"
-        statusText.setTextColor(Color.WHITE)
-        playButton.setImageResource(android.R.drawable.ic_media_play)
-        urlCard.visibility = View.GONE
+        updateControls()
+    }
+
+    /** O stopStream da RootEncoder deixa a prévia, e com ela a câmera, aberta. */
+    private fun closeCamera() {
+        if (rtspCamera2.isOnPreview && !rtspCamera2.isStreaming) rtspCamera2.stopPreview()
+    }
+
+    private fun fail(message: String) {
+        stopStreaming()
+        closeCamera()
+        updateControls()
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Encerra tudo se, passado o prazo, o servidor não estiver recebendo vídeo. Os avisos da RootEncoder não dizem de
+     * que conexão vieram: um erro atrasado da conexão encerrada na pausa não pode derrubar a transmissão que voltou.
+     */
+    private fun failUnlessPublishing(message: String, delayMs: Long) {
+        handler.postDelayed({
+            if (state == State.LIVE && rtspServer?.isPublishing != true) fail(message)
+        }, delayMs)
+    }
+
+    /** A imagem só abre num quadro-chave, e eles saem a cada 2 s: pedir um evita essa espera. */
+    private fun requestKeyFrame() {
+        if (state == State.LIVE) rtspCamera2.requestKeyFrame()
+    }
+
+    private fun updateControls() {
+        when (state) {
+            State.OFFLINE -> {
+                statusText.text = "OFFLINE"
+                statusText.setTextColor(Color.WHITE)
+                urlText.text = ""
+            }
+            State.LIVE -> {
+                statusText.text = "SERVIDOR RTSP ATIVO"
+                statusText.setTextColor(Color.GREEN)
+            }
+            State.PAUSED -> {
+                statusText.text = "PAUSADA: VOLTE AO APP"
+                statusText.setTextColor(BAMBOO)
+            }
+        }
+        val icon = if (state == State.OFFLINE) android.R.drawable.ic_media_play else android.R.drawable.ic_media_pause
+        playButton.setImageResource(icon)
+        urlCard.visibility = if (state == State.OFFLINE) View.GONE else View.VISIBLE
+        updateLantern()
+    }
+
+    /** A lanterna apaga quando a câmera fecha: a cor do botão segue o estado real, não o último toque. */
+    private fun updateLantern() {
+        flashBtn.setColorFilter(if (rtspCamera2.isLanternEnabled) BAMBOO else WASHI)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isVisible = true
+        resumeStreaming()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Fechar a tela encerra o servidor já, sem esperar o onDestroy, que pode demorar.
+        if (isFinishing) stopStreaming()
+    }
+
+    // onStop, e não onPause: um aviso ou a barra de notificações por cima não corta a imagem.
+    override fun onStop() {
+        super.onStop()
+        isVisible = false
+        pauseStreaming()
+    }
+
+    // Registrado depois do callback da própria OpenGlView, que já parou o OpenGL quando a superfície acaba.
+    override fun surfaceCreated(holder: SurfaceHolder) {}
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        isSurfaceReady = true
+        resumeStreaming()
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        isSurfaceReady = false
+        pauseStreaming()
+    }
+
+    // CameraCallbacks: chegam em outras threads, e às vezes dentro do próprio startStream.
+    override fun onCameraChanged(facing: CameraHelper.Facing) {
+        handler.post { updateLantern() }
+    }
+
+    override fun onCameraOpened() {}
+
+    override fun onCameraError(error: String) = onCameraLost("Erro ao abrir a câmera")
+
+    override fun onCameraDisconnected() = onCameraLost("A câmera foi usada por outro app")
+
+    // O app que toma a câmera costuma cobrir esta tela: o prazo deixa o onStop virar pausa em vez de erro.
+    private fun onCameraLost(message: String) {
+        handler.postDelayed({ if (state == State.LIVE) fail(message) }, CAMERA_LOST_DELAY_MS)
     }
 
     /** H.264 Baseline, que não tem quadros B: o WebRTC do navegador não os aceita (F08-08, M4). */
@@ -320,22 +455,18 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
     override fun onConnectionSuccess() {
         runOnUiThread {
+            requestKeyFrame()
             Toast.makeText(this, "Servidor RTSP transmitindo!", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onConnectionFailed(reason: String) {
-        runOnUiThread {
-            if (isStreaming) {
-                stopStreaming()
-                Toast.makeText(this, "Erro no RTSP: $reason", Toast.LENGTH_SHORT).show()
-            }
-        }
+        handler.post { failUnlessPublishing("Erro no RTSP: $reason", CONNECTION_GRACE_MS) }
     }
 
     override fun onDisconnect() {
         runOnUiThread {
-            Toast.makeText(this, "Transmissão encerrada", Toast.LENGTH_SHORT).show()
+            if (state == State.OFFLINE) Toast.makeText(this, "Transmissão encerrada", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -348,5 +479,10 @@ class RtspCameraActivity : Activity(), ConnectChecker {
 
     private companion object {
         const val RTSP_PORT = 8554
+        const val START_TIMEOUT_MS = 8_000L
+        const val CONNECTION_GRACE_MS = 3_000L
+        const val CAMERA_LOST_DELAY_MS = 1_500L
+        val WASHI = Color.parseColor("#F4F0E8")
+        val BAMBOO = Color.parseColor("#C8A97E")
     }
 }

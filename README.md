@@ -41,6 +41,12 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
   * `DESCRIBE` responde `503` até o codificador anunciar o vídeo; o SDP leva os parâmetros reais (SPS/PPS).
   * Só TCP (RTP intercalado): pedido de UDP recebe `461`, e os canais seguem o `SETUP` de cada cliente.
   * Repassa os pacotes RTP a clientes como VLC, MediaMTX, OBS ou gravadores NVR. Parar a transmissão fecha todas as conexões.
+* **Pausa ao sair da tela** (trocar de app ou bloquear o aparelho):
+  * A câmera e o codificador param, quem assiste é desconectado e a tela mostra **PAUSADA: VOLTE AO APP**. O app nunca filma em segundo plano.
+  * Ao voltar, a transmissão recomeça sozinha na mesma porta. O endereço só muda se o IP do celular mudar.
+  * Na pausa, `DESCRIBE` recebe `503`. Numa pausa longa o Android pode congelar o app, e o cliente recebe tempo esgotado: quem reconecta deve tratar os dois casos.
+  * Se a câmera não voltar (ocupada, bloqueada ou sem permissão), a transmissão é encerrada com um aviso.
+  * Só o botão de parar ou fechar a tela da câmera encerra o servidor.
 * **URL de Conexão na Rede Local**:
   ```text
   rtsp://<IP-DO-CELULAR>:8554/live
@@ -50,7 +56,7 @@ A solução utiliza uma **Activity Nativa dedicada (`RtspCameraActivity.kt`)** i
 
 * **Ícone Play / Stop (200x200px)**: Inicia ou encerra a transmissão RTSP.
 * **Girar Tela (140x140px)**: Alterna a orientação da câmera entre Retrato e Paisagem.
-* **Lanterna / Flash (140x140px)**: Liga ou desliga o LED da câmera.
+* **Lanterna / Flash (140x140px)**: Liga ou desliga o LED da câmera. O ícone fica bambu com o LED ligado, e a pausa apaga o LED.
 * **Trocar Câmera (110x110px)**: Alterna entre a câmera traseira e frontal.
 * **Fechar (110x110px)**: Retorna ao menu do aplicativo Flutter.
 * **Cópia do Link**: Toque no endereço RTSP para copiar a URL.

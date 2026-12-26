@@ -261,6 +261,49 @@ class RtspServerTest {
     }
 
     @Test
+    fun `codificador volta no mesmo servidor e no mesmo endereco`() {
+        val server = server()
+        val first = publisher(server)
+        val watching = viewer(server)
+        val port = server.port
+        first.socket.close()
+        assertTrue(watching.isClosed())
+        assertEquals(503, client(server).ask("DESCRIBE").status)
+
+        val second = publisher(server)
+        assertEquals(port, server.port)
+        val back = viewer(server)
+        second.frame(2, byteArrayOf(5))
+        assertArrayEquals(byteArrayOf(5), back.readFrame().second)
+    }
+
+    @Test
+    fun `pausa desconecta todos na hora e continua escutando`() {
+        val server = server()
+        val publisher = publisher(server)
+        val watching = viewer(server)
+        assertTrue(server.isPublishing)
+        server.disconnectAll()
+        assertFalse(server.isPublishing)
+        assertTrue(publisher.isClosed())
+        assertTrue(watching.isClosed())
+        assertEquals(503, client(server).ask("DESCRIBE").status)
+    }
+
+    @Test
+    fun `sair e voltar rapido nunca recusa o codificador novo`() {
+        val server = server()
+        repeat(50) {
+            publisher(server)
+            server.disconnectAll()
+        }
+        val last = publisher(server)
+        val viewer = viewer(server)
+        last.frame(2, byteArrayOf(6))
+        assertArrayEquals(byteArrayOf(6), viewer.readFrame().second)
+    }
+
+    @Test
     fun `avisa uma vez por espectador`() {
         val calls = java.util.concurrent.atomic.AtomicInteger()
         val connected = CountDownLatch(1)
