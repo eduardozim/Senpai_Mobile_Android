@@ -19,6 +19,9 @@ class ServidorFalso {
   bool mfaAtivo = true;
   bool iaDisponivel = true;
 
+  /// Modo do app ligado: sem ele o login não devolve o token no corpo.
+  bool acessoDoApp = true;
+
   final consentimentos = <Map<String, dynamic>>[];
 
   /// Versão vigente do termo da IA; o POST de consentimento só aceita esta.
@@ -46,6 +49,12 @@ class ServidorFalso {
   /// Prende os pedidos de câmera até completar (rede lenta).
   Completer<void>? travaCamera;
 
+  /// Sem rede até o servidor.
+  bool foraDoAr = false;
+
+  /// Quem o /me diz que entrou.
+  String usuarioId = 'u1';
+
   Map<String, dynamic>? backup;
   int _versao = 0;
   int _ids = 0;
@@ -70,6 +79,7 @@ class ServidorFalso {
   }
 
   Future<http.Response> _tratar(http.Request r) async {
+    if (foraDoAr) throw http.ClientException('sem rede');
     requisicoes.add(r);
     final caminho = r.url.path;
     final m = r.method;
@@ -79,6 +89,7 @@ class ServidorFalso {
     if (m == 'POST' && caminho == '/api/v1/auth/login') {
       if (corpo['email'] != email || corpo['senha'] != senha) return _problema(401, 'credenciais-invalidas');
       if (!mfaAtivo) return _json(200, {'etapa': 'configurar_mfa'});
+      if (!acessoDoApp) return _json(200, {'etapa': 'verificar_mfa'});
       final pre = _id('pre');
       sessoes[pre] = 'pendente_mfa';
       return _json(200, {'etapa': 'verificar_mfa', 'token': pre});
@@ -118,7 +129,7 @@ class ServidorFalso {
     if (t == null || sessoes[t] != 'ativa') return _problema(401, 'nao-autenticado');
 
     if (m == 'GET' && caminho == '/api/v1/me') {
-      return _json(200, {'id': 'u1', 'email': email, 'nome': 'Kendoca', 'mfa_ativo': true});
+      return _json(200, {'id': usuarioId, 'email': email, 'nome': 'Kendoca', 'mfa_ativo': true});
     }
     if (m == 'POST' && caminho == '/api/v1/auth/logout') {
       sessoes.remove(t);

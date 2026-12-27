@@ -71,6 +71,8 @@ class ErroSenpai implements Exception {
     'aguardando-responsavel': 'A conta espera a confirmação do responsável.',
     'exclusao-pendente': 'A conta tem exclusão agendada. Use o link do e-mail para cancelar.',
     'mfa-nao-configurado': 'Ative a verificação em duas etapas pelo site do SenpAI antes de entrar pelo app.',
+    'outra-conta': 'Este celular guarda os dados de outra conta. Entre com ela ou toque em "Usar outra conta".',
+    'sem-acesso-do-app': 'O servidor está sem o acesso do app ligado.',
     'sessao-expirada': 'Sua sessão expirou. Entre de novo.',
     'nao-autenticado': 'Entre na sua conta SenpAI.',
     'consentimento-ausente': 'É preciso autorizar o envio para a IA.',

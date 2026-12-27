@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../treino/ia/servico_ia.dart';
 import '../treino/treino_servicos.dart';
+import 'acesso.dart';
 import 'anuncio_camera.dart';
 import 'backup_nuvem.dart';
 import 'canal_camera.dart';
@@ -13,8 +15,8 @@ import 'config_senpai.dart';
 import 'conta_senpai.dart';
 import 'tarefas_senpai.dart';
 
-/// Ponto único de acesso à integração com o Senpai-MS (F4). Tudo é opcional:
-/// sem servidor configurado e sem login, o app funciona como antes.
+/// Ponto único de acesso à integração com o Senpai-MS (F4). O primeiro login
+/// precisa do servidor (D-043); depois, o app abre sem ele.
 class SenpaiServicos {
   final Cofre cofre;
   final http.Client httpCliente;
@@ -33,6 +35,17 @@ class SenpaiServicos {
     },
   );
   late final ContaSenpai conta = ContaSenpai(cliente, cofre);
+  /// Entrada no app: senha, MFA e tempo sem uso.
+  late final acesso = Acesso(
+    cofre: cofre,
+    conta: conta,
+    usuario: usuario,
+    carregarConta: carregar,
+    agora: agora,
+    derivar: derivar,
+  );
+  final DateTime Function()? agora;
+  final DerivarSenha? derivar;
   late final tarefas = TarefasSenpai(cliente, intervalo: intervaloTarefas);
   late final ServicoIa ia = ServicoIaSenpai(cliente, tarefas);
   late final backup = BackupNuvem(cliente, () => TreinoServicos.instancia.exportacao);
@@ -54,6 +67,8 @@ class SenpaiServicos {
     required ConfigSenpai config,
     this.intervaloTarefas = const Duration(seconds: 2),
     this.aparelhoCamera = const CanalCamera(),
+    this.agora,
+    this.derivar,
   })
       : httpCliente = cliente,
         _config = config; // ignore: prefer_initializing_formals
@@ -90,6 +105,25 @@ class SenpaiServicos {
   Future<void> sair() async {
     await conta.sair();
     usuario.value = null;
+  }
+
+  /// Para trocar de conta: apaga os treinos, os ajustes e a sessão. Fica só o
+  /// endereço do servidor.
+  Future<void> apagarDadosLocais() async {
+    await TreinoServicos.instancia.banco.apagarTudo();
+    final p = await SharedPreferences.getInstance();
+    for (final c in p.getKeys().where((c) => c != _chaveUrl)) {
+      await p.remove(c);
+    }
+    try {
+      // Backups e planilhas exportados ficam no cache.
+      await for (final f in (await getTemporaryDirectory()).list()) {
+        await f.delete(recursive: true);
+      }
+    } catch (e) {
+      debugPrint('Limpar o cache: ${e.runtimeType}');
+    }
+    await acesso.esquecerDono();
   }
 
   static SenpaiServicos? _instancia;

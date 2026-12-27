@@ -310,21 +310,38 @@ class BancoTreino extends _$BancoTreino {
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
-          // Insere exercícios novos do catálogo sem mexer nos existentes
-          // (que o kendoca pode ter arquivado).
-          await batch((b) => b.insertAll(
-                exercicios,
-                catalogoInicial.map((e) => e.toInsertable()),
-                mode: InsertMode.insertOrIgnore,
-              ));
-          // Os sinônimos do catálogo acompanham a versão do app (o kendoca
-          // não edita exercícios do catálogo).
-          await batch((b) {
-            for (final e in catalogoInicial) {
-              b.update(exercicios, ExerciciosCompanion(sinonimos: Value(e.sinonimos)),
-                  where: (t) => t.id.equals(e.id) & t.personalizado.equals(false));
-            }
-          });
+          await _gravarCatalogo();
         },
       );
+
+  Future<void> _gravarCatalogo() async {
+    // Insere exercícios novos do catálogo sem mexer nos existentes
+    // (que o kendoca pode ter arquivado).
+    await batch((b) => b.insertAll(
+          exercicios,
+          catalogoInicial.map((e) => e.toInsertable()),
+          mode: InsertMode.insertOrIgnore,
+        ));
+    // Os sinônimos do catálogo acompanham a versão do app (o kendoca
+    // não edita exercícios do catálogo).
+    await batch((b) {
+      for (final e in catalogoInicial) {
+        b.update(exercicios, ExerciciosCompanion(sinonimos: Value(e.sinonimos)),
+            where: (t) => t.id.equals(e.id) & t.personalizado.equals(false));
+      }
+    });
+  }
+
+  /// Volta ao estado da instalação: só o catálogo inicial.
+  Future<void> apagarTudo() async {
+    await transaction(() async {
+      await customStatement('PRAGMA defer_foreign_keys = ON');
+      for (final t in allTables) {
+        await delete(t).go();
+      }
+      await _gravarCatalogo();
+    });
+    // Sem isto, o conteúdo apagado continuaria no arquivo.
+    await customStatement('VACUUM');
+  }
 }

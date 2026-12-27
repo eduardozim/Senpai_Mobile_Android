@@ -22,6 +22,12 @@ class CanalCamera implements AparelhoCamera {
       if (chamada.method != 'cameraMudou') throw MissingPluginException();
       final a = (chamada.arguments as Map).cast<String, Object?>();
       final estado = EstadoCamera.values.where((e) => e.name == a['estado']).firstOrNull;
+      final acesso = SenpaiServicos.instancia.acesso;
+      if (estado == null) {
+        acesso.desocupar(canal);
+      } else {
+        acesso.ocupar(canal, semLimite: estado == EstadoCamera.pronta);
+      }
       // Sem esperar o servidor: a tela nativa não depende da resposta.
       anuncio.mudar(estado == null ? null : CameraLigada(estado, a['ip'] as String, a['porta'] as int)).ignore();
     });

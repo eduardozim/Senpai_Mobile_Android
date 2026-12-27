@@ -1,11 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../senpai/senpai_servicos.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
+import 'entrada_page.dart';
 import 'menu_page.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
+
+  Future<void> _entrar(BuildContext context) async {
+    final navegador = Navigator.of(context);
+    void abrirMenu() => navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MenuPage()), (_) => false);
+    var direto = false;
+    try {
+      direto = await SenpaiServicos.instancia.acesso.entrarDireto();
+    } catch (e) {
+      // Cofre ilegível: pede o login completo.
+      debugPrint('Entrada: ${e.runtimeType}');
+    }
+    if (!context.mounted) return;
+    if (direto) {
+      abrirMenu();
+    } else {
+      navegador.push(MaterialPageRoute(
+        builder: (_) => EntradaPage(aoEntrar: abrirMenu, aoApagar: navegador.pop),
+      ));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,11 +122,7 @@ class WelcomePage extends StatelessWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(builder: (context) => const MenuPage()),
-                        );
-                      },
+                      onPressed: () => _entrar(context),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: SenpAiColors.indigoAizome,
                         foregroundColor: SenpAiColors.washi,

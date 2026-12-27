@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../senpai/config_senpai.dart';
-import '../../senpai/conta_senpai.dart';
 import '../../senpai/erros_senpai.dart';
 import '../../senpai/senpai_servicos.dart';
 import '../../theme/senpai_brand_widgets.dart';
@@ -9,10 +8,11 @@ import '../../theme/senpai_theme.dart';
 import '../../treino/ia/contrato_ia.dart';
 import '../../treino/ia/servico_ia.dart';
 import '../../treino/modelos/datas.dart';
+import '../entrada_page.dart';
 import 'treino_comum.dart';
 
 /// Conta SenpAI (F4): servidor, login com MFA, autorização da IA e backup na
-/// nuvem. Tudo opcional.
+/// nuvem.
 class ContaSenpaiPage extends StatefulWidget {
   const ContaSenpaiPage({super.key});
 
@@ -23,12 +23,8 @@ class ContaSenpaiPage extends StatefulWidget {
 class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   final _s = SenpaiServicos.instancia;
   final _url = TextEditingController();
-  final _email = TextEditingController();
-  final _senha = TextEditingController();
-  final _codigo = TextEditingController();
   bool _carregado = false;
   bool _ocupado = false;
-  bool _pedirCodigo = false;
   bool? _consentiu;
   TermoIa? _termo;
   UsoIa? _uso;
@@ -49,9 +45,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   @override
   void dispose() {
     _s.usuario.removeListener(_mudouUsuario);
-    for (final c in [_url, _email, _senha, _codigo]) {
-      c.dispose();
-    }
+    _url.dispose();
     super.dispose();
   }
 
@@ -111,40 +105,11 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   }
 
   Future<void> _entrar() async {
-    if (_email.text.trim().isEmpty || _senha.text.isEmpty) {
-      avisar(context, 'Informe e-mail e senha.');
-      return;
-    }
-    await _executar(() async {
-      final etapa = await _s.conta.entrar(_email.text, _senha.text);
-      if (!mounted) return;
-      if (etapa == EtapaEntrada.configurarMfaNoSite) {
-        avisar(context, 'Ative a verificação em duas etapas pelo site do SenpAI e depois entre pelo app.');
-        return;
-      }
-      setState(() => _pedirCodigo = true);
-    });
-  }
-
-  Future<void> _verificar() async {
-    if (_codigo.text.trim().isEmpty) {
-      avisar(context, 'Informe o código do aplicativo autenticador.');
-      return;
-    }
-    await _executar(() async {
-      final u = await _s.conta.verificarMfa(_codigo.text);
-      _s.usuario.value = u;
-      _senha.clear();
-      _codigo.clear();
-      _pedirCodigo = false;
-      await _atualizarConectado();
-    });
-  }
-
-  Future<void> _sair() async {
-    final ok = await confirmar(context,
-        titulo: 'Sair da conta?', mensagem: 'Os dados deste celular continuam aqui.', acao: 'SAIR');
-    if (ok) await _executar(_s.sair);
+    final navegador = Navigator.of(context);
+    await navegador.push(MaterialPageRoute<void>(
+      builder: (_) => EntradaPage(aoEntrar: navegador.pop, reconectar: true),
+    ));
+    await _atualizarConectado();
   }
 
   Future<void> _alternarConsentimento() async {
@@ -222,9 +187,9 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                 children: [
                   if (_ocupado) const LinearProgressIndicator(color: SenpAiColors.indigoAizome),
                   const SenpAiDicaBanner(
-                    titulo: 'Conta opcional e privacidade',
-                    texto: 'A conta SenpAI é opcional. Com ela, você monta e lê fichas com IA e guarda '
-                        'um backup na nuvem. Sem ela, tudo continua funcionando neste celular.',
+                    titulo: 'Conta e privacidade',
+                    texto: 'A conta abre o app, guarda um backup na nuvem e monta ou lê fichas com IA. '
+                        'Depois do primeiro login, os treinos continuam disponíveis sem conexão.',
                     mostrarHanko: false,
                   ),
                   const CabecalhoSecao('Servidor'),
@@ -292,7 +257,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                             ? null
                             : Text(usuario.email, style: const TextStyle(color: SenpAiColors.textoSecundario)),
                         trailing: TextButton(
-                          onPressed: _sair,
+                          onPressed: () => sairDoApp(context),
                           style: TextButton.styleFrom(foregroundColor: SenpAiColors.hanko),
                           child: const Text('SAIR'),
                         ),
@@ -389,37 +354,17 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                       padding: EdgeInsets.all(16),
                       child: Text('Configure o servidor para entrar.'),
                     )
-                  else if (!_pedirCodigo)
+                  else
                     SenpAiCard(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
                       padding: const EdgeInsets.all(16),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          TextField(
-                            key: const Key('email'),
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const [AutofillHints.email],
-                            decoration: const InputDecoration(
-                              labelText: 'E-mail',
-                              border: bordaCampo,
-                              enabledBorder: bordaCampo,
-                              focusedBorder: bordaCampoFoco,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('senha'),
-                            controller: _senha,
-                            obscureText: true,
-                            autofillHints: const [AutofillHints.password],
-                            decoration: const InputDecoration(
-                              labelText: 'Senha',
-                              border: bordaCampo,
-                              enabledBorder: bordaCampo,
-                              focusedBorder: bordaCampoFoco,
-                            ),
+                          const Text(
+                            'A conta está desconectada. Entre com a senha e o MFA para usar o backup na nuvem, '
+                            'a IA e este celular como câmera da luta.',
+                            style: TextStyle(color: SenpAiColors.textoSecundario, height: 1.4),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(
@@ -429,49 +374,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                               shape: SenpAiRadius.pillShape,
                             ),
                             onPressed: _entrar,
-                            child: const Text('ENTRAR'),
-                          ),
-                        ],
-                      ),
-                    )
-                  else
-                    SenpAiCard(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Text(
-                            'Digite o código de 6 dígitos do seu aplicativo autenticador '
-                            '(ou um código de recuperação).',
-                            style: TextStyle(color: SenpAiColors.textoSecundario, height: 1.4),
-                          ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const Key('codigo'),
-                            controller: _codigo,
-                            keyboardType: TextInputType.visiblePassword,
-                            autofillHints: const [AutofillHints.oneTimeCode],
-                            decoration: const InputDecoration(
-                              labelText: 'Código',
-                              border: bordaCampo,
-                              enabledBorder: bordaCampo,
-                              focusedBorder: bordaCampoFoco,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: SenpAiColors.indigoAizome,
-                              foregroundColor: SenpAiColors.washi,
-                              shape: SenpAiRadius.pillShape,
-                            ),
-                            onPressed: _verificar,
-                            child: const Text('VERIFICAR'),
-                          ),
-                          TextButton(
-                            onPressed: () => setState(() => _pedirCodigo = false),
-                            child: const Text('VOLTAR'),
+                            child: const Text('CONECTAR'),
                           ),
                         ],
                       ),

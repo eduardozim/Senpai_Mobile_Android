@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import '../senpai/senpai_servicos.dart';
 import '../tabata/tabata_config.dart';
 import '../tabata/tabata_sound.dart';
 import '../theme/senpai_brand_widgets.dart';
@@ -45,6 +46,7 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     ];
     _totalMs = acc;
     WakelockPlus.enable();
+    SenpaiServicos.instancia.acesso.ocupar(this);
     _start();
   }
 
@@ -52,6 +54,7 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
   void dispose() {
     _ticker?.cancel();
     WakelockPlus.disable();
+    SenpaiServicos.instancia.acesso.desocupar(this);
     super.dispose();
   }
 
@@ -110,6 +113,7 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     _stopwatch.stop();
     _offsetMs = _totalMs - _stopwatch.elapsedMilliseconds;
     setState(() => _finished = true);
+    SenpaiServicos.instancia.acesso.desocupar(this);
     TabataSound.finish();
   }
 
@@ -143,6 +147,7 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
   }
 
   void _restart() {
+    SenpaiServicos.instancia.acesso.ocupar(this);
     _stopwatch
       ..stop()
       ..reset();

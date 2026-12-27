@@ -5,9 +5,9 @@ import '../senpai/canal_camera.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
 import 'configuracoes_page.dart';
+import 'entrada_page.dart';
 import 'tabata_page.dart';
 import 'treino/treino_home_page.dart';
-import 'welcome_page.dart';
 
 class MenuPage extends StatelessWidget {
   const MenuPage({super.key});
@@ -31,11 +31,7 @@ class MenuPage extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.logout_rounded),
             tooltip: 'Sair',
-            onPressed: () {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (context) => const WelcomePage()),
-              );
-            },
+            onPressed: () => sairDoApp(context),
           ),
         ],
       ),

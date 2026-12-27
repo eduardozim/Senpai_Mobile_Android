@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../../senpai/senpai_servicos.dart';
 import '../../tabata/tabata_sound.dart';
 import '../../theme/senpai_brand_widgets.dart';
 import '../../theme/senpai_theme.dart';
@@ -57,8 +58,17 @@ class _SessaoPageState extends State<SessaoPage> {
     _ligarTela(true);
   }
 
+  /// Com a sessão em andamento, o bloqueio por tempo sem uso espera.
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    final acesso = SenpaiServicos.instancia.acesso;
+    _sessao?.sessao.status == StatusSessao.andamento ? acesso.ocupar(this) : acesso.desocupar(this);
+  }
+
   @override
   void dispose() {
+    SenpaiServicos.instancia.acesso.desocupar(this);
     _timer.dispose();
     _ligarTela(false);
     super.dispose();

@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:senpaimobile/pages/treino/conta_senpai_page.dart';
 import 'package:senpaimobile/pages/treino/treino_home_page.dart';
+import 'package:senpaimobile/pages/welcome_page.dart';
+import 'package:senpaimobile/senpai/acesso.dart';
 import 'package:senpaimobile/senpai/cliente_senpai.dart';
 import 'package:senpaimobile/senpai/cofre.dart';
 import 'package:senpaimobile/senpai/config_senpai.dart';
@@ -118,6 +120,7 @@ void main() {
       final ultima = servidor.requisicoes.last;
       expect(ultima.url.path, '/api/v1/me');
       expect(ultima.headers['Authorization'], startsWith('Bearer sessao-'));
+      expect(u.id, 'u1');
       expect(ultima.headers['X-Senpai-Cliente'], clienteSenpai);
       // O login não manda Authorization nem cookie.
       expect(servidor.requisicoes.first.headers.containsKey('Authorization'), isFalse);
@@ -491,7 +494,8 @@ void main() {
           cofre: CofreMemoria(),
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
-          intervaloTarefas: Duration.zero));
+          intervaloTarefas: Duration.zero,
+          derivar: (senha, sal, voltas) async => pbkdf2(senha, sal, 1)));
     });
 
     tearDown(() => SenpaiServicos.usar(null));
@@ -499,11 +503,12 @@ void main() {
     testWidgets('entra com MFA, autoriza a IA e sai', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: ContaSenpaiPage()));
       await tester.pumpAndSettle();
-      expect(find.text('ENTRAR'), findsOneWidget);
+      await tester.tap(find.text('CONECTAR'));
+      await tester.pumpAndSettle();
 
       await tester.enterText(find.byKey(const Key('email')), ServidorFalso.email);
       await tester.enterText(find.byKey(const Key('senha')), ServidorFalso.senha);
-      await tester.tap(find.text('ENTRAR'));
+      await tester.tap(find.widgetWithText(FilledButton, 'ENTRAR'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('codigo')), ServidorFalso.codigo);
       await tester.tap(find.text('VERIFICAR'));
@@ -523,7 +528,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('SAIR').last);
       await tester.pumpAndSettle();
-      expect(find.text('ENTRAR'), findsOneWidget);
+      expect(find.byType(WelcomePage), findsOneWidget);
+      expect(await SenpaiServicos.instancia.conta.conectada(), isFalse);
     });
   });
 
