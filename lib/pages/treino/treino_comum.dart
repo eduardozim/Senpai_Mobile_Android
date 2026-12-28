@@ -103,6 +103,7 @@ Future<bool> confirmar(
   required String titulo,
   required String mensagem,
   String acao = 'CONFIRMAR',
+  String recusa = 'CANCELAR',
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -115,7 +116,7 @@ Future<bool> confirmar(
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
           style: TextButton.styleFrom(foregroundColor: SenpAiColors.textoSecundario),
-          child: const Text('CANCELAR'),
+          child: Text(recusa),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),

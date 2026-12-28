@@ -34,6 +34,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
   void initState() {
     super.initState();
     _s.carregar().then((_) async {
+      await _s.celular.carregar();
       _url.text = _s.config.urlBase?.toString() ?? '';
       if (!mounted) return;
       setState(() => _carregado = true);
@@ -110,6 +111,37 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
       builder: (_) => EntradaPage(aoEntrar: navegador.pop, reconectar: true),
     ));
     await _atualizarConectado();
+  }
+
+  Future<void> _alternarDigital(bool ligar) async {
+    final celular = _s.celular;
+    if (!ligar) {
+      await _executar(() async {
+        final removido = await celular.desligar();
+        await celular.recusar();
+        if (mounted) {
+          avisar(
+              context,
+              removido
+                  ? 'Digital desligada. O app volta a pedir o código.'
+                  : 'Digital desligada neste celular. No servidor, o registro vence sozinho ou sai pelo site.');
+        }
+      });
+      return;
+    }
+    if (!await celular.disponivel()) {
+      if (mounted) avisar(context, 'Precisa do Android 11 ou mais novo, com uma digital cadastrada.');
+      return;
+    }
+    if (!mounted) return;
+    if (celular.podeRegistrar) {
+      await _executar(() => registrarDigital(context));
+    } else {
+      final navegador = Navigator.of(context);
+      await navegador.push(MaterialPageRoute<void>(
+        builder: (_) => EntradaPage(aoEntrar: navegador.pop, reconectar: true, ligarDigital: true),
+      ));
+    }
   }
 
   Future<void> _alternarConsentimento() async {
@@ -263,6 +295,25 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 8),
+                    SenpAiCard(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: ValueListenableBuilder(
+                        valueListenable: _s.celular.ligado,
+                        builder: (context, ligado, _) => SwitchListTile(
+                          key: const Key('digital'),
+                          contentPadding: EdgeInsets.zero,
+                          activeThumbColor: SenpAiColors.washi,
+                          activeTrackColor: SenpAiColors.indigoAizome,
+                          title: const Text('Usar a digital neste celular',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: const Text('No lugar do código do autenticador. O código volta a cada 30 dias.'),
+                          value: ligado,
+                          onChanged: _alternarDigital,
+                        ),
+                      ),
+                    ),
                     const CabecalhoSecao('IA'),
                     SenpAiCard(
                       margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -277,7 +328,7 @@ class _ContaSenpaiPageState extends State<ContaSenpaiPage> {
                               contentPadding: EdgeInsets.zero,
                               activeThumbColor: SenpAiColors.washi,
                               activeTrackColor: SenpAiColors.indigoAizome,
-                              title: const Text('Autorizo enviar dados para a IA',
+                              title: const Text('Autorizo usar meus dados para montar e ler fichas com IA',
                                   style: TextStyle(fontWeight: FontWeight.w600)),
                               subtitle: Text(_consentiu! ? 'Autorizado (termo ${_termo!.versao})' : 'Não autorizado'),
                               value: _consentiu!,

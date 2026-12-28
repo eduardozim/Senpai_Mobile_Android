@@ -9,6 +9,8 @@ import 'acesso.dart';
 import 'anuncio_camera.dart';
 import 'backup_nuvem.dart';
 import 'canal_camera.dart';
+import 'celular_confiavel.dart';
+import 'chave_celular.dart';
 import 'cliente_senpai.dart';
 import 'cofre.dart';
 import 'config_senpai.dart';
@@ -35,10 +37,17 @@ class SenpaiServicos {
     },
   );
   late final ContaSenpai conta = ContaSenpai(cliente, cofre);
+
+  /// A digital no lugar do código do MFA (D-044).
+  late final celular = CelularConfiavel(cliente, cofre, chaveCelular,
+      token: () => conta.token(), modelo: aparelhoCamera.modelo, agora: agora);
+  final ChaveCelular chaveCelular;
+
   /// Entrada no app: senha, MFA e tempo sem uso.
   late final acesso = Acesso(
     cofre: cofre,
     conta: conta,
+    celular: celular,
     usuario: usuario,
     carregarConta: carregar,
     agora: agora,
@@ -67,6 +76,7 @@ class SenpaiServicos {
     required ConfigSenpai config,
     this.intervaloTarefas = const Duration(seconds: 2),
     this.aparelhoCamera = const CanalCamera(),
+    this.chaveCelular = const CanalChaveCelular(),
     this.agora,
     this.derivar,
   })
@@ -96,6 +106,8 @@ class SenpaiServicos {
   Future<void> definirUrl(String texto) async {
     final url = Uri.parse(texto.trim());
     if (url == _config.urlBase) return;
+    // O registro da digital é do servidor antigo.
+    await celular.desligar();
     await sair();
     await backup.esquecer();
     _config = _config.comUrl(url);

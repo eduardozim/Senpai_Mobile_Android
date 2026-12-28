@@ -1,6 +1,6 @@
 # Proposta A6: celular confiável (digital no lugar do código do MFA)
 
-> **Situação:** aprovada pelo responsável em 2026-12-27, com as decisões da seção 9. Contrato fechado com a trilha Senpai-MS em 2026-12-27 (seção 10). Nada foi implementado.
+> **Situação:** aprovada pelo responsável em 2026-12-27, com as decisões da seção 9. Contrato fechado com a trilha Senpai-MS em 2026-12-27 (seção 10). Implementada nos dois lados: no Senpai-MS, PR #289 (`d84b02e`); no app, branch `feat/celular-confiavel`. Conferida no celular real.
 > Código lido para esta proposta: Senpai-MS `Dev`, commit `31557b4`, só leitura.
 
 ## 1. Objetivo

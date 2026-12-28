@@ -94,6 +94,7 @@ Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disp
   * Até 15 min sem uso, o app abre direto; de 15 min a 1 h, pede a senha; depois de 1 h, senha e MFA. Vale também com o app fechado.
   * Com treino ou timer em andamento, o bloqueio espera (até 3 h sem toque). Com a câmera transmitindo, espera até parar.
   * Sem servidor, a senha é conferida no celular. Se passou de 1 h, a conta fica desconectada até o MFA em Configurações > Conta SenpAI.
+  * Celular confiável (opcional, Android 11 ou mais novo): a digital no lugar do código MFA, junto com a senha. O código volta a cada 30 dias.
   * O celular guarda os dados de uma conta só. "Usar outra conta" apaga os dados locais, com confirmação.
   * É uma tranca da tela: os dados do banco local não são cifrados por ela.
 * **Conta SenpAI e servidor**: o app fala só com a API do Senpai-MS ([contrato](docs/preparacao-fisica/CONTRATO_SENPAI_MS.md)). O ambiente e o endereço vêm do build; em `dev` e `test` o endereço também pode ser trocado no app, em Configurações > Conta SenpAI. `http://` só funciona no build de depuração; em homologação e prod, só `https://`.

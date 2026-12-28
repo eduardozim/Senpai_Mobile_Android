@@ -20,6 +20,7 @@ import 'package:senpaimobile/treino/modelos/ficha.dart';
 import 'package:senpaimobile/treino/treino_servicos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'apoio/chave_falsa.dart';
 import 'apoio/servidor_falso.dart';
 
 const _email = ServidorFalso.email, _senha = ServidorFalso.senha, _codigo = ServidorFalso.codigo;
@@ -37,6 +38,7 @@ void main() {
         cliente: servidor.cliente,
         config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
         intervaloTarefas: Duration.zero,
+        chaveCelular: ChaveFalsa()..temDigital = false,
         agora: () => agora,
         derivar: (senha, sal, voltas) async => pbkdf2(senha, sal, 1),
       );
@@ -215,6 +217,21 @@ void main() {
       await expectLater(s.acesso.entrar('', 'errada'), recusa('credenciais-invalidas'));
       expect(await s.acesso.entrar('', _senha), PassoEntrada.liberado);
       expect(s.usuario.value, isNotNull);
+    });
+
+    test('sessão encerrada no servidor: pede o MFA em vez de abrir desconectado', () async {
+      await primeiroLogin();
+      passar(const Duration(minutes: 20));
+      servidor.sessoes.clear();
+      s = abrir();
+      expect(await s.acesso.entrarDireto(), isFalse);
+      expect(s.acesso.bastaSenha, isTrue);
+      expect(await s.acesso.entrar('', _senha), PassoEntrada.pedirCodigo);
+      expect(await s.acesso.entrarDireto(), isFalse);
+      expect(s.acesso.bastaSenha, isFalse);
+      await s.acesso.verificarCodigo(_codigo, _senha);
+      expect(s.usuario.value?.email, _email);
+      expect(await s.conta.conectada(), isTrue);
     });
 
     test('depois de 1 h, abre só o que é local até o MFA', () async {

@@ -33,6 +33,13 @@ abstract final class RotasSenpai {
   static const logout = RotaSenpai('POST', '/api/v1/auth/logout', _e);
   static const eu = RotaSenpai('GET', '/api/v1/me', _e);
 
+  // Celular confiável: a digital no lugar do código do MFA (A6, ADR 0011 do
+  // Senpai-MS).
+  static const registrarCelular = RotaSenpai('POST', '/api/v1/me/celulares', _e);
+  static const removerCelular = RotaSenpai('DELETE', '/api/v1/me/celulares/{celular_id}', _e);
+  static const desafioCelular = RotaSenpai('POST', '/api/v1/auth/mfa/celular/desafio', _e);
+  static const verificarCelular = RotaSenpai('POST', '/api/v1/auth/mfa/celular/verificar', _e);
+
   // Termos (públicos) e consentimento do próprio usuário, fora de dojo (A2,
   // ADR 0012 do Senpai-MS).
   static const termos = RotaSenpai('GET', '/api/v1/termos', _e);
@@ -61,6 +68,7 @@ abstract final class RotasSenpai {
 
   static const todas = [
     login, mfaVerificar, logout, eu, //
+    registrarCelular, removerCelular, desafioCelular, verificarCelular,
     termos, consentimentos, consentir, revogarConsentimento,
     tarefa, cancelarTarefa,
     versaoBackup, baixarBackup, enviarBackup,

@@ -6,6 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
+import 'celular_confiavel.dart';
 import 'cofre.dart';
 import 'conta_senpai.dart';
 import 'erros_senpai.dart';
@@ -20,6 +21,7 @@ enum PassoEntrada { liberado, pedirCodigo }
 class Acesso extends ChangeNotifier {
   final Cofre _cofre;
   final ContaSenpai _conta;
+  final CelularConfiavel _celular;
   final ValueNotifier<UsuarioSenpai?> _usuario;
   final Future<void> Function() _carregarConta;
   final DateTime Function() _agora;
@@ -28,12 +30,14 @@ class Acesso extends ChangeNotifier {
   Acesso({
     required Cofre cofre,
     required ContaSenpai conta,
+    required CelularConfiavel celular,
     required ValueNotifier<UsuarioSenpai?> usuario,
     required Future<void> Function() carregarConta,
     DateTime Function()? agora,
     DerivarSenha? derivar,
   })  : _cofre = cofre, // ignore: prefer_initializing_formals
         _conta = conta, // ignore: prefer_initializing_formals
+        _celular = celular, // ignore: prefer_initializing_formals
         _usuario = usuario, // ignore: prefer_initializing_formals
         _carregarConta = carregarConta, // ignore: prefer_initializing_formals
         _agora = agora ?? DateTime.now,
@@ -106,27 +110,32 @@ class Acesso extends ChangeNotifier {
     return true;
   }
 
-  Future<PassoEntrada> entrar(String email, String senha) async {
+  /// Com [exigirCodigo], a senha sozinha não basta e o servidor é preciso.
+  Future<PassoEntrada> entrar(String email, String senha, {bool exigirCodigo = false}) async {
     await carregar();
     final dono = _dono;
-    final soSenha = bastaSenha;
-    if (soSenha) email = dono!.email;
+    final soSenha = bastaSenha && !exigirCodigo;
+    if (bastaSenha) email = dono!.email;
     final EtapaEntrada etapa;
     try {
       final pedido = _conta.entrar(email, senha);
       etapa = dono == null ? await pedido : await pedido.timeout(_tempoServidor);
     } on TimeoutException {
+      if (exigirCodigo) throw const ErroSenpai(TipoErroSenpai.tempoEsgotado);
       return _entrarSemServidor(email, senha, soSenha, const ErroSenpai(TipoErroSenpai.tempoEsgotado));
     } on ErroSenpai catch (e) {
-      if (!_foraDoAr.contains(e.tipo)) rethrow;
+      if (exigirCodigo || !_foraDoAr.contains(e.tipo)) rethrow;
       return _entrarSemServidor(email, senha, soSenha, e);
     }
-    if (soSenha) {
+    // O servidor pode ter contado 1 h sem uso antes do app (uma entrada sem
+    // servidor não chega a ele): com a sessão encerrada, falta o MFA.
+    if (soSenha && await _conta.sessaoVale().timeout(_tempoServidor, onTimeout: () => true)) {
       _conta.descartarEntrada();
       await _guardarSenha(senha);
       _liberar();
       return PassoEntrada.liberado;
     }
+    if (soSenha) _usuario.value = null;
     if (etapa == EtapaEntrada.configurarMfaNoSite) {
       throw const ErroSenpai(TipoErroSenpai.semPermissao, codigo: 'mfa-nao-configurado');
     }
@@ -134,10 +143,25 @@ class Acesso extends ChangeNotifier {
   }
 
   /// Segunda etapa. [senha] é a que acabou de ser aceita em [entrar].
-  Future<void> verificarCodigo(String codigo, String senha) async {
+  /// [antesDeAbrir] roda com a sessão pronta e o app ainda fechado.
+  Future<void> verificarCodigo(String codigo, String senha, {Future<void> Function()? antesDeAbrir}) async {
     final u = await _conta.verificarMfa(codigo);
+    _celular.entrouComCodigo(codigo);
+    await _concluir(u, senha, antesDeAbrir);
+  }
+
+  /// Segunda etapa com a digital (D-044).
+  Future<void> verificarCelular(String senha) async {
+    final u = await _conta.verificarCelular(_celular);
+    // Uma sessão aberta com a digital não registra celulares.
+    _celular.esquecerCodigo();
+    await _concluir(u, senha, null);
+  }
+
+  Future<void> _concluir(UsuarioSenpai u, String senha, Future<void> Function()? antesDeAbrir) async {
     final dono = _dono;
     if (dono != null && dono.id != u.id) {
+      _celular.esquecerCodigo();
       await _conta.sair();
       _usuario.value = null;
       throw const ErroSenpai(TipoErroSenpai.semPermissao, codigo: 'outra-conta');
@@ -146,6 +170,12 @@ class Acesso extends ChangeNotifier {
     await _cofre.gravar(_chaveDono, jsonEncode({'id': u.id, 'email': u.email}));
     await _guardarSenha(senha);
     _usuario.value = u;
+    try {
+      await antesDeAbrir?.call();
+    } catch (e) {
+      // Um extra que falhou não deixa a pessoa do lado de fora.
+      debugPrint('Depois do código: ${e.runtimeType}');
+    }
     _liberar();
   }
 
@@ -272,6 +302,7 @@ class Acesso extends ChangeNotifier {
     _dentro = false;
     _liberado = false;
     _ultimoUso = null;
+    _celular.esquecerCodigo();
     await _cofre.apagar(_chaveUso);
     await _conta.sair();
     _usuario.value = null;
@@ -280,6 +311,8 @@ class Acesso extends ChangeNotifier {
 
   /// Só depois de apagar os dados locais: outra conta pode entrar.
   Future<void> esquecerDono() async {
+    await _celular.desligar();
+    await _celular.esquecerRecusa();
     await sair();
     _dono = null;
     for (final c in [_chaveDono, _chaveVerificador, _chaveFalhas]) {

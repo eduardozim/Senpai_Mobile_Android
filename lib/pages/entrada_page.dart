@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../senpai/config_senpai.dart';
 import '../senpai/erros_senpai.dart';
 import '../senpai/acesso.dart';
+import '../senpai/chave_celular.dart';
 import '../senpai/senpai_servicos.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
@@ -21,7 +22,12 @@ class EntradaPage extends StatefulWidget {
   /// O app já está aberto e falta só o MFA: entrar sem servidor não adianta.
   final bool reconectar;
 
-  const EntradaPage({super.key, required this.aoEntrar, this.aoApagar, this.reconectar = false});
+  /// Aberta em Configurações para ligar a digital: a senha sozinha não basta,
+  /// e o código autoriza o registro.
+  final bool ligarDigital;
+
+  const EntradaPage(
+      {super.key, required this.aoEntrar, this.aoApagar, this.reconectar = false, this.ligarDigital = false});
 
   @override
   State<EntradaPage> createState() => _EntradaPageState();
@@ -37,6 +43,10 @@ class _EntradaPageState extends State<EntradaPage> {
   bool _ocupado = false;
   bool _pedirCodigo = false;
   bool _mostrarSenha = false;
+  bool _temDigital = false;
+
+  /// Esperando uma resposta da pessoa, não do servidor.
+  bool _perguntando = false;
   String? _erro;
 
   /// Só antes da primeira conta: numa tela bloqueada, trocar o servidor
@@ -72,11 +82,13 @@ class _EntradaPageState extends State<EntradaPage> {
       await acao();
     } on ErroSenpai catch (e) {
       _erro = e.mensagem;
+    } on ErroChave catch (e) {
+      _erro = mensagemChave(e);
     } catch (e) {
       debugPrint('Entrada: ${e.runtimeType}');
       _erro = 'Não foi possível entrar. Tente de novo.';
     } finally {
-      if (mounted) setState(() => _ocupado = false);
+      if (mounted) setState(() => _ocupado = _perguntando = false);
     }
   }
 
@@ -94,16 +106,62 @@ class _EntradaPageState extends State<EntradaPage> {
     }
     await _executar(() async {
       if (_editaServidor) await _s.definirUrl(_url.text);
-      final passo = await _s.acesso.entrar(_email.text, _senha.text);
+      final passo = await _s.acesso.entrar(_email.text, _senha.text, exigirCodigo: widget.ligarDigital);
+      final digital = passo == PassoEntrada.pedirCodigo && !widget.ligarDigital && await _s.celular.podeEntrar();
       if (!mounted) return;
       if (passo == PassoEntrada.pedirCodigo) {
-        setState(() => _pedirCodigo = true);
+        setState(() {
+          _pedirCodigo = true;
+          _temDigital = digital;
+        });
       } else if (widget.reconectar && _s.usuario.value == null) {
         throw const ErroSenpai(TipoErroSenpai.semConexao);
       } else {
         widget.aoEntrar();
       }
     });
+    if (mounted && _pedirCodigo && _temDigital) await _usarDigital();
+  }
+
+  Future<void> _usarDigital() => _executar(() async {
+        try {
+          await _s.acesso.verificarCelular(_senha.text);
+        } on ErroChave catch (e) {
+          _temDigital = _s.celular.ligado.value;
+          // Cancelar é escolher o código: não é um erro.
+          if (e.falha == FalhaChave.cancelada) return;
+          rethrow;
+        } on ErroSenpai catch (e) {
+          _temDigital = _s.celular.ligado.value;
+          if (!_s.conta.esperaCodigo) _pedirCodigo = false;
+          // Servidor sem estas rotas: fica só o código.
+          if (e.codigo == 'nao-encontrado') {
+            _temDigital = false;
+            return;
+          }
+          rethrow;
+        }
+        if (mounted) widget.aoEntrar();
+      });
+
+  /// Depois do código, com a sessão pronta e o app ainda fechado.
+  Future<void> _depoisDoCodigo() async {
+    final celular = _s.celular;
+    if (!mounted || !celular.podeRegistrar || !await celular.disponivel()) return;
+    final renovar = celular.precisaRenovar;
+    if (mounted) setState(() => _perguntando = true);
+    if (!widget.ligarDigital && !renovar) {
+      if (celular.ligado.value || await celular.recusou() || !mounted) return;
+      final ok = await confirmar(context,
+          titulo: 'Usar a digital neste celular?',
+          mensagem: 'Depois de 1 h sem uso, a digital entra no lugar do código do autenticador. '
+              'A senha continua sendo pedida, e o código volta a cada 30 dias. '
+              'Você pode mudar isso em Configurações > Conta SenpAI.',
+          acao: 'USAR A DIGITAL',
+          recusa: 'AGORA NÃO');
+      if (!ok) return celular.recusar();
+    }
+    if (mounted) await registrarDigital(context);
   }
 
   Future<void> _verificar() async {
@@ -113,7 +171,7 @@ class _EntradaPageState extends State<EntradaPage> {
     }
     await _executar(() async {
       try {
-        await _s.acesso.verificarCodigo(_codigo.text, _senha.text);
+        await _s.acesso.verificarCodigo(_codigo.text, _senha.text, antesDeAbrir: _depoisDoCodigo);
       } on ErroSenpai {
         _codigo.clear();
         // A pré-sessão dura 5 min e poucas tentativas: sem ela, só a senha.
@@ -177,7 +235,7 @@ class _EntradaPageState extends State<EntradaPage> {
                                   style: const TextStyle(color: SenpAiColors.hanko, fontWeight: FontWeight.w600)),
                             ],
                             const SizedBox(height: 16),
-                            if (_ocupado) const LinearProgressIndicator(color: SenpAiColors.indigoAizome),
+                            if (_ocupado && !_perguntando) const LinearProgressIndicator(color: SenpAiColors.indigoAizome),
                             if (!_pedirCodigo) ...[
                               const Text(
                                 'Para criar a conta, recuperar a senha ou ativar o MFA, use o site do SenpAI.',
@@ -248,7 +306,7 @@ class _EntradaPageState extends State<EntradaPage> {
         TextField(
           key: const Key('codigo'),
           controller: _codigo,
-          autofocus: true,
+          autofocus: !_temDigital,
           autocorrect: false,
           autofillHints: const [AutofillHints.oneTimeCode],
           onSubmitted: (_) => _verificar(),
@@ -256,6 +314,13 @@ class _EntradaPageState extends State<EntradaPage> {
         ),
         const SizedBox(height: 16),
         _botao('VERIFICAR', _verificar),
+        if (_temDigital)
+          TextButton.icon(
+            onPressed: _usarDigital,
+            style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
+            icon: const Icon(Icons.fingerprint_rounded),
+            label: const Text('USAR A DIGITAL'),
+          ),
         TextButton(
           onPressed: () => setState(() {
             _s.conta.descartarEntrada();
@@ -290,12 +355,52 @@ class _EntradaPageState extends State<EntradaPage> {
       );
 }
 
+String mensagemChave(ErroChave e) => switch (e.falha) {
+      FalhaChave.cancelada => 'A digital foi cancelada.',
+      FalhaChave.bloqueada => 'A digital está bloqueada por muitas tentativas. Entre com o código.',
+      FalhaChave.invalida => 'As digitais deste celular mudaram. Entre com o código para ligar de novo.',
+      FalhaChave.falhou => 'Não foi possível usar a digital. Tente de novo ou use o código.',
+    };
+
+/// Registra este celular (o código acabou de ser aceito) e explica se não deu.
+/// Uma falha aqui nunca impede de entrar.
+Future<void> registrarDigital(BuildContext context) async {
+  final celular = SenpaiServicos.instancia.celular;
+  String motivo;
+  try {
+    await celular.registrar();
+    return;
+  } on ErroChave catch (e) {
+    // Cancelou: na próxima vez o app pergunta, em vez de insistir.
+    if (celular.precisaRenovar) await celular.desligar();
+    if (e.falha == FalhaChave.cancelada) return;
+    motivo = 'Não foi possível usar a digital agora.';
+  } on ErroSenpai catch (e) {
+    motivo = e.codigo == 'nao-encontrado' ? 'O servidor ainda não aceita a digital.' : e.mensagem;
+  } catch (e) {
+    debugPrint('Digital: ${e.runtimeType}');
+    motivo = 'Não foi possível ligar a digital.';
+  }
+  if (!context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: SenpAiRadius.dialogShape,
+      backgroundColor: SenpAiColors.superficieClara,
+      title: const Text('A digital não foi ligada',
+          style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600)),
+      content: Text('$motivo O código do autenticador continua valendo.'),
+      actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('ENTENDI'))],
+    ),
+  );
+}
+
 /// Pergunta, encerra a sessão e volta para a tela inicial.
 Future<void> sairDoApp(BuildContext context) async {
   final navegador = Navigator.of(context);
   final ok = await confirmar(context,
       titulo: 'Sair da conta?',
-      mensagem: 'Os dados deste celular continuam aqui. Para voltar, será preciso a senha e o MFA.',
+      mensagem: 'Os dados deste celular continuam aqui. Para voltar, será preciso a senha e o MFA (o código ou a digital).',
       acao: 'SAIR');
   if (!ok) return;
   await SenpaiServicos.instancia.acesso.sair();

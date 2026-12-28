@@ -1,0 +1,10 @@
+{
+  "chave_publica": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIjW5ZwaEj0wKU1q+MUYyVBz6oQlJ9saxCbAddTmZKbMhpFwVc1lrobRmvMqIGTHYODQO2VdIwUIAQqP8jsjIYg==",
+  "token": "token-de-exemplo-somente-para-teste",
+  "celular_id": "3f2b8c1e-5d47-4a90-9c36-7e1d2a4b6c80",
+  "desafio": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "texto_entrar": "senpai-celular-v1\nentrar\n3f2b8c1e-5d47-4a90-9c36-7e1d2a4b6c80\nAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+  "assinatura_entrar": "MEYCIQDqL3WPQaU9ysvedghGVKyiwlUehXME5zi68T3qKUjUEAIhAJ/dWM2gA71wX2wj7LoC0JM71ZQ8+jPjwCmI6mcsezSm",
+  "texto_registrar": "senpai-celular-v1\nregistrar\na84e826b388a37b638eb47ed581e41a377d3547630ca6345ed1ac02c3cd348c3\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEIjW5ZwaEj0wKU1q+MUYyVBz6oQlJ9saxCbAddTmZKbMhpFwVc1lrobRmvMqIGTHYODQO2VdIwUIAQqP8jsjIYg==",
+  "assinatura_registrar": "MEQCIE6A3PkFpNwnBIPZnjtisjeBqhWuzDyqETeZRrXsOTvRAiBSggc4Ry6T38rKN2LnBy0umu5i04zTey/XUMwWGSTaig=="
+}

@@ -49,6 +49,8 @@ class MainActivity : FlutterFragmentActivity() {
             cameraChannel.invokeMethod("cameraMudou", mapOf("estado" to state, "ip" to ip, "porta" to port))
         }
 
+        ChaveCelular(this, flutterEngine.dartExecutor.binaryMessenger)
+
         // Bipes do timer Tabata
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SOUND_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "beep") {

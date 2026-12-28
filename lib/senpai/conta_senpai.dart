@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'celular_confiavel.dart';
 import 'cliente_senpai.dart';
 import 'cofre.dart';
 import 'erros_senpai.dart';
@@ -66,8 +67,26 @@ class ContaSenpai {
   Future<UsuarioSenpai> verificarMfa(String codigo) async {
     final pre = _preSessao;
     if (pre == null) throw const ErroSenpai(TipoErroSenpai.naoAutenticado);
-    final r = await _cliente.chamar(RotasSenpai.mfaVerificar,
-        json: {'codigo': codigo.replaceAll(' ', '')}, autenticar: false, token: pre);
+    return _concluir(() => _cliente.chamar(RotasSenpai.mfaVerificar,
+        json: {'codigo': codigo.replaceAll(' ', '')}, autenticar: false, token: pre));
+  }
+
+  /// A digital no lugar do código (D-044).
+  Future<UsuarioSenpai> verificarCelular(CelularConfiavel celular) async {
+    final pre = _preSessao;
+    if (pre == null) throw const ErroSenpai(TipoErroSenpai.naoAutenticado);
+    return _concluir(() => celular.entrar(pre));
+  }
+
+  Future<UsuarioSenpai> _concluir(Future<RespostaSenpai> Function() verificar) async {
+    final RespostaSenpai r;
+    try {
+      r = await verificar();
+    } on ErroSenpai catch (e) {
+      // A pré-sessão acabou (5 min ou tentativas demais): só a senha abre outra.
+      if (const {'nao-autenticado', 'sessao-expirada', 'muitas-tentativas'}.contains(e.codigo)) _preSessao = null;
+      rethrow;
+    }
     final token = r.json['token'];
     if (r.json['status'] != 'autenticado' || token is! String) {
       throw const ErroSenpai(TipoErroSenpai.respostaInvalida);
@@ -77,7 +96,10 @@ class ContaSenpai {
     final eu = (await _cliente.chamar(RotasSenpai.eu, token: token)).json;
     final id = eu['id'], email = eu['email'];
     if (id is! String || email is! String) throw const ErroSenpai(TipoErroSenpai.respostaInvalida);
+    final anterior = await _cofre.ler(chaveToken);
     await _cofre.gravar(chaveToken, token);
+    // Confirmou o código com a conta aberta: a sessão antiga não fica sobrando.
+    if (anterior != null) _cliente.chamar(RotasSenpai.logout, token: anterior).ignore();
     final nome = eu['nome'] is String ? eu['nome'] as String : null;
     await _cofre.gravar(_chaveEmail, email);
     if (nome != null) await _cofre.gravar(_chaveNome, nome);
@@ -100,8 +122,27 @@ class ContaSenpai {
     }
   }
 
+  /// Pergunta ao servidor se a sessão guardada ainda vale e apaga a que
+  /// acabou, sem mexer na entrada em andamento. Sem resposta, supõe que vale.
+  Future<bool> sessaoVale() async {
+    final t = await token();
+    if (t == null) return false;
+    try {
+      await _cliente.chamar(RotasSenpai.eu, token: t);
+      return true;
+    } on ErroSenpai catch (e) {
+      if (e.tipo != TipoErroSenpai.naoAutenticado) return true;
+      await _apagarSessao();
+      return false;
+    }
+  }
+
   Future<void> esquecer() async {
     _preSessao = null;
+    await _apagarSessao();
+  }
+
+  Future<void> _apagarSessao() async {
     for (final c in [chaveToken, _chaveEmail, _chaveNome]) {
       await _cofre.apagar(c);
     }

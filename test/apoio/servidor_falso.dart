@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:senpaimobile/senpai/celular_confiavel.dart';
+
+import 'chave_falsa.dart';
 
 /// Servidor falso que segue o contrato proposto (CONTRATO_SENPAI_MS.md):
 /// identidade com MFA e token no corpo, consentimento, tarefas, envio de
@@ -55,6 +58,17 @@ class ServidorFalso {
   /// Quem o /me diz que entrou.
   String usuarioId = 'u1';
 
+  /// Celulares confiáveis (A6): id -> chave, validade e nome.
+  final celulares = <String, ({String chave, DateTime expira, String nome})>{};
+  bool aceitaCelular = true;
+
+  /// Perde a resposta do próximo registro, depois de gravar.
+  bool perderRegistro = false;
+  DateTime Function() agora = DateTime.now;
+  final _comCodigoEm = <String, DateTime>{};
+  final _desafios = <String, ({String celular, String desafio, DateTime expira})>{};
+  final _tentativas = <String, int>{};
+
   Map<String, dynamic>? backup;
   int _versao = 0;
   int _ids = 0;
@@ -101,6 +115,38 @@ class ServidorFalso {
       sessoes.remove(t);
       final s = _id('sessao');
       sessoes[s] = 'ativa';
+      _comCodigoEm[s] = agora();
+      return _json(200, {'status': 'autenticado', 'token': s});
+    }
+    if (!aceitaCelular && caminho.contains('/celular')) return _problema(404, 'nao-encontrado');
+    if (m == 'POST' && caminho.startsWith('/api/v1/auth/mfa/celular/')) {
+      final t = _token(r);
+      if (t == null || sessoes[t] != 'pendente_mfa') return _problema(401, 'nao-autenticado');
+      bool valido(String id) => celulares[id]?.expira.isAfter(agora()) ?? false;
+      final id = corpo['celular_id'] as String;
+      if (caminho.endsWith('/desafio')) {
+        if (!valido(id)) return _problema(404, 'celular-nao-encontrado');
+        final d = (celular: id, desafio: _id('desafio'), expira: agora().add(const Duration(minutes: 2)));
+        _desafios[t] = d;
+        return _json(200, {'desafio': d.desafio, 'expira_em': d.expira.toUtc().toIso8601String()});
+      }
+      http.Response recusar() {
+        final n = _tentativas[t] = (_tentativas[t] ?? 0) + 1;
+        if (n < 5) return _problema(401, 'assinatura-invalida');
+        sessoes.remove(t);
+        return _problema(429, 'muitas-tentativas');
+      }
+
+      final d = _desafios.remove(t);
+      if (d == null || !d.expira.isAfter(agora())) return _problema(401, 'desafio-vencido');
+      if (d.celular != id) return recusar();
+      if (!valido(id)) return _problema(404, 'celular-nao-encontrado');
+      if (corpo['assinatura'] != ChaveFalsa.assinatura(celulares[id]!.chave, textoEntrar(id, d.desafio))) {
+        return recusar();
+      }
+      sessoes.remove(t);
+      final s = _id('sessao');
+      sessoes[s] = 'ativa';
       return _json(200, {'status': 'autenticado', 'token': s});
     }
     if (m == 'PUT' && caminho.startsWith('/api/v1/objetos/')) {
@@ -134,6 +180,37 @@ class ServidorFalso {
     if (m == 'POST' && caminho == '/api/v1/auth/logout') {
       sessoes.remove(t);
       return http.Response('', 204);
+    }
+    if (m == 'POST' && caminho == '/api/v1/me/celulares') {
+      final em = _comCodigoEm[t];
+      if (em == null || agora().difference(em) > const Duration(minutes: 10)) return _problema(403, 'confirmacao-antiga');
+      final chave = corpo['chave_publica'] as String, nome = corpo['nome'] as String;
+      if (nome.contains('\n') || corpo['assinatura'] != ChaveFalsa.assinatura(chave, textoRegistrar(t, chave))) {
+        return _problema(422, 'entrada-invalida');
+      }
+      celulares.remove(corpo['substitui_id']);
+      celulares.removeWhere((_, c) => !c.expira.isAfter(agora()));
+      var id = celulares.entries.where((c) => c.value.chave == chave).firstOrNull?.key;
+      if (id == null) {
+        if (celulares.length >= 3) return _problema(409, 'limite-de-celulares');
+        id = _id('Celular');
+        celulares[id] = (chave: chave, expira: agora().add(const Duration(days: 30)), nome: nome);
+      }
+      if (perderRegistro) {
+        perderRegistro = false;
+        throw http.ClientException('resposta perdida');
+      }
+      return _json(201, {
+        'id': id,
+        'nome': nome,
+        'criado_em': agora().toUtc().toIso8601String(),
+        'expira_em': celulares[id]!.expira.toUtc().toIso8601String(),
+      });
+    }
+    if (m == 'DELETE' && caminho.startsWith('/api/v1/me/celulares/')) {
+      return celulares.remove(caminho.split('/').last) == null
+          ? _problema(404, 'celular-nao-encontrado')
+          : http.Response('', 204);
     }
     if (caminho.startsWith('/api/v1/me/cameras/')) {
       await travaCamera?.future;

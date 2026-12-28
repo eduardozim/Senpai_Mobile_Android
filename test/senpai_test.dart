@@ -27,6 +27,7 @@ import 'package:senpaimobile/treino/modelos/kendo.dart';
 import 'package:senpaimobile/treino/treino_servicos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'apoio/chave_falsa.dart';
 import 'apoio/servidor_falso.dart';
 
 final _catalogo = {for (final e in catalogoInicial) e.id: e};
@@ -109,7 +110,8 @@ void main() {
           cofre: CofreMemoria(),
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
-          intervaloTarefas: Duration.zero);
+          intervaloTarefas: Duration.zero,
+          chaveCelular: ChaveFalsa()..temDigital = false);
     });
 
     test('entra com senha e código; token só no cofre; Bearer nas chamadas', () async {
@@ -275,7 +277,8 @@ void main() {
           cofre: CofreMemoria(),
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
-          intervaloTarefas: Duration.zero);
+          intervaloTarefas: Duration.zero,
+          chaveCelular: ChaveFalsa()..temDigital = false);
       await s.conta.entrar(ServidorFalso.email, ServidorFalso.senha);
       await s.conta.verificarMfa(ServidorFalso.codigo);
     });
@@ -414,7 +417,8 @@ void main() {
           cofre: CofreMemoria(),
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
-          intervaloTarefas: Duration.zero);
+          intervaloTarefas: Duration.zero,
+          chaveCelular: ChaveFalsa()..temDigital = false);
       await s.conta.entrar(ServidorFalso.email, ServidorFalso.senha);
       await s.conta.verificarMfa(ServidorFalso.codigo);
     });
@@ -495,6 +499,7 @@ void main() {
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
           intervaloTarefas: Duration.zero,
+          chaveCelular: ChaveFalsa()..temDigital = false,
           derivar: (senha, sal, voltas) async => pbkdf2(senha, sal, 1)));
     });
 
@@ -516,7 +521,9 @@ void main() {
       expect(find.text('Kendoca'), findsOneWidget);
       expect(find.text('Não autorizado'), findsOneWidget);
 
-      await tester.tap(find.byType(Switch));
+      await tester.ensureVisible(find.byType(Switch).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(Switch).last);
       await tester.pumpAndSettle();
       expect(find.text('Preparação física com IA'), findsOneWidget);
       await tester.tap(find.text('AUTORIZO'));
@@ -524,6 +531,8 @@ void main() {
       expect(find.textContaining('Autorizado'), findsOneWidget);
       expect(servidor.consentimentos, hasLength(1));
 
+      await tester.ensureVisible(find.text('SAIR'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('SAIR'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('SAIR').last);
@@ -554,7 +563,8 @@ void main() {
           cofre: CofreMemoria(),
           cliente: servidor.cliente,
           config: ConfigSenpai(AmbienteSenpai.dev, Uri.parse('http://pc:8080')),
-          intervaloTarefas: Duration.zero);
+          intervaloTarefas: Duration.zero,
+          chaveCelular: ChaveFalsa()..temDigital = false);
       SenpaiServicos.usar(s);
     });
 
