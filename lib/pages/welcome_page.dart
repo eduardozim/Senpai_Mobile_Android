@@ -5,13 +5,20 @@ import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
 import 'entrada_page.dart';
 import 'menu_page.dart';
+import 'treino/treino_home_page.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
   Future<void> _entrar(BuildContext context) async {
     final navegador = Navigator.of(context);
-    void abrirMenu() => navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MenuPage()), (_) => false);
+    void abrirMenu() {
+      navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MenuPage()), (_) => false);
+      if (SenpaiServicos.instancia.acesso.voltarAoTreino) {
+        navegador.push(MaterialPageRoute(builder: (_) => const TreinoHomePage()));
+      }
+    }
+
     var direto = false;
     try {
       direto = await SenpaiServicos.instancia.acesso.entrarDireto();

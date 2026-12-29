@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../senpai/senpai_servicos.dart';
 import '../../theme/senpai_theme.dart';
 import 'agenda_aba.dart';
 import 'dores_page.dart';
@@ -15,15 +16,37 @@ enum _AcaoMenu { perfil, kendo, dores }
 
 /// Entrada do módulo Preparação Física: abas Agenda, Fichas, Exercícios e
 /// Painel.
-class TreinoHomePage extends StatelessWidget {
+///
+/// As outras telas do módulo abrem por cima desta: enquanto ela existe, a
+/// digital basta para voltar (D-045).
+class TreinoHomePage extends StatefulWidget {
   final int abaInicial;
   const TreinoHomePage({super.key, this.abaInicial = 0});
+
+  @override
+  State<TreinoHomePage> createState() => _TreinoHomePageState();
+}
+
+class _TreinoHomePageState extends State<TreinoHomePage> {
+  final _acesso = SenpaiServicos.instancia.acesso;
+
+  @override
+  void initState() {
+    super.initState();
+    _acesso.entrarNoTreino(this);
+  }
+
+  @override
+  void dispose() {
+    _acesso.sairDoTreino(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 4,
-      initialIndex: abaInicial,
+      initialIndex: widget.abaInicial,
       child: Scaffold(
         backgroundColor: SenpAiColors.fundoClaro,
         appBar: appBarSenpai(

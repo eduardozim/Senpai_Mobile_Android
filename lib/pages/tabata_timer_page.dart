@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
-import '../senpai/senpai_servicos.dart';
 import '../tabata/tabata_config.dart';
 import '../tabata/tabata_sound.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
 
-/// Timer do Tabata em execução.
+/// Timer do Tabata em execução. A tela acesa e a espera do bloqueio vêm da
+/// `TabataPage`, que continua aberta por baixo.
 class TabataTimerPage extends StatefulWidget {
   final TabataConfig config;
 
@@ -45,16 +44,12 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
       for (final p in _phases) acc += p.seconds * 1000,
     ];
     _totalMs = acc;
-    WakelockPlus.enable();
-    SenpaiServicos.instancia.acesso.ocupar(this);
     _start();
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
-    WakelockPlus.disable();
-    SenpaiServicos.instancia.acesso.desocupar(this);
     super.dispose();
   }
 
@@ -113,7 +108,6 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
     _stopwatch.stop();
     _offsetMs = _totalMs - _stopwatch.elapsedMilliseconds;
     setState(() => _finished = true);
-    SenpaiServicos.instancia.acesso.desocupar(this);
     TabataSound.finish();
   }
 
@@ -147,7 +141,6 @@ class _TabataTimerPageState extends State<TabataTimerPage> {
   }
 
   void _restart() {
-    SenpaiServicos.instancia.acesso.ocupar(this);
     _stopwatch
       ..stop()
       ..reset();

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+import '../senpai/senpai_servicos.dart';
 import '../tabata/tabata_config.dart';
 import '../tabata/tabata_storage.dart';
 import '../theme/senpai_brand_widgets.dart';
@@ -6,6 +8,9 @@ import '../theme/senpai_theme.dart';
 import 'tabata_timer_page.dart';
 
 /// Tela de configuração do Tabata, com salvamento automático e perfis.
+///
+/// Mantém a tela acesa e segura o bloqueio do app (D-045), também para o timer,
+/// que abre por cima dela.
 class TabataPage extends StatefulWidget {
   const TabataPage({super.key});
 
@@ -15,6 +20,7 @@ class TabataPage extends StatefulWidget {
 
 class _TabataPageState extends State<TabataPage> {
   final _storage = TabataStorage();
+  final _acesso = SenpaiServicos.instancia.acesso;
 
   bool _loading = true;
   TabataConfig _config = const TabataConfig();
@@ -26,7 +32,16 @@ class _TabataPageState extends State<TabataPage> {
   @override
   void initState() {
     super.initState();
+    WakelockPlus.enable().ignore();
+    _acesso.ocupar(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WakelockPlus.disable().ignore();
+    _acesso.desocupar(this);
+    super.dispose();
   }
 
   Future<void> _load() async {

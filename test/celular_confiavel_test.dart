@@ -7,8 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:senpaimobile/main.dart';
 import 'package:senpaimobile/pages/entrada_page.dart';
+import 'package:senpaimobile/pages/menu_page.dart';
+import 'package:senpaimobile/pages/tabata_page.dart';
+import 'package:senpaimobile/pages/welcome_page.dart';
 import 'package:senpaimobile/pages/treino/conta_senpai_page.dart';
+import 'package:senpaimobile/pages/treino/treino_home_page.dart';
 import 'package:senpaimobile/senpai/acesso.dart';
 import 'package:senpaimobile/senpai/celular_confiavel.dart';
 import 'package:senpaimobile/senpai/chave_celular.dart';
@@ -274,6 +279,121 @@ void main() {
     });
   });
 
+  group('só a digital, na Preparação Física (D-045)', () {
+    Future<void> noTreino(Duration semUso, {bool fechar = false}) async {
+      await comCodigo();
+      s.acesso.entrarNoTreino('treino');
+      await pumpEventQueue();
+      passar(semUso);
+      if (fechar) s = abrir();
+      await s.acesso.carregar();
+      s.acesso.conferir();
+    }
+
+    test('de 15 min até antes de 1 h, abre sem a senha', () async {
+      await noTreino(const Duration(minutes: 14, seconds: 59));
+      expect(s.acesso.bloqueado, isFalse);
+      for (final d in [const Duration(minutes: 15), const Duration(minutes: 59, seconds: 59)]) {
+        s.acesso.usar();
+        passar(d);
+        s.acesso.conferir();
+        expect(s.acesso.bloqueado, isTrue);
+        expect(await s.acesso.entrarSoComDigital(), isTrue);
+        expect(s.acesso.bloqueado, isFalse);
+      }
+      expect(chave.assinados.last, startsWith('senpai-celular-v1\nabrir\n'));
+    });
+
+    test('com 1 h, pede a senha e a digital', () async {
+      await noTreino(const Duration(hours: 1));
+      expect(await s.acesso.entrarSoComDigital(), isFalse);
+      expect(s.acesso.bloqueado, isTrue);
+      expect(await s.acesso.entrar(_email, _senha), PassoEntrada.pedirCodigo);
+      await s.acesso.verificarCelular(_senha);
+      expect(s.acesso.bloqueado, isFalse);
+    });
+
+    test('passar de 1 h com o pedido na tela não abre', () async {
+      await noTreino(const Duration(minutes: 59));
+      chave.durante = () async => passar(const Duration(minutes: 2));
+      expect(await s.acesso.entrarSoComDigital(), isFalse);
+      expect(s.acesso.bloqueado, isTrue);
+    });
+
+    test('fora da Preparação Física, só a senha', () async {
+      await comCodigo();
+      s.acesso
+        ..entrarNoTreino('treino')
+        ..sairDoTreino('treino');
+      passar(const Duration(minutes: 20));
+      s.acesso.conferir();
+      expect(await s.acesso.podeSoDigital(), isFalse);
+      s = abrir();
+      expect(await s.acesso.podeSoDigital(), isFalse);
+    });
+
+    test('fechado pelo Android, vale uma vez, se a pessoa não voltar ao módulo', () async {
+      await noTreino(const Duration(minutes: 20), fechar: true);
+      expect(await s.acesso.entrarDireto(), isFalse);
+      expect(await s.acesso.entrarSoComDigital(), isTrue);
+      passar(const Duration(minutes: 20));
+      s.acesso.conferir();
+      expect(await s.acesso.podeSoDigital(), isFalse);
+    });
+
+    test('sem servidor também abre, e a conta continua', () async {
+      await noTreino(const Duration(minutes: 20));
+      servidor.foraDoAr = true;
+      expect(await s.acesso.entrarSoComDigital(), isTrue);
+      expect(s.usuario.value, isNotNull);
+    });
+
+    test('sessão encerrada no servidor: volta para a senha e o segundo fator', () async {
+      await noTreino(const Duration(minutes: 20));
+      servidor.sessoes.clear();
+      expect(await s.acesso.entrarSoComDigital(), isFalse);
+      expect(s.acesso.bloqueado, isTrue);
+      expect(s.acesso.bastaSenha, isFalse);
+    });
+
+    test('desligada ou vencida, só a senha', () async {
+      await noTreino(const Duration(minutes: 20));
+      await s.celular.desligar();
+      expect(await s.acesso.podeSoDigital(), isFalse);
+      expect(await s.acesso.entrarSoComDigital(), isFalse);
+
+      await s.acesso.sair();
+      await comCodigo();
+      for (var i = 0; i < 30 * 48; i++) {
+        passar(const Duration(minutes: 30));
+        s.acesso.usar();
+      }
+      passar(const Duration(minutes: 20));
+      s.acesso.conferir();
+      expect(s.acesso.bastaSenha, isTrue);
+      expect(await s.acesso.podeSoDigital(), isFalse);
+    });
+
+    test('cancelar ou mudar as digitais não abre', () async {
+      await noTreino(const Duration(minutes: 20));
+      chave.falha = FalhaChave.cancelada;
+      await expectLater(s.acesso.entrarSoComDigital(), falha(FalhaChave.cancelada));
+      expect(await s.acesso.podeSoDigital(), isTrue);
+      chave.falha = FalhaChave.invalida;
+      await expectLater(s.acesso.entrarSoComDigital(), falha(FalhaChave.invalida));
+      expect(await s.acesso.podeSoDigital(), isFalse);
+      expect(s.acesso.bloqueado, isTrue);
+      expect(await s.acesso.entrar('', _senha), PassoEntrada.liberado);
+    });
+
+    test('depois de "Sair", não vale', () async {
+      await noTreino(const Duration(minutes: 1));
+      await s.acesso.sair();
+      s = abrir();
+      expect(await s.acesso.podeSoDigital(), isFalse);
+    });
+  });
+
   group('telas', () {
     var entrou = 0;
     setUp(() {
@@ -319,6 +439,122 @@ void main() {
       await tester.tap(find.text('USAR A DIGITAL'));
       await tester.pumpAndSettle();
       expect(entrou, 3);
+    });
+
+    testWidgets('Preparação Física: a digital é pedida sozinha e volta à tela aberta', (tester) async {
+      await comCodigo();
+      await tester.pumpWidget(const SenpAiApp());
+      // Uma tela qualquer do módulo; o banco não importa aqui.
+      s.acesso.entrarNoTreino('treino');
+      Future<void> bloquear() async {
+        passar(const Duration(minutes: 20));
+        await tester.pump(const Duration(seconds: 10));
+        await tester.pumpAndSettle();
+      }
+
+      await bloquear();
+      expect(chave.assinados.last, contains('abrir'));
+      expect(find.byType(EntradaPage), findsNothing);
+      expect(find.byType(WelcomePage), findsOneWidget);
+
+      // Cancelada: fica a senha, e o botão para tentar de novo.
+      chave.falha = FalhaChave.cancelada;
+      await bloquear();
+      expect(find.byKey(const Key('senha')), findsOneWidget);
+      expect(find.text('Use a digital ou digite sua senha para continuar.'), findsOneWidget);
+      chave.falha = null;
+      await tester.tap(find.text('USAR A DIGITAL'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EntradaPage), findsNothing);
+
+      // Em segundo plano espera a volta ao app.
+      final antes = chave.assinados.length;
+      for (final e in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(e);
+      }
+      await bloquear();
+      expect(chave.assinados.length, antes);
+      for (final e in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(e);
+      }
+      await tester.pumpAndSettle();
+      expect(chave.assinados.length, antes + 1);
+      expect(find.byType(EntradaPage), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a página da Preparação Física é que libera a digital', (tester) async {
+      final banco = BancoTreino(NativeDatabase.memory());
+      addTearDown(banco.close);
+      TreinoServicos.usar(TreinoServicos(banco));
+      await comCodigo();
+      await tester.pumpWidget(const MaterialApp(home: TreinoHomePage()));
+      await tester.pump();
+      passar(const Duration(minutes: 20));
+      expect(await s.acesso.podeSoDigital(), isTrue);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      expect(await s.acesso.podeSoDigital(), isFalse);
+    });
+
+    // Quanto tempo o app ficou fechado, como se entra e se volta ao módulo.
+    for (final (minutos, senha, volta) in [(5, false, true), (20, false, true), (20, true, true), (70, true, false)]) {
+      testWidgets('app fechado na Preparação Física por $minutos min${senha ? ', com a senha' : ''}', (tester) async {
+        final banco = BancoTreino(NativeDatabase.memory());
+        addTearDown(banco.close);
+        TreinoServicos.usar(TreinoServicos(banco));
+        await comCodigo();
+        s.acesso.entrarNoTreino('treino');
+        await tester.pump();
+        passar(Duration(minutes: minutos));
+        SenpaiServicos.usar(s = abrir());
+        if (senha) chave.falha = FalhaChave.cancelada;
+        await tester.pumpWidget(const SenpAiApp());
+        await tester.tap(find.text('ENTRAR'));
+        await tester.pumpAndSettle();
+        if (senha) {
+          if (!volta) chave.falha = null;
+          await tester.enterText(find.byKey(const Key('senha')), _senha);
+          await tester.tap(find.widgetWithText(FilledButton, 'ENTRAR'));
+          await tester.pumpAndSettle();
+        }
+        expect(find.byType(EntradaPage), findsNothing);
+        expect(find.byType(TreinoHomePage), volta ? findsOneWidget : findsNothing);
+        if (volta) {
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
+        expect(find.byType(MenuPage), findsOneWidget);
+        expect(find.byType(TreinoHomePage), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
+
+    testWidgets('fora da Preparação Física, a digital não é oferecida', (tester) async {
+      await comCodigo();
+      final antes = chave.assinados.length;
+      await tester.pumpWidget(const SenpAiApp());
+      passar(const Duration(minutes: 20));
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.text('Digite sua senha para continuar.'), findsOneWidget);
+      expect(find.text('USAR A DIGITAL'), findsNothing);
+      expect(chave.assinados.length, antes);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Timer de Treino: o bloqueio espera até 3 h e volta ao sair da página', (tester) async {
+      await comCodigo();
+      await tester.pumpWidget(const MaterialApp(home: TabataPage()));
+      await tester.pumpAndSettle();
+      passar(const Duration(hours: 2, minutes: 59));
+      s.acesso.conferir();
+      expect(s.acesso.bloqueado, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      passar(const Duration(minutes: 15));
+      s.acesso.conferir();
+      expect(s.acesso.bloqueado, isTrue);
     });
 
     testWidgets('AGORA NÃO entra e não pergunta de novo', (tester) async {

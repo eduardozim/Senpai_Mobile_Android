@@ -17,6 +17,8 @@ enum PassoEntrada { liberado, pedirCodigo }
 /// depois de 1 h. Sem servidor, a senha é conferida neste celular, e a conta
 /// fica desconectada até o MFA ser feito.
 ///
+/// Na Preparação Física, de 15 min a 1 h, basta a digital (D-045).
+///
 /// É uma tranca da tela: os dados do banco local não são cifrados por ela.
 class Acesso extends ChangeNotifier {
   final Cofre _cofre;
@@ -58,6 +60,7 @@ class Acesso extends ChangeNotifier {
   static const _chaveVerificador = 'acesso.verificador';
   static const _chaveUso = 'acesso.ultimoUso';
   static const _chaveFalhas = 'acesso.falhas';
+  static const _chaveTreino = 'acesso.treino';
 
   /// Conta dona dos dados deste celular: a primeira que entrou.
   ({String id, String email})? _dono;
@@ -68,6 +71,15 @@ class Acesso extends ChangeNotifier {
   bool _dentro = false;
   bool _liberado = false;
   final _ocupacoes = <Object, bool>{};
+
+  /// Telas da Preparação Física abertas, e se o app parou nela.
+  final _treinos = <Object>{};
+  bool _parouNoTreino = false;
+
+  /// O app foi fechado na Preparação Física há menos de 1 h: quem acabou de
+  /// entrar volta para ela.
+  bool get voltarAoTreino => _voltarAoTreino;
+  bool _voltarAoTreino = false;
 
   String? get emailDono => _dono?.email;
   bool get temDono => _dono != null;
@@ -83,6 +95,7 @@ class Acesso extends ChangeNotifier {
     if (dono case {'id': final String id, 'email': final String email}) _dono = (id: id, email: email);
     final uso = int.tryParse(await _cofre.ler(_chaveUso) ?? '');
     if (uso != null) _ultimoUso = DateTime.fromMillisecondsSinceEpoch(uso);
+    _parouNoTreino = await _cofre.ler(_chaveTreino) != null;
   }
 
   /// Tempo sem uso. Relógio atrasado de propósito ou uso desconhecido contam
@@ -101,6 +114,45 @@ class Acesso extends ChangeNotifier {
 
   /// Basta a senha: menos de 1 h sem uso e a conta ainda conectada.
   bool get bastaSenha => _dono != null && _usuario.value != null && _semUso < limiteMfa;
+
+  bool get _bastaDigital => bastaSenha && _parouNoTreino;
+
+  /// O app parou na Preparação Física há menos de 1 h, e a digital está ligada.
+  Future<bool> podeSoDigital() async {
+    await carregar();
+    return _bastaDigital && await _celular.podeEntrar();
+  }
+
+  /// Abre só com a digital, conferida neste celular. Devolve false se ela não
+  /// basta mais: passou de 1 h, ou a sessão foi encerrada no servidor.
+  Future<bool> entrarSoComDigital() async {
+    if (!await podeSoDigital()) return false;
+    await _celular.confirmar();
+    if (!_bastaDigital) return false;
+    if (!await _conta.sessaoVale().timeout(_tempoServidor, onTimeout: () => true)) {
+      _usuario.value = null;
+      return false;
+    }
+    _liberar();
+    return true;
+  }
+
+  void entrarNoTreino(Object tela) {
+    _treinos.add(tela);
+    _marcarTreino();
+  }
+
+  void sairDoTreino(Object tela) {
+    _treinos.remove(tela);
+    _marcarTreino();
+  }
+
+  /// Fica no cofre: o Android pode fechar o app em segundo plano.
+  void _marcarTreino() {
+    if (_parouNoTreino == _treinos.isNotEmpty) return;
+    _parouNoTreino = _treinos.isNotEmpty;
+    (_parouNoTreino ? _cofre.gravar(_chaveTreino, 'sim') : _cofre.apagar(_chaveTreino)).ignore();
+  }
 
   /// Aberto há menos de 15 min: entra sem pedir nada.
   Future<bool> entrarDireto() async {
@@ -238,6 +290,8 @@ class Acesso extends ChangeNotifier {
     _dentro = true;
     _liberado = true;
     _gravadoEm = null;
+    _voltarAoTreino = _parouNoTreino && _treinos.isEmpty && _semUso < limiteMfa;
+    _marcarTreino();
     usar();
     notifyListeners();
   }
@@ -302,8 +356,10 @@ class Acesso extends ChangeNotifier {
     _dentro = false;
     _liberado = false;
     _ultimoUso = null;
+    _parouNoTreino = false;
     _celular.esquecerCodigo();
     await _cofre.apagar(_chaveUso);
+    await _cofre.apagar(_chaveTreino);
     await _conta.sair();
     _usuario.value = null;
     notifyListeners();

@@ -16,6 +16,9 @@ String textoEntrar(String celularId, String desafio) =>
 String textoRegistrar(String token, String chavePublica) =>
     ['senpai-celular-v1', 'registrar', sha256.convert(utf8.encode(token)).toString(), chavePublica].join('\n');
 
+/// Só para abrir o app neste celular (D-045): não serve para o servidor.
+String textoAbrir(String celularId) => ['senpai-celular-v1', 'abrir', celularId.toLowerCase()].join('\n');
+
 /// Celular confiável (D-044, proposta A6): depois de um login com o código do
 /// autenticador, a digital vale no lugar dele por 30 dias, só neste celular.
 ///
@@ -142,17 +145,33 @@ class CelularConfiavel {
           json: {'celular_id': r.id}, autenticar: false, token: preSessao);
       final desafio = d.json['desafio'];
       if (desafio is! String) throw const ErroSenpai(TipoErroSenpai.respostaInvalida);
-      final assinatura = await _chave.assinar(textoEntrar(r.id, desafio), titulo: 'Entrar no SenpAI');
+      final assinatura = await _assinar(r, textoEntrar(r.id, desafio), 'Entrar no SenpAI');
       return await _cliente.chamar(RotasSenpai.verificarCelular,
           json: {'celular_id': r.id, 'assinatura': assinatura}, autenticar: false, token: preSessao);
+    } on ErroSenpai catch (e) {
+      if (e.codigo == 'celular-nao-encontrado') await esquecer();
+      rethrow;
+    }
+  }
+
+  /// Pede a digital sem falar com o servidor. A chave só assina com ela, então
+  /// assinar já é a prova.
+  Future<void> confirmar() async {
+    await carregar();
+    final r = _registro;
+    if (r == null) throw const ErroChave(FalhaChave.invalida);
+    await _assinar(r, textoAbrir(r.id), 'Abrir o SenpAI');
+  }
+
+  /// Uma chave que deixou de valer é apagada: o próximo código cria outra.
+  Future<String> _assinar(({String id, DateTime expira, bool temChave}) r, String texto, String titulo) async {
+    try {
+      return await _chave.assinar(texto, titulo: titulo);
     } on ErroChave catch (e) {
       if (e.falha == FalhaChave.invalida) {
         await _guardar((id: r.id, expira: r.expira, temChave: false));
         await _apagarChave();
       }
-      rethrow;
-    } on ErroSenpai catch (e) {
-      if (e.codigo == 'celular-nao-encontrado') await esquecer();
       rethrow;
     }
   }

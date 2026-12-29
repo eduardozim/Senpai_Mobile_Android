@@ -92,7 +92,8 @@ Acompanhamento de musculação e condicionamento complementar ao Kendo. Já disp
 
 * **Entrada no app**: exige a conta SenpAI, com e-mail, senha e código MFA. O primeiro login precisa do servidor.
   * Até 15 min sem uso, o app abre direto; de 15 min a 1 h, pede a senha; depois de 1 h, senha e MFA. Vale também com o app fechado.
-  * Com treino ou timer em andamento, o bloqueio espera (até 3 h sem toque). Com a câmera transmitindo, espera até parar.
+  * Na Preparação Física, com o celular confiável ligado, de 15 min a 1 h basta a digital, sem a senha. Se o app foi fechado nela há menos de 1 h, abre de volta nela.
+  * Com treino em andamento ou no Timer de Treino, o bloqueio espera (até 3 h sem toque), e a tela fica acesa. Com a câmera transmitindo, espera até parar.
   * Sem servidor, a senha é conferida no celular. Se passou de 1 h, a conta fica desconectada até o MFA em Configurações > Conta SenpAI.
   * Celular confiável (opcional, Android 11 ou mais novo): a digital no lugar do código MFA, junto com a senha. O código volta a cada 30 dias.
   * O celular guarda os dados de uma conta só. "Usar outra conta" apaga os dados locais, com confirmação.

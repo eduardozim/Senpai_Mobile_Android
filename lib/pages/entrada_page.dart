@@ -33,7 +33,7 @@ class EntradaPage extends StatefulWidget {
   State<EntradaPage> createState() => _EntradaPageState();
 }
 
-class _EntradaPageState extends State<EntradaPage> {
+class _EntradaPageState extends State<EntradaPage> with WidgetsBindingObserver {
   final _s = SenpaiServicos.instancia;
   final _url = TextEditingController();
   final _email = TextEditingController();
@@ -44,6 +44,11 @@ class _EntradaPageState extends State<EntradaPage> {
   bool _pedirCodigo = false;
   bool _mostrarSenha = false;
   bool _temDigital = false;
+
+  /// A digital abre sem a senha (D-045). Ela é pedida sozinha uma vez a cada
+  /// volta ao app; depois, pelo botão.
+  bool _soDigital = false;
+  bool _pediuDigital = false;
 
   /// Esperando uma resposta da pessoa, não do servidor.
   bool _perguntando = false;
@@ -56,16 +61,53 @@ class _EntradaPageState extends State<EntradaPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _s.acesso.carregar().catchError((Object e) => debugPrint('Entrada: ${e.runtimeType}')).then((_) {
       if (!mounted) return;
       _email.text = _s.acesso.emailDono ?? '';
       _url.text = _s.config.urlBase?.toString() ?? '';
       setState(() => _carregado = true);
+      _oferecerDigital();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused && !_ocupado) _pediuDigital = false;
+    if (state == AppLifecycleState.resumed && _carregado) _oferecerDigital();
+  }
+
+  Future<void> _oferecerDigital() async {
+    if (widget.reconectar || widget.ligarDigital || _pedirCodigo) return;
+    final pode = await _s.acesso.podeSoDigital();
+    if (!mounted) return;
+    setState(() => _soDigital = pode);
+    // Com o app em segundo plano, o Android cancelaria o pedido.
+    final estado = WidgetsBinding.instance.lifecycleState;
+    if (!pode || _pediuDigital || _ocupado || (estado != null && estado != AppLifecycleState.resumed)) return;
+    await _abrirSoComDigital();
+  }
+
+  Future<void> _abrirSoComDigital() async {
+    _pediuDigital = true;
+    await _executar(() async {
+      try {
+        if (await _s.acesso.entrarSoComDigital()) {
+          if (mounted) widget.aoEntrar();
+          return;
+        }
+        _soDigital = false;
+        _erro = 'A digital sozinha não vale mais. Entre com a senha.';
+      } on ErroChave catch (e) {
+        _soDigital = _s.celular.ligado.value;
+        if (e.falha != FalhaChave.cancelada) _erro = mensagemChave(e, outroMeio: 'a senha');
+      }
     });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final c in [_url, _email, _senha, _codigo]) {
       c.dispose();
     }
@@ -156,6 +198,7 @@ class _EntradaPageState extends State<EntradaPage> {
           titulo: 'Usar a digital neste celular?',
           mensagem: 'Depois de 1 h sem uso, a digital entra no lugar do código do autenticador. '
               'A senha continua sendo pedida, e o código volta a cada 30 dias. '
+              'Na Preparação Física, de 15 min a 1 h sem uso, a digital abre o app sem a senha. '
               'Você pode mudar isso em Configurações > Conta SenpAI.',
           acao: 'USAR A DIGITAL',
           recusa: 'AGORA NÃO');
@@ -221,7 +264,7 @@ class _EntradaPageState extends State<EntradaPage> {
                               _pedirCodigo
                                   ? 'Digite o código do seu aplicativo autenticador, ou um código de recuperação.'
                                   : soSenha
-                                      ? 'Digite sua senha para continuar.'
+                                      ? '${_soDigital ? 'Use a digital ou digite' : 'Digite'} sua senha para continuar.'
                                       : 'Entre com sua conta SenpAI.',
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 16, color: SenpAiColors.indigoAizome),
@@ -300,6 +343,7 @@ class _EntradaPageState extends State<EntradaPage> {
         ),
         const SizedBox(height: 16),
         _botao('ENTRAR', _entrar),
+        if (_soDigital && soSenha) _botaoDigital(_abrirSoComDigital),
       ];
 
   List<Widget> _etapaCodigo() => [
@@ -314,13 +358,7 @@ class _EntradaPageState extends State<EntradaPage> {
         ),
         const SizedBox(height: 16),
         _botao('VERIFICAR', _verificar),
-        if (_temDigital)
-          TextButton.icon(
-            onPressed: _usarDigital,
-            style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
-            icon: const Icon(Icons.fingerprint_rounded),
-            label: const Text('USAR A DIGITAL'),
-          ),
+        if (_temDigital) _botaoDigital(_usarDigital),
         TextButton(
           onPressed: () => setState(() {
             _s.conta.descartarEntrada();
@@ -332,6 +370,13 @@ class _EntradaPageState extends State<EntradaPage> {
           child: const Text('VOLTAR'),
         ),
       ];
+
+  Widget _botaoDigital(VoidCallback acao) => TextButton.icon(
+        onPressed: acao,
+        style: TextButton.styleFrom(foregroundColor: SenpAiColors.indigoAizome),
+        icon: const Icon(Icons.fingerprint_rounded),
+        label: const Text('USAR A DIGITAL'),
+      );
 
   Widget _botao(String texto, VoidCallback acao) => FilledButton(
         style: FilledButton.styleFrom(
@@ -355,11 +400,11 @@ class _EntradaPageState extends State<EntradaPage> {
       );
 }
 
-String mensagemChave(ErroChave e) => switch (e.falha) {
+String mensagemChave(ErroChave e, {String outroMeio = 'o código'}) => switch (e.falha) {
       FalhaChave.cancelada => 'A digital foi cancelada.',
-      FalhaChave.bloqueada => 'A digital está bloqueada por muitas tentativas. Entre com o código.',
-      FalhaChave.invalida => 'As digitais deste celular mudaram. Entre com o código para ligar de novo.',
-      FalhaChave.falhou => 'Não foi possível usar a digital. Tente de novo ou use o código.',
+      FalhaChave.bloqueada => 'A digital está bloqueada por muitas tentativas. Entre com $outroMeio.',
+      FalhaChave.invalida => 'As digitais deste celular mudaram. Entre com $outroMeio. A digital volta depois do próximo código.',
+      FalhaChave.falhou => 'Não foi possível usar a digital. Tente de novo ou use $outroMeio.',
     };
 
 /// Registra este celular (o código acabou de ser aceito) e explica se não deu.
