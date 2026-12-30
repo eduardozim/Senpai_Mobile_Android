@@ -19,8 +19,8 @@ class AgendaKendo {
   /// hoje há outro compromisso, que toma o lugar dele (D-047).
   final CompromissoKendo? keikoAtrasado;
 
-  /// Respostas "Fui" e "Não fui", por dia.
-  final Map<DateTime, bool> presencas;
+  /// Respostas "Fui" e "Não fui", com as modalidades, por dia.
+  final Map<DateTime, PresencaKeiko> presencas;
 
   /// Keikos passados, do mais recente ao mais antigo; null = sem resposta.
   final List<({DateTime data, bool? foi})> historico;
@@ -90,13 +90,23 @@ class KendoRepositorio {
     return q;
   }
 
-  /// Responde se foi ao keiko de [data]; [foi] null apaga a resposta.
-  Future<void> responderKeiko(DateTime data, bool? foi) async {
+  /// Responde se foi ao keiko de [data]; [foi] null apaga a resposta. Sem
+  /// [modalidades], quem já tinha respondido "Fui" mantém as marcadas; "Não
+  /// fui" apaga.
+  Future<void> responderKeiko(DateTime data, bool? foi, {Set<ModalidadeKendo>? modalidades}) async {
     final dia = soData(data);
     if (foi == null) {
       await (_db.delete(_db.presencasKeiko)..where((p) => p.data.equals(dia))).go();
     } else {
-      await _db.into(_db.presencasKeiko).insertOnConflictUpdate(PresencaKeiko(data: dia, foi: foi).toInsertable());
+      await _db.into(_db.presencasKeiko).insertOnConflictUpdate(PresencasKeikoCompanion(
+            data: Value(dia),
+            foi: Value(foi),
+            modalidades: !foi
+                ? const Value({})
+                : modalidades == null
+                    ? const Value.absent()
+                    : Value(modalidades),
+          ));
     }
   }
 
@@ -149,11 +159,11 @@ class KendoRepositorio {
         if (aviso != null) avisos[sessao.id] = aviso;
       }
     }
-    final respostas = {for (final p in await presencas()) p.data: p.foi};
+    final respostas = {for (final p in await presencas()) p.data: p};
     final passados = RegrasKendo.keikosPassados(
       perfil: perfil,
       eventos: await this.eventos(),
-      respostas: respostas,
+      respostas: {for (final p in respostas.values) p.data: p.foi},
       hoje: dia,
       dias: diasHistorico,
     );

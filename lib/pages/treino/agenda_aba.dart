@@ -13,11 +13,14 @@ import '../../treino/modelos/kendo.dart';
 import '../../treino/progressao/regras_kendo.dart';
 import '../../treino/treino_servicos.dart';
 import 'eventos_page.dart';
+import 'modalidades_sheet.dart';
 import 'sessao_page.dart';
 import 'sugestoes_page.dart';
 import 'treino_comum.dart';
 
 enum _AcaoSessao { reagendar, pular, excluir }
+
+enum _AcaoKeiko { modalidades, fui, naoFui }
 
 /// Atrasados, hoje, próximos e histórico. Atrasados e hoje, juntos, mostram no
 /// máximo um treino de academia e um de Kendo (D-047).
@@ -147,7 +150,7 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
         final historico = <(DateTime, int, Widget)>[
           for (final (i, r) in todas.reversed.indexed)
             if (!_pendente(r.sessao.status)) (r.sessao.data, i, _tile(r, hoje)),
-          for (final k in kendo.historico) (k.data, todas.length, _tileHistoricoKeiko(k.data, k.foi, hoje)),
+          for (final k in kendo.historico) (k.data, todas.length, _tileHistoricoKeiko(k.data, k.foi, kendo.presencas, hoje)),
         ]..sort((a, b) {
             final c = b.$1.compareTo(a.$1);
             return c != 0 ? c : a.$2.compareTo(b.$2);
@@ -172,12 +175,12 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
             ..._avisosValidade(pendentes, hoje),
             if (atrasada || keikoAtrasado != null) ...[
               const CabecalhoSecao('Atrasados', cor: SenpAiColors.erro),
-              if (keikoAtrasado != null) _tileKendo(keikoAtrasado, hoje, atrasado: true),
+              if (keikoAtrasado != null) _tileKendo(keikoAtrasado, hoje, atrasado: true, presencas: kendo.presencas),
               if (atrasada) _tile(atual, hoje, atrasada: true),
             ],
             const CabecalhoSecao('Hoje'),
             if (kendoHoje.firstOrNull case final c?)
-              _tileKendo(c, hoje, presenca: kendo.presencas[hoje], outros: kendoHoje.length - 1),
+              _tileKendo(c, hoje, presencas: kendo.presencas, outros: kendoHoje.length - 1),
             if ((atual == null || atrasada) && kendoHoje.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -300,9 +303,40 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
     ].nonNulls.toList();
   }
 
-  void _responder(DateTime data, bool? foi) => TreinoServicos.instancia.kendo.responderKeiko(data, foi);
+  /// Grava a resposta. Depois de um "Fui" novo, pergunta o que foi treinado;
+  /// antes de apagar modalidades já marcadas, confirma.
+  Future<void> _responder(DateTime data, bool? foi, Map<DateTime, PresencaKeiko> presencas) async {
+    final atual = presencas[data];
+    if (atual?.foi == foi) return;
+    if (atual != null && atual.modalidades.isNotEmpty) {
+      final ok = await confirmar(context,
+          titulo: 'Apagar o que treinou?',
+          mensagem: 'As modalidades marcadas no keiko de ${formatarData(data, hoje: _hoje)} serão apagadas.',
+          acao: 'APAGAR');
+      if (!ok) return;
+    }
+    await TreinoServicos.instancia.kendo.responderKeiko(data, foi);
+    if (foi == true && mounted) await _escolherModalidades(data, presencas);
+  }
 
-  Widget _tileHistoricoKeiko(DateTime data, bool? foi, DateTime hoje) {
+  Future<void> _escolherModalidades(DateTime data, Map<DateTime, PresencaKeiko> presencas) async {
+    final antes = presencas.values.where((p) => p.data.isBefore(data) && p.modalidades.isNotEmpty).toList()
+      ..sort((a, b) => a.data.compareTo(b.data));
+    final escolhidas = await escolherModalidades(
+      context,
+      quando: formatarData(data, hoje: _hoje),
+      atuais: presencas[data]?.modalidades ?? const {},
+      anteriores: antes.lastOrNull?.modalidades ?? const {},
+    );
+    if (escolhidas != null) {
+      await TreinoServicos.instancia.kendo.responderKeiko(data, true, modalidades: escolhidas);
+    }
+  }
+
+  static String _nomes(Set<ModalidadeKendo> m) => m.map((x) => x.rotulo).join(', ');
+
+  Widget _tileHistoricoKeiko(DateTime data, bool? foi, Map<DateTime, PresencaKeiko> presencas, DateTime hoje) {
+    final modalidades = presencas[data]?.modalidades ?? const {};
     final (icone, cor, texto) = switch (foi) {
       true => (Icons.check_circle_rounded, SenpAiColors.sucesso, 'Fui'),
       false => (Icons.remove_circle_outline_rounded, SenpAiColors.neutro, 'Não fui'),
@@ -319,15 +353,21 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
         ),
         title: const Text('Keiko', style: TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome)),
         subtitle: Text(
-          '${formatarData(data, hoje: hoje)} · $texto',
+          '${formatarData(data, hoje: hoje)} · $texto${modalidades.isEmpty ? '' : '\n${_nomes(modalidades)}'}',
           style: const TextStyle(color: SenpAiColors.textoSecundario),
         ),
-        trailing: PopupMenuButton<bool>(
-          tooltip: 'Mudar resposta',
-          onSelected: (v) => _responder(data, v),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: true, child: Text('Fui')),
-            PopupMenuItem(value: false, child: Text('Não fui')),
+        onTap: foi == true ? () => _escolherModalidades(data, presencas) : null,
+        trailing: PopupMenuButton<_AcaoKeiko>(
+          tooltip: 'Opções do keiko',
+          onSelected: (a) => switch (a) {
+            _AcaoKeiko.modalidades => _escolherModalidades(data, presencas),
+            _AcaoKeiko.fui => _responder(data, true, presencas),
+            _AcaoKeiko.naoFui => _responder(data, false, presencas),
+          },
+          itemBuilder: (_) => [
+            if (foi == true) const PopupMenuItem(value: _AcaoKeiko.modalidades, child: Text('O que treinei')),
+            if (foi != true) const PopupMenuItem(value: _AcaoKeiko.fui, child: Text('Fui')),
+            if (foi != false) const PopupMenuItem(value: _AcaoKeiko.naoFui, child: Text('Não fui')),
           ],
         ),
       ),
@@ -336,7 +376,15 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
 
   /// [atrasado]: keiko passado sem resposta. [outros]: compromissos do mesmo
   /// dia que não aparecem aqui.
-  Widget _tileKendo(CompromissoKendo c, DateTime hoje, {bool atrasado = false, bool? presenca, int outros = 0}) {
+  Widget _tileKendo(
+    CompromissoKendo c,
+    DateTime hoje, {
+    bool atrasado = false,
+    Map<DateTime, PresencaKeiko> presencas = const {},
+    int outros = 0,
+  }) {
+    final presenca = presencas[c.data]?.foi;
+    final modalidades = presencas[c.data]?.modalidades ?? const {};
     final responde = c.tipo == TipoEventoKendo.keiko && !c.data.isAfter(hoje);
     return SenpAiCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -370,9 +418,29 @@ class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
                           fontWeight: FontWeight.w600,
                         ),
                         // Tocar de novo na resposta marcada apaga a resposta.
-                        onSelected: (marcar) => _responder(c.data, marcar ? foi : null),
+                        onSelected: (marcar) => _responder(c.data, marcar ? foi : null, presencas),
                       ),
                     ),
+                ],
+              ),
+            ),
+          if (responde && presenca == true)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      modalidades.isEmpty ? 'Treino não informado' : _nomes(modalidades),
+                      style: TextStyle(
+                        color: modalidades.isEmpty ? SenpAiColors.textoSecundario : SenpAiColors.textoPrincipal,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _escolherModalidades(c.data, presencas),
+                    child: const Text('O que treinei', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
                 ],
               ),
             ),

@@ -3883,7 +3883,20 @@ class $PresencasKeikoTable extends PresencasKeiko
     ),
   );
   @override
-  List<GeneratedColumn> get $columns => [data, foi];
+  late final GeneratedColumnWithTypeConverter<Set<ModalidadeKendo>, String>
+  modalidades =
+      GeneratedColumn<String>(
+        'modalidades',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<Set<ModalidadeKendo>>(
+        $PresencasKeikoTable.$convertermodalidades,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [data, foi, modalidades];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3929,6 +3942,12 @@ class $PresencasKeikoTable extends PresencasKeiko
         DriftSqlType.bool,
         data['${effectivePrefix}foi'],
       )!,
+      modalidades: $PresencasKeikoTable.$convertermodalidades.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}modalidades'],
+        )!,
+      ),
     );
   }
 
@@ -3936,31 +3955,39 @@ class $PresencasKeikoTable extends PresencasKeiko
   $PresencasKeikoTable createAlias(String alias) {
     return $PresencasKeikoTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<Set<ModalidadeKendo>, String> $convertermodalidades =
+      const ModalidadesConverter();
 }
 
 class PresencasKeikoCompanion extends UpdateCompanion<PresencaKeiko> {
   final Value<DateTime> data;
   final Value<bool> foi;
+  final Value<Set<ModalidadeKendo>> modalidades;
   final Value<int> rowid;
   const PresencasKeikoCompanion({
     this.data = const Value.absent(),
     this.foi = const Value.absent(),
+    this.modalidades = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PresencasKeikoCompanion.insert({
     required DateTime data,
     required bool foi,
+    this.modalidades = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : data = Value(data),
        foi = Value(foi);
   static Insertable<PresencaKeiko> custom({
     Expression<DateTime>? data,
     Expression<bool>? foi,
+    Expression<String>? modalidades,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (data != null) 'data': data,
       if (foi != null) 'foi': foi,
+      if (modalidades != null) 'modalidades': modalidades,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3968,11 +3995,13 @@ class PresencasKeikoCompanion extends UpdateCompanion<PresencaKeiko> {
   PresencasKeikoCompanion copyWith({
     Value<DateTime>? data,
     Value<bool>? foi,
+    Value<Set<ModalidadeKendo>>? modalidades,
     Value<int>? rowid,
   }) {
     return PresencasKeikoCompanion(
       data: data ?? this.data,
       foi: foi ?? this.foi,
+      modalidades: modalidades ?? this.modalidades,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3986,6 +4015,11 @@ class PresencasKeikoCompanion extends UpdateCompanion<PresencaKeiko> {
     if (foi.present) {
       map['foi'] = Variable<bool>(foi.value);
     }
+    if (modalidades.present) {
+      map['modalidades'] = Variable<String>(
+        $PresencasKeikoTable.$convertermodalidades.toSql(modalidades.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3997,6 +4031,7 @@ class PresencasKeikoCompanion extends UpdateCompanion<PresencaKeiko> {
     return (StringBuffer('PresencasKeikoCompanion(')
           ..write('data: $data, ')
           ..write('foi: $foi, ')
+          ..write('modalidades: $modalidades, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4011,6 +4046,7 @@ class _$PresencaKeikoInsertable implements Insertable<PresencaKeiko> {
     return PresencasKeikoCompanion(
       data: Value(_object.data),
       foi: Value(_object.foi),
+      modalidades: Value(_object.modalidades),
     ).toColumns(false);
   }
 }
@@ -8776,12 +8812,14 @@ typedef $$PresencasKeikoTableCreateCompanionBuilder =
     PresencasKeikoCompanion Function({
       required DateTime data,
       required bool foi,
+      Value<Set<ModalidadeKendo>> modalidades,
       Value<int> rowid,
     });
 typedef $$PresencasKeikoTableUpdateCompanionBuilder =
     PresencasKeikoCompanion Function({
       Value<DateTime> data,
       Value<bool> foi,
+      Value<Set<ModalidadeKendo>> modalidades,
       Value<int> rowid,
     });
 
@@ -8803,6 +8841,16 @@ class $$PresencasKeikoTableFilterComposer
     column: $table.foi,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<
+    Set<ModalidadeKendo>,
+    Set<ModalidadeKendo>,
+    String
+  >
+  get modalidades => $composableBuilder(
+    column: $table.modalidades,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$PresencasKeikoTableOrderingComposer
@@ -8823,6 +8871,11 @@ class $$PresencasKeikoTableOrderingComposer
     column: $table.foi,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get modalidades => $composableBuilder(
+    column: $table.modalidades,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PresencasKeikoTableAnnotationComposer
@@ -8839,6 +8892,12 @@ class $$PresencasKeikoTableAnnotationComposer
 
   GeneratedColumn<bool> get foi =>
       $composableBuilder(column: $table.foi, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Set<ModalidadeKendo>, String>
+  get modalidades => $composableBuilder(
+    column: $table.modalidades,
+    builder: (column) => column,
+  );
 }
 
 class $$PresencasKeikoTableTableManager
@@ -8872,19 +8931,28 @@ class $$PresencasKeikoTableTableManager
               $$PresencasKeikoTableOrderingComposer($db: db, $table: table),
           createComputedFieldComposer: () =>
               $$PresencasKeikoTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<DateTime> data = const Value.absent(),
-            Value<bool> foi = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) => PresencasKeikoCompanion(data: data, foi: foi, rowid: rowid),
+          updateCompanionCallback:
+              ({
+                Value<DateTime> data = const Value.absent(),
+                Value<bool> foi = const Value.absent(),
+                Value<Set<ModalidadeKendo>> modalidades = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PresencasKeikoCompanion(
+                data: data,
+                foi: foi,
+                modalidades: modalidades,
+                rowid: rowid,
+              ),
           createCompanionCallback:
               ({
                 required DateTime data,
                 required bool foi,
+                Value<Set<ModalidadeKendo>> modalidades = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PresencasKeikoCompanion.insert(
                 data: data,
                 foi: foi,
+                modalidades: modalidades,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

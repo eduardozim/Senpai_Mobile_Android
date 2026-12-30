@@ -20,8 +20,11 @@ class DadosEvolucao {
   /// Eventos de Kendo a partir de hoje (para o lembrete dos testes).
   final List<EventoKendo> eventos;
 
+  /// Respostas do keiko, com as modalidades (D-048).
+  final List<PresencaKeiko> presencas;
+
   const DadosEvolucao(this.sessoes, this.finalizadas, this.exercicios,
-      {this.testes = const [], this.eventos = const []});
+      {this.testes = const [], this.eventos = const [], this.presencas = const []});
 }
 
 class EvolucaoRepositorio {
@@ -52,15 +55,16 @@ class EvolucaoRepositorio {
       eventos: await (_db.select(_db.eventosKendo)
             ..where((e) => e.data.isBiggerOrEqualValue(DateTime(agora.year, agora.month, agora.day))))
           .get(),
+      presencas: await _db.select(_db.presencasKeiko).get(),
     );
   }
 
-  /// Carrega agora e de novo sempre que sessões, séries, exercícios, testes
-  /// ou eventos mudam.
+  /// Carrega agora e de novo sempre que sessões, séries, exercícios, testes,
+  /// eventos ou presenças no keiko mudam.
   Stream<DadosEvolucao> observar({DateTime? hoje}) async* {
     yield await carregar(hoje: hoje);
     await for (final _ in _db.tableUpdates(
-        TableUpdateQuery.onAllTables([_db.sessoes, _db.registrosSerie, _db.exercicios, _db.testesDesempenho, _db.eventosKendo]))) {
+        TableUpdateQuery.onAllTables([_db.sessoes, _db.registrosSerie, _db.exercicios, _db.testesDesempenho, _db.eventosKendo, _db.presencasKeiko]))) {
       yield await carregar(hoje: hoje);
     }
   }

@@ -214,19 +214,70 @@ class EventoKendo {
   }
 }
 
+enum GrupoModalidade {
+  fundamentos('Fundamentos'),
+  dupla('Prática em dupla'),
+  luta('Luta e formas');
+
+  final String rotulo;
+  const GrupoModalidade(this.rotulo);
+}
+
+/// As 14 modalidades de treino do SenpAI (D-048). [codigo] é o mesmo do
+/// sistema SenpAI: não mude, ele vai no banco e no backup.
+enum ModalidadeKendo {
+  ashiSabaki('ashi_sabaki', 'Ashi-sabaki', GrupoModalidade.fundamentos),
+  suburi('suburi', 'Suburi', GrupoModalidade.fundamentos),
+  kihon('kihon', 'Kihon', GrupoModalidade.fundamentos),
+  kirikaeshi('kirikaeshi', 'Kirikaeshi', GrupoModalidade.fundamentos),
+  uchikomiGeiko('uchikomi_geiko', 'Uchikomi-geiko', GrupoModalidade.dupla),
+  kakariGeiko('kakari_geiko', 'Kakari-geiko', GrupoModalidade.dupla),
+  yakusokuGeiko('yakusoku_geiko', 'Yakusoku-geiko', GrupoModalidade.dupla),
+  wazaGeiko('waza_geiko', 'Waza-geiko', GrupoModalidade.dupla),
+  ojiWaza('oji_waza', 'Oji-waza', GrupoModalidade.dupla),
+  jiGeiko('ji_geiko', 'Ji-geiko', GrupoModalidade.luta, 'luta livre'),
+  shiaiGeiko('shiai_geiko', 'Shiai-geiko', GrupoModalidade.luta),
+  nihonKendoKata('nihon_kendo_kata', 'Nihon Kendo Kata', GrupoModalidade.luta),
+  bokutoKihonWaza('bokuto_kihon_waza', 'Bokuto Kihon-waza', GrupoModalidade.luta),
+  shinsa('shinsa', 'Shinsa', GrupoModalidade.luta, 'preparação para exame');
+
+  final String codigo;
+  final String rotulo;
+  final GrupoModalidade grupo;
+
+  /// Explicação curta, só na lista de escolha.
+  final String? detalhe;
+  const ModalidadeKendo(this.codigo, this.rotulo, this.grupo, [this.detalhe]);
+}
+
+/// Modalidades de uma lista JSON de códigos, na ordem do enum. Códigos
+/// desconhecidos são ignorados.
+Set<ModalidadeKendo> modalidadesDeJson(Object? v) =>
+    v is List ? {for (final m in ModalidadeKendo.values) if (v.contains(m.codigo)) m} : const {};
+
+List<String> modalidadesParaJson(Set<ModalidadeKendo> v) =>
+    [for (final m in ModalidadeKendo.values) if (v.contains(m)) m.codigo];
+
 /// Resposta "Fui" ou "Não fui" para o keiko de um dia (D-047).
 class PresencaKeiko {
   /// Só a data: uma resposta por dia.
   final DateTime data;
   final bool foi;
-  const PresencaKeiko({required this.data, required this.foi});
 
-  Map<String, dynamic> toJson() => {'data': dataParaJson(data), 'foi': foi};
+  /// O que foi treinado (D-048); vazio se não informado ou se não foi.
+  final Set<ModalidadeKendo> modalidades;
+  const PresencaKeiko({required this.data, required this.foi, this.modalidades = const {}});
+
+  Map<String, dynamic> toJson() => {
+        'data': dataParaJson(data),
+        'foi': foi,
+        if (modalidades.isNotEmpty) 'modalidades': modalidadesParaJson(modalidades),
+      };
 
   static PresencaKeiko? fromJson(Map<String, dynamic> json) {
     final data = dataDeJson(json['data']);
     final foi = json['foi'];
-    return data == null || foi is! bool ? null : PresencaKeiko(data: data, foi: foi);
+    return data == null || foi is! bool ? null : PresencaKeiko(data: data, foi: foi, modalidades: foi ? modalidadesDeJson(json['modalidades']) : const {});
   }
 }
 

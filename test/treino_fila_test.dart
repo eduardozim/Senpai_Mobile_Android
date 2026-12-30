@@ -291,6 +291,9 @@ void main() {
       expect(find.text('Você foi ao keiko?'), findsOneWidget);
       await tester.tap(find.text('Fui'));
       await tester.pumpAndSettle();
+      // Fechar a lista de modalidades mantém o "Fui".
+      await tester.tap(find.byTooltip('Fechar'));
+      await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Fui')).selected, isTrue);
       await tester.tap(find.text('Fui'));
       await tester.pumpAndSettle();

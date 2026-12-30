@@ -85,6 +85,17 @@ class DatasConverter extends TypeConverter<List<DateTime>, String> {
   String toSql(List<DateTime> value) => jsonEncode(value.map(dataParaJson).toList());
 }
 
+/// Guarda as modalidades do keiko como JSON, pelos códigos do SenpAI.
+class ModalidadesConverter extends TypeConverter<Set<ModalidadeKendo>, String> {
+  const ModalidadesConverter();
+
+  @override
+  Set<ModalidadeKendo> fromSql(String fromDb) => modalidadesDeJson(jsonDecode(fromDb));
+
+  @override
+  String toSql(Set<ModalidadeKendo> value) => jsonEncode(modalidadesParaJson(value));
+}
+
 /// Guarda os valores de um item (de/para da sugestão) como JSON.
 class ValoresConverter extends TypeConverter<ValoresItem, String> {
   const ValoresConverter();
@@ -267,6 +278,7 @@ class EventosKendo extends Table {
 class PresencasKeiko extends Table {
   DateTimeColumn get data => dateTime()();
   BoolColumn get foi => boolean()();
+  TextColumn get modalidades => text().map(const ModalidadesConverter()).withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {data};
@@ -314,7 +326,7 @@ class BancoTreino extends _$BancoTreino {
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
@@ -325,6 +337,7 @@ class BancoTreino extends _$BancoTreino {
   //   6: resumo da frequência cardíaca da sessão, lido do relógio (F5-A)
   //   7: "cada lado" nos itens da ficha (D-046)
   //   8: validade e dias da ficha, faltas da sessão e presença no keiko (D-047)
+  //   9: modalidades treinadas no keiko (D-048)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -354,6 +367,9 @@ class BancoTreino extends _$BancoTreino {
             await m.addColumn(fichas, fichas.diasSemana);
             await m.addColumn(sessoes, sessoes.faltas);
             await m.createTable(presencasKeiko);
+          } else if (de < 9) {
+            // Só para quem vem da v8: criada acima, a tabela já tem a coluna.
+            await m.addColumn(presencasKeiko, presencasKeiko.modalidades);
           }
         },
         beforeOpen: (details) async {

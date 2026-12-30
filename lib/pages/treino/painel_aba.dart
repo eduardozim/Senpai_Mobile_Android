@@ -8,7 +8,7 @@ import '../../treino/evolucao/estatisticas.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/desempenho.dart';
-import '../../treino/modelos/enums.dart';
+import '../../treino/modelos/kendo.dart';
 import '../../treino/treino_servicos.dart';
 import 'evolucao_exercicio_page.dart';
 import 'graficos.dart';
@@ -61,6 +61,11 @@ class _PainelAbaState extends State<PainelAba> {
                   Navigator.of(context).push(MaterialPageRoute(builder: (_) => LinhaDoTempoPage(hoje: widget.hoje))),
             ),
           );
+          final kendo = _SecaoKendo(
+            presencas: d.presencas,
+            desde: DateTime(hoje.year, hoje.month, hoje.day - 27),
+            hoje: hoje,
+          );
           if (d.finalizadas.isEmpty) {
             return ListView(
               padding: const EdgeInsets.only(bottom: 24),
@@ -70,6 +75,7 @@ class _PainelAbaState extends State<PainelAba> {
                   mensagem: 'Nenhuma sessão finalizada ainda.\nSua evolução aparece aqui depois do primeiro treino.',
                 ),
                 if (d.testes.isNotEmpty) botaoLinha,
+                kendo,
                 testes,
               ],
             );
@@ -120,7 +126,8 @@ class _PainelAbaState extends State<PainelAba> {
                   child: Text('Nenhuma série nas últimas 4 semanas.', style: TextStyle(color: SenpAiColors.textoSecundario)),
                 )
               else
-                _SeriesPorCategoria(porCategoria),
+                _Barras({for (final e in porCategoria.entries) e.key.rotulo: e.value}),
+              kendo,
               testes,
               const CabecalhoSecao('Exercícios'),
               for (final r in exercicios)
@@ -193,9 +200,56 @@ class _Indicador extends StatelessWidget {
       );
 }
 
-class _SeriesPorCategoria extends StatelessWidget {
-  final Map<CategoriaExercicio, int> total;
-  const _SeriesPorCategoria(this.total);
+/// Keikos das últimas 4 semanas e quantas vezes cada modalidade foi treinada.
+/// Só aparece depois da primeira resposta "Fui" ou "Não fui".
+class _SecaoKendo extends StatelessWidget {
+  final List<PresencaKeiko> presencas;
+  final DateTime desde, hoje;
+  const _SecaoKendo({required this.presencas, required this.desde, required this.hoje});
+
+  @override
+  Widget build(BuildContext context) {
+    if (presencas.isEmpty) return const SizedBox.shrink();
+    final r = resumoKeikos(presencas, desde: desde, hoje: hoje);
+    final feitas = {
+      for (final e in r.vezes.entries)
+        if (e.value > 0) e.key.rotulo: e.value,
+    };
+    final semTreino = [for (final e in r.vezes.entries) if (e.value == 0) e.key.rotulo];
+    const estilo = TextStyle(color: SenpAiColors.textoSecundario);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const CabecalhoSecao('Kendo · 4 semanas'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            switch (r.keikos) { 0 => 'Nenhum keiko feito.', 1 => '1 keiko feito.', final n => '$n keikos feitos.' },
+            style: const TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome),
+          ),
+        ),
+        if (feitas.isNotEmpty) _Barras(feitas),
+        if (r.keikos > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(
+              feitas.isEmpty
+                  ? 'Marque o que treinou em cada keiko, na Agenda, para ver as modalidades aqui.'
+                  : semTreino.isEmpty
+                      ? 'Todas as modalidades foram treinadas.'
+                      : 'Sem treino: ${semTreino.join(', ')}.',
+              style: estilo,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Barras horizontais, da maior para a menor.
+class _Barras extends StatelessWidget {
+  final Map<String, int> total;
+  const _Barras(this.total);
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +260,7 @@ class _SeriesPorCategoria extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         children: [
-          for (final MapEntry(key: categoria, value: n) in itens)
+          for (final MapEntry(key: rotulo, value: n) in itens)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
@@ -214,7 +268,7 @@ class _SeriesPorCategoria extends StatelessWidget {
                   SizedBox(
                     width: 130,
                     child: Text(
-                      categoria.rotulo,
+                      rotulo,
                       style: const TextStyle(fontSize: 13, color: SenpAiColors.textoPrincipal),
                     ),
                   ),

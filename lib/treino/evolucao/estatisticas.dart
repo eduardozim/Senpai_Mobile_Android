@@ -3,6 +3,7 @@ import 'dart:math';
 import '../modelos/comum.dart';
 import '../modelos/enums.dart';
 import '../modelos/exercicio.dart';
+import '../modelos/kendo.dart';
 import '../modelos/sessao.dart';
 import '../progressao/regras_progressao.dart';
 
@@ -177,6 +178,24 @@ double? rpeMedio(Iterable<Sessao> sessoes, {required DateTime desde}) {
       if (statusFeitos.contains(s.status) && !s.data.isBefore(soData(desde)) && s.rpeSessao != null) s.rpeSessao!,
   ];
   return rpes.isEmpty ? null : rpes.reduce((a, b) => a + b) / rpes.length;
+}
+
+/// Keikos feitos de [desde] a [hoje] e quantas vezes cada modalidade foi
+/// treinada; todas aparecem, inclusive com zero (D-048).
+({int keikos, Map<ModalidadeKendo, int> vezes}) resumoKeikos(
+  Iterable<PresencaKeiko> presencas, {
+  required DateTime desde,
+  required DateTime hoje,
+}) {
+  final feitos = presencas
+      .where((p) => p.foi && !p.data.isBefore(soData(desde)) && !p.data.isAfter(soData(hoje)))
+      .toList();
+  return (
+    keikos: feitos.length,
+    vezes: {
+      for (final m in ModalidadeKendo.values) m: feitos.where((p) => p.modalidades.contains(m)).length,
+    },
+  );
 }
 
 /// Séries feitas por categoria a partir de [desde] (D-017: volume contado em

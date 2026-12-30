@@ -184,7 +184,7 @@ class ExportacaoRepositorio {
         await kendo.salvarEvento(e);
       }
       for (final p in b.presencasKeiko) {
-        await kendo.responderKeiko(p.data, p.foi);
+        await kendo.responderKeiko(p.data, p.foi, modalidades: p.modalidades);
       }
       if (b.testes.isNotEmpty) await DesempenhoRepositorio(_db).registrar(b.testes);
       for (final r in b.resumosFc) {
