@@ -189,6 +189,11 @@ void main() {
       await v1.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
       await v1.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
       await v1.customStatement('ALTER TABLE itens_ficha DROP COLUMN cada_lado');
+      await v1.customStatement('DROP TABLE presencas_keiko');
+      await v1.customStatement('ALTER TABLE fichas DROP COLUMN inicio');
+      await v1.customStatement('ALTER TABLE fichas DROP COLUMN fim');
+      await v1.customStatement('ALTER TABLE fichas DROP COLUMN dias_semana');
+      await v1.customStatement('ALTER TABLE sessoes DROP COLUMN faltas');
       await v1.customStatement('PRAGMA user_version = 1');
       await v1.close();
 

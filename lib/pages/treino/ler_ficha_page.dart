@@ -468,7 +468,14 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
         ? 'Ficha lida em ${formatarData(DateTime.now())}'
         : (titulo.length > LimitesTreino.nomeMax ? titulo.substring(0, LimitesTreino.nomeMax).trim() : titulo);
     final ficha = FichaCompleta(
-      FichaTreino(id: fichaId, nome: nome, origem: OrigemFicha.foto, criadaEm: DateTime.now()),
+      FichaTreino(
+        id: fichaId,
+        nome: nome,
+        origem: OrigemFicha.foto,
+        criadaEm: DateTime.now(),
+        inicio: _leitura?.inicio,
+        fim: _leitura?.fim,
+      ),
       normalizarGrupos(itens),
     );
     await Navigator.of(context)

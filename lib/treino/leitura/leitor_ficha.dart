@@ -199,7 +199,26 @@ class LeituraFicha {
   /// A foto parece ter mais de uma ficha ("Treino A" e "Treino B").
   final bool variasFichas;
 
-  const LeituraFicha({this.titulo, this.itens = const [], this.ignoradas = const [], this.variasFichas = false});
+  /// Validade impressa na ficha, se houver.
+  final DateTime? inicio, fim;
+
+  const LeituraFicha({
+    this.titulo,
+    this.itens = const [],
+    this.ignoradas = const [],
+    this.variasFichas = false,
+    this.inicio,
+    this.fim,
+  });
+
+  LeituraFicha comValidade(({DateTime? inicio, DateTime? fim}) v) => LeituraFicha(
+    titulo: titulo,
+    itens: itens,
+    ignoradas: ignoradas,
+    variasFichas: variasFichas,
+    inicio: v.inicio,
+    fim: v.fim,
+  );
 }
 
 /// Monta o item da ficha a partir da linha lida e do exercício escolhido:
@@ -460,8 +479,47 @@ class _Lido {
 /// Lê a foto: pelas colunas, se houver um cabeçalho de tabela; senão, linha
 /// por linha.
 LeituraFicha lerFichaDaFoto(List<TrechoTexto> trechos, List<Exercicio> exercicios) =>
-    _lerTabela(trechos, exercicios.where((e) => !e.arquivado).toList()) ??
+    _lerTabela(trechos, exercicios.where((e) => !e.arquivado).toList())
+        ?.comValidade(lerValidade(montarLinhas(trechos).map((l) => l.texto))) ??
     lerFicha(montarLinhas(trechos), exercicios);
+
+final _reDataLida = RegExp(r'(?<!\d)(\d{1,2})\s*[/.-]\s*(\d{1,2})\s*[/.-]\s*(\d{4}|\d{2})(?!\d)');
+final _reRotuloInicio = RegExp(r'[iíl][nm][ií]cio', caseSensitive: false);
+final _reRotuloFim = RegExp(
+  r'(?<![A-Za-zÀ-ÿ])(?:fim|t[ée]rmino|validade|vencimento|v[áa]lid[oa]\s+at[ée]|vence)(?![A-Za-zÀ-ÿ])',
+  caseSensitive: false,
+);
+
+/// Início e fim da validade: "Início: 24/09/2026" e "Fim: 20/01/2027", em
+/// linhas separadas ou não, ou "Validade: 24/09/2026 a 20/01/2027".
+({DateTime? inicio, DateTime? fim}) lerValidade(Iterable<String> linhas) {
+  DateTime? inicio, fim;
+  for (final linha in linhas) {
+    final datas = <({int posicao, DateTime data})>[];
+    for (final m in _reDataLida.allMatches(linha)) {
+      final dia = int.parse(m[1]!), mes = int.parse(m[2]!), ano = int.parse(m[3]!);
+      final d = DateTime(ano < 100 ? 2000 + ano : ano, mes, dia);
+      if (d.day == dia && d.month == mes && d.year > 2000 && d.year < 2100) datas.add((posicao: m.start, data: d));
+    }
+    if (datas.isEmpty) continue;
+    DateTime? depois(RegExp rotulo) {
+      final m = rotulo.firstMatch(linha);
+      return m == null ? null : datas.where((d) => d.posicao >= m.end).firstOrNull?.data;
+    }
+
+    final i = depois(_reRotuloInicio), f = depois(_reRotuloFim);
+    if (i == null && f != null && datas.length > 1) {
+      inicio ??= datas[0].data;
+      fim ??= datas[1].data;
+    } else {
+      inicio ??= i;
+      fim ??= f;
+    }
+  }
+  // Fim antes do início é leitura errada: melhor não preencher.
+  if (inicio != null && fim != null && fim.isBefore(inicio)) return (inicio: null, fim: null);
+  return (inicio: inicio, fim: fim);
+}
 
 /// A mesma linha com outro nome (itens juntados ou separados na revisão),
 /// com os exercícios parecidos procurados de novo. [completar] cede os
@@ -627,7 +685,12 @@ LeituraFicha lerFicha(List<LinhaTexto> linhas, List<Exercicio> exercicios) {
     final grupo = g != null && tamanhos[g]! >= 2 ? (renumerar[g] ??= renumerar.length + 1) : null;
     itens.add(_linhaLida(l, grupo, ativos));
   }
-  return LeituraFicha(titulo: titulo, itens: itens, ignoradas: ignoradas, variasFichas: variasFichas);
+  return LeituraFicha(
+    titulo: titulo,
+    itens: itens,
+    ignoradas: ignoradas,
+    variasFichas: variasFichas,
+  ).comValidade(lerValidade(linhas.map((l) => l.texto)));
 }
 
 double? _menor(double? a, double? b) => a == null ? b : (b == null || a < b ? a : b);

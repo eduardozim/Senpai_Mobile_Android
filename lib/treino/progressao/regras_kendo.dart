@@ -47,6 +47,51 @@ abstract final class RegrasKendo {
     return lista;
   }
 
+  /// Sem o keiko semanal nos dias que têm shiai, exame ou seminário, e com o
+  /// compromisso mais importante primeiro em cada dia (D-047).
+  static List<CompromissoKendo> semKeikoRepetido(List<CompromissoKendo> compromissos) {
+    const ordem = [TipoEventoKendo.shiai, TipoEventoKendo.exame, TipoEventoKendo.seminario, TipoEventoKendo.keiko];
+    final comEvento = {for (final c in compromissos) if (c.tipo != TipoEventoKendo.keiko) c.data};
+    return [
+      for (final c in compromissos)
+        if (!c.recorrente || !comEvento.contains(c.data)) c,
+    ]..sort((a, b) {
+        final c = a.data.compareTo(b.data);
+        return c != 0 ? c : ordem.indexOf(a.tipo).compareTo(ordem.indexOf(b.tipo));
+      });
+  }
+
+  /// Keikos antes de [hoje]: o atrasado (o último, se for da última semana e
+  /// não tiver resposta) e o histórico dos últimos [dias] dias. O keiko
+  /// semanal não é gravado, então só conta como "sem resposta" depois da
+  /// primeira resposta dada: antes disso o kendoca ainda não usava os botões.
+  static ({CompromissoKendo? atrasado, List<({DateTime data, bool? foi})> historico}) keikosPassados({
+    required PerfilKendoca perfil,
+    required List<EventoKendo> eventos,
+    required Map<DateTime, bool> respostas,
+    required DateTime hoje,
+    int dias = 30,
+  }) {
+    final h = soData(hoje);
+    DateTime antes(int n) => DateTime(h.year, h.month, h.day - n);
+    final passados = semKeikoRepetido(
+      compromissos(perfil: perfil, eventos: eventos, de: antes(dias), ate: antes(1)),
+    ).where((c) => c.tipo == TipoEventoKendo.keiko).toList();
+    final ultimo = passados.lastOrNull;
+    final atrasado =
+        ultimo != null && !ultimo.data.isBefore(antes(7)) && !respostas.containsKey(ultimo.data) ? ultimo : null;
+    final primeira = respostas.keys.fold<DateTime?>(null, (m, d) => m == null || d.isBefore(m) ? d : m);
+    final datas = {
+      for (final c in passados)
+        if (c != atrasado && primeira != null && !c.data.isBefore(primeira)) c.data,
+      // Respostas ficam mesmo se os dias de keiko do perfil mudarem.
+      for (final d in respostas.keys)
+        if (d.isBefore(h) && !d.isBefore(antes(dias))) d,
+    }.toList()
+      ..sort((a, b) => b.compareTo(a));
+    return (atrasado: atrasado, historico: [for (final d in datas) (data: d, foi: respostas[d])]);
+  }
+
   /// Próximo shiai a partir de [hoje] (inclusive), ou null.
   static EventoKendo? proximoShiai(List<EventoKendo> eventos, DateTime hoje) {
     final dia = soData(hoje);

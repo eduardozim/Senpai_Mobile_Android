@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/senpai_brand_widgets.dart';
 import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/comum.dart';
+import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/modelos/ficha.dart';
@@ -28,6 +29,8 @@ class FichaEditorPage extends StatefulWidget {
 class _FichaEditorPageState extends State<FichaEditorPage> {
   late final _nome = TextEditingController(text: widget.original?.ficha.nome);
   late FocoKendo? _foco = widget.original?.ficha.foco;
+  late DateTime? _inicio = widget.original?.ficha.inicio;
+  late DateTime? _fim = widget.original?.ficha.fim;
   late List<ItemFicha> _itens = normalizarGrupos([...?widget.original?.itens]);
   late final String _fichaId = widget.original?.ficha.id ?? novoId();
   Map<String, Exercicio> _exercicios = {};
@@ -105,6 +108,42 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
     if (editado != null) _mudar(() => _itens[indice] = editado);
   }
 
+  Widget _campoData(String rotulo, DateTime? valor, void Function(DateTime?) aoMudar) => Expanded(
+        child: InkWell(
+          onTap: () async {
+            final base = valor ?? _inicio ?? soData(DateTime.now());
+            final d = await showDatePicker(
+              context: context,
+              initialDate: base,
+              firstDate: DateTime(base.year - 2),
+              lastDate: DateTime(base.year + 3, 12, 31),
+            );
+            if (d != null) _mudar(() => aoMudar(soData(d)));
+          },
+          child: InputDecorator(
+            isEmpty: valor == null,
+            decoration: InputDecoration(
+              labelText: rotulo,
+              isDense: true,
+              filled: true,
+              fillColor: SenpAiColors.superficieClara,
+              border: bordaCampo,
+              enabledBorder: bordaCampo,
+              focusedBorder: bordaCampoFoco,
+              suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              suffixIcon: valor == null
+                  ? const Icon(Icons.calendar_today_outlined, size: 18, color: SenpAiColors.bambuEscuro)
+                  : IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18, color: SenpAiColors.neutro),
+                      tooltip: 'Limpar ${rotulo.toLowerCase()}',
+                      onPressed: () => _mudar(() => aoMudar(null)),
+                    ),
+            ),
+            child: Text(valor == null ? '' : formatarDataCompleta(valor)),
+          ),
+        ),
+      );
+
   Future<FichaCompleta?> _salvar() async {
     final ficha = FichaTreino(
       id: _fichaId,
@@ -113,6 +152,9 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
       origem: widget.original?.ficha.origem ?? OrigemFicha.manual,
       arquivada: widget.original?.ficha.arquivada ?? false,
       criadaEm: widget.original?.ficha.criadaEm ?? DateTime.now(),
+      inicio: _inicio,
+      fim: _fim,
+      diasSemana: widget.original?.ficha.diasSemana ?? const {},
     );
     final completa = FichaCompleta(ficha, _itens);
     final erro = completa.validar();
@@ -194,6 +236,16 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
                   for (final f in FocoKendo.values) DropdownMenuItem(value: f, child: Text(f.rotulo)),
                 ],
                 onChanged: (v) => _mudar(() => _foco = v),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              child: Row(
+                children: [
+                  _campoData('Início', _inicio, (d) => _inicio = d),
+                  const SizedBox(width: 10),
+                  _campoData('Fim', _fim, (d) => _fim = d),
+                ],
               ),
             ),
             const CabecalhoSecao('Exercícios'),

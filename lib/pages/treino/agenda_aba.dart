@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../theme/senpai_brand_widgets.dart';
 import '../../theme/senpai_theme.dart';
+import '../../treino/agenda/fila_treinos.dart';
 import '../../treino/dados/kendo_repositorio.dart';
 import '../../treino/dados/sessao_repositorio.dart';
 import '../../treino/modelos/comum.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
+import '../../treino/modelos/ficha.dart';
 import '../../treino/modelos/kendo.dart';
 import '../../treino/progressao/regras_kendo.dart';
 import '../../treino/treino_servicos.dart';
@@ -17,7 +19,8 @@ import 'treino_comum.dart';
 
 enum _AcaoSessao { reagendar, pular, excluir }
 
-/// Sessões separadas em atrasadas, hoje, próximas e histórico.
+/// Atrasados, hoje, próximos e histórico. Atrasados e hoje, juntos, mostram no
+/// máximo um treino de academia e um de Kendo (D-047).
 class AgendaAba extends StatefulWidget {
   /// Dia considerado "hoje" (para testes). Padrão: a data atual.
   final DateTime? hoje;
@@ -27,17 +30,57 @@ class AgendaAba extends StatefulWidget {
   State<AgendaAba> createState() => _AgendaAbaState();
 }
 
-class _AgendaAbaState extends State<AgendaAba> {
-  final _stream = TreinoServicos.instancia.sessoes.observarResumos();
+class _AgendaAbaState extends State<AgendaAba> with WidgetsBindingObserver {
   final _pendentes = TreinoServicos.instancia.sugestoes.observarPendentes();
-  late final DateTime _hoje = soData(widget.hoje ?? DateTime.now());
-  late final _kendo = TreinoServicos.instancia.kendo.observarAgenda(_hoje);
+  late DateTime _hoje;
+  late Stream<List<ResumoSessao>> _stream;
+  late Stream<AgendaKendo> _kendo;
+
+  /// Última mudança que a fila fez sozinha, até o kendoca fechar o aviso.
+  AjusteFila? _ajuste;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _abrirDia();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // O app pode voltar em outro dia sem ter sido fechado.
+    if (state == AppLifecycleState.resumed && widget.hoje == null && soData(DateTime.now()) != _hoje) {
+      setState(_abrirDia);
+    }
+  }
+
+  void _abrirDia() {
+    _hoje = soData(widget.hoje ?? DateTime.now());
+    final hoje = _hoje;
+    _stream = _fila(hoje);
+    _kendo = TreinoServicos.instancia.kendo.observarAgenda(hoje);
     // Shiai que entrou na janela desde a última abertura vira sugestão.
-    TreinoServicos.instancia.sugestoes.avaliarShiai(hoje: _hoje);
+    TreinoServicos.instancia.sugestoes.avaliarShiai(hoje: hoje);
+  }
+
+  /// As sessões, sempre depois de organizar a fila. Quando ela muda, a própria
+  /// gravação traz a lista nova.
+  Stream<List<ResumoSessao>> _fila(DateTime hoje) async* {
+    final repo = TreinoServicos.instancia.sessoes;
+    await for (final resumos in repo.observarResumos()) {
+      final ajuste = await repo.organizar(hoje);
+      if (ajuste == null) {
+        yield resumos;
+      } else if (mounted) {
+        setState(() => _ajuste = ajuste);
+      }
+    }
   }
 
   static const _limiteHistorico = 30;
@@ -48,14 +91,14 @@ class _AgendaAbaState extends State<AgendaAba> {
     final repo = TreinoServicos.instancia.sessoes;
     switch (acao) {
       case _AcaoSessao.reagendar:
-        final hoje = soData(DateTime.now());
+        final hoje = _hoje;
         final d = await showDatePicker(
           context: context,
-          initialDate: r.sessao.data,
-          firstDate: hoje.subtract(const Duration(days: 365)),
+          initialDate: r.sessao.data.isBefore(hoje) ? hoje : r.sessao.data,
+          firstDate: hoje,
           lastDate: hoje.add(const Duration(days: 365 * 2)),
         );
-        if (d != null) await repo.reagendar(r.sessao.id, d);
+        if (d != null) await repo.reagendar(r.sessao.id, d, hoje: hoje);
       case _AcaoSessao.pular:
         await repo.pular(r.sessao.id);
       case _AcaoSessao.excluir:
@@ -86,18 +129,29 @@ class _AgendaAbaState extends State<AgendaAba> {
       builder: (context, snap) {
         if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: SenpAiColors.indigoAizome));
         final todas = snap.data!;
-        if (todas.isEmpty && kendo.compromissos.isEmpty) {
+        final keikoAtrasado = kendo.keikoAtrasado;
+        if (todas.isEmpty && kendo.compromissos.isEmpty && keikoAtrasado == null && kendo.historico.isEmpty) {
           return const ListaVazia(
             icone: Icons.event_note_outlined,
             mensagem: 'Nenhuma sessão agendada.\nMonte uma ficha na aba Fichas e agende seu treino.',
           );
         }
-        final atrasadas = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data.isBefore(hoje)).toList();
-        final doDia = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data == hoje).toList();
-        final proximas = todas.where((r) => _pendente(r.sessao.status) && r.sessao.data.isAfter(hoje)).toList();
-        final historico =
-            todas.where((r) => !_pendente(r.sessao.status)).toList().reversed.take(_limiteHistorico).toList();
+        // A fila já deixou um treino por dia; o primeiro pendente é o de agora.
+        final pendentes = todas.where((r) => _pendente(r.sessao.status)).toList();
+        final primeiro = pendentes.firstOrNull;
+        final atual = primeiro != null && !primeiro.sessao.data.isAfter(hoje) ? primeiro : null;
+        final atrasada = atual != null && atual.sessao.data.isBefore(hoje);
+        final proximas = pendentes.skip(atual == null ? 0 : 1);
         final kendoHoje = kendo.compromissos.where((c) => c.data == hoje).toList();
+        // Do mais recente ao mais antigo; no mesmo dia, a academia primeiro.
+        final historico = <(DateTime, int, Widget)>[
+          for (final (i, r) in todas.reversed.indexed)
+            if (!_pendente(r.sessao.status)) (r.sessao.data, i, _tile(r, hoje)),
+          for (final k in kendo.historico) (k.data, todas.length, _tileHistoricoKeiko(k.data, k.foi, hoje)),
+        ]..sort((a, b) {
+            final c = b.$1.compareTo(a.$1);
+            return c != 0 ? c : a.$2.compareTo(b.$2);
+          });
         // Próximas: sessões e compromissos de Kendo na ordem da data (o
         // compromisso antes da sessão no mesmo dia).
         final futuras = <(DateTime, int, Widget)>[
@@ -114,13 +168,17 @@ class _AgendaAbaState extends State<AgendaAba> {
           children: [
             _AvisoSugestoes(stream: _pendentes),
             if (kendo.proximoShiai case final shiai?) _faixaShiai(shiai, hoje),
-            if (atrasadas.isNotEmpty) ...[
-              CabecalhoSecao('Atrasadas (${atrasadas.length})', cor: SenpAiColors.erro),
-              for (final r in atrasadas) _tile(r, hoje, atrasada: true),
+            if (_ajuste case final a?) _avisoFila(a, hoje),
+            ..._avisosValidade(pendentes, hoje),
+            if (atrasada || keikoAtrasado != null) ...[
+              const CabecalhoSecao('Atrasados', cor: SenpAiColors.erro),
+              if (keikoAtrasado != null) _tileKendo(keikoAtrasado, hoje, atrasado: true),
+              if (atrasada) _tile(atual, hoje, atrasada: true),
             ],
             const CabecalhoSecao('Hoje'),
-            for (final c in kendoHoje) _tileKendo(c, hoje),
-            if (doDia.isEmpty && kendoHoje.isEmpty)
+            if (kendoHoje.firstOrNull case final c?)
+              _tileKendo(c, hoje, presenca: kendo.presencas[hoje], outros: kendoHoje.length - 1),
+            if ((atual == null || atrasada) && kendoHoje.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 child: SenpAiCard(
@@ -132,14 +190,14 @@ class _AgendaAbaState extends State<AgendaAba> {
                   ),
                 ),
               ),
-            for (final r in doDia) _tile(r, hoje, aviso: kendo.avisos[r.sessao.id]),
+            if (atual != null && !atrasada) _tile(atual, hoje, aviso: kendo.avisos[atual.sessao.id]),
             if (futuras.isNotEmpty) ...[
               const CabecalhoSecao('Próximas'),
               for (final f in futuras) f.$3,
             ],
             if (historico.isNotEmpty) ...[
               const CabecalhoSecao('Histórico'),
-              for (final r in historico) _tile(r, hoje),
+              for (final h in historico.take(_limiteHistorico)) h.$3,
             ],
           ],
         );
@@ -184,11 +242,146 @@ class _AgendaAbaState extends State<AgendaAba> {
     );
   }
 
-  Widget _tileKendo(CompromissoKendo c, DateTime hoje) => SenpAiCard(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+  Widget _aviso(IconData icone, String texto, {Widget? acao}) => SenpAiCard(
+        margin: const EdgeInsets.fromLTRB(16, 6, 16, 4),
         color: SenpAiColors.superficieSuave,
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
-        child: ListTile(
+        borderColor: SenpAiColors.atencao.withValues(alpha: 0.45),
+        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        child: Row(
+          children: [
+            Icon(icone, color: SenpAiColors.atencao),
+            const SizedBox(width: 12),
+            Expanded(child: Text(texto, style: const TextStyle(color: SenpAiColors.textoPrincipal))),
+            acao ?? const SizedBox(width: 8),
+          ],
+        ),
+      );
+
+  /// O que a fila mudou sozinha. Fica até ser fechado.
+  Widget _avisoFila(AjusteFila a, DateTime hoje) {
+    final outros = a.total - 1;
+    return _aviso(
+      Icons.low_priority_rounded,
+      '${a.nomeFicha} passou de ${formatarData(a.de, hoje: hoje)} para '
+      '${a.para == hoje ? 'hoje' : formatarData(a.para, hoje: hoje)}.'
+      '${outros == 0 ? '' : outros == 1 ? ' Mais 1 treino mudou de dia.' : ' Mais $outros treinos mudaram de dia.'}',
+      acao: IconButton(
+        icon: const Icon(Icons.close_rounded, color: SenpAiColors.neutro),
+        tooltip: 'Fechar aviso',
+        onPressed: () => setState(() => _ajuste = null),
+      ),
+    );
+  }
+
+  /// Fichas com treinos na fila que vencem em até 7 dias ou têm treinos
+  /// marcados para depois da validade.
+  List<Widget> _avisosValidade(List<ResumoSessao> pendentes, DateTime hoje) {
+    final fichas = <String, FichaTreino>{for (final r in pendentes) r.ficha.id: r.ficha};
+    return [
+      for (final f in fichas.values)
+        if (f.diasParaVencer(hoje) case final faltam?)
+          () {
+            final fora = pendentes.where((r) => r.ficha.id == f.id && r.foraDaValidade).toList();
+            final fim = formatarDataCompleta(f.fim!);
+            if (fora.isNotEmpty) {
+              final ultimo = fora.last.sessao.data;
+              return _aviso(
+                Icons.event_busy_outlined,
+                '${f.nome}: validade até $fim, com ${fora.length} '
+                '${fora.length == 1 ? 'treino marcado' : 'treinos marcados'} para depois.',
+                acao: TextButton(
+                  onPressed: () => TreinoServicos.instancia.fichas.estenderValidade(f.id, ultimo),
+                  child: Text('ESTENDER ATÉ\n${formatarDataCompleta(ultimo)}', textAlign: TextAlign.center),
+                ),
+              );
+            }
+            return faltam > diasAvisoValidade ? null : _aviso(Icons.event_outlined, '${f.nome}: ${textoValidade(f, hoje)!.$1}.');
+          }(),
+    ].nonNulls.toList();
+  }
+
+  void _responder(DateTime data, bool? foi) => TreinoServicos.instancia.kendo.responderKeiko(data, foi);
+
+  Widget _tileHistoricoKeiko(DateTime data, bool? foi, DateTime hoje) {
+    final (icone, cor, texto) = switch (foi) {
+      true => (Icons.check_circle_rounded, SenpAiColors.sucesso, 'Fui'),
+      false => (Icons.remove_circle_outline_rounded, SenpAiColors.neutro, 'Não fui'),
+      null => (Icons.help_outline_rounded, SenpAiColors.neutro, 'Sem resposta'),
+    };
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: cor.withValues(alpha: 0.10), borderRadius: SenpAiRadius.borderSm),
+          child: Icon(icone, color: cor),
+        ),
+        title: const Text('Keiko', style: TextStyle(fontWeight: FontWeight.w600, color: SenpAiColors.indigoAizome)),
+        subtitle: Text(
+          '${formatarData(data, hoje: hoje)} · $texto',
+          style: const TextStyle(color: SenpAiColors.textoSecundario),
+        ),
+        trailing: PopupMenuButton<bool>(
+          tooltip: 'Mudar resposta',
+          onSelected: (v) => _responder(data, v),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: true, child: Text('Fui')),
+            PopupMenuItem(value: false, child: Text('Não fui')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// [atrasado]: keiko passado sem resposta. [outros]: compromissos do mesmo
+  /// dia que não aparecem aqui.
+  Widget _tileKendo(CompromissoKendo c, DateTime hoje, {bool atrasado = false, bool? presenca, int outros = 0}) {
+    final responde = c.tipo == TipoEventoKendo.keiko && !c.data.isAfter(hoje);
+    return SenpAiCard(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      color: SenpAiColors.superficieSuave,
+      borderColor: atrasado ? SenpAiColors.erro.withValues(alpha: 0.45) : SenpAiColors.bordaHairline,
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EventosPage())),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _linhaKendo(c, hoje, outros),
+          if (responde)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text('Você foi ao keiko?', style: TextStyle(color: SenpAiColors.textoSecundario)),
+                  ),
+                  for (final (foi, texto) in const [(true, 'Fui'), (false, 'Não fui')])
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ChoiceChip(
+                        label: Text(texto),
+                        selected: presenca == foi,
+                        shape: SenpAiRadius.chipShape,
+                        showCheckmark: false,
+                        backgroundColor: SenpAiColors.superficieClara,
+                        selectedColor: SenpAiColors.indigoAizome,
+                        labelStyle: TextStyle(
+                          color: presenca == foi ? SenpAiColors.washi : SenpAiColors.textoPrincipal,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        // Tocar de novo na resposta marcada apaga a resposta.
+                        onSelected: (marcar) => _responder(c.data, marcar ? foi : null),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _linhaKendo(CompromissoKendo c, DateTime hoje, int outros) => ListTile(
           dense: true,
           leading: Container(
             width: 36,
@@ -208,10 +401,10 @@ class _AgendaAbaState extends State<AgendaAba> {
               formatarData(c.data, hoje: hoje),
               if (c.recorrente) 'semanal',
               if (c.evento?.observacao != null) c.evento!.observacao!,
+              if (outros > 0) 'mais $outros na Agenda de Kendo',
             ].join(' · '),
             style: const TextStyle(color: SenpAiColors.textoSecundario),
           ),
-        ),
       );
 
   Widget _tile(ResumoSessao r, DateTime hoje, {bool atrasada = false, String? aviso}) {
@@ -232,6 +425,7 @@ class _AgendaAbaState extends State<AgendaAba> {
       if (s.status != StatusSessao.planejada) s.status.rotulo,
       if (r.totalSeries > 0 && s.status != StatusSessao.pulada) '${r.seriesConcluidas}/${r.totalSeries} séries',
       if (s.rpeSessao != null) 'RPE ${s.rpeSessao}',
+      if (pendente && s.faltas.isNotEmpty) 'adiado de ${formatarData(s.faltas.last, hoje: hoje)}',
     ];
     return SenpAiCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),

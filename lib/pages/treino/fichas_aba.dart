@@ -196,11 +196,31 @@ class _FichasAbaState extends State<FichasAba> {
               color: f.arquivada ? SenpAiColors.neutro : SenpAiColors.indigoAizome,
             ),
           ),
-          subtitle: f.foco == null
+          subtitle: f.foco == null && f.fim == null
               ? null
-              : Text(
-                  f.foco!.rotulo,
-                  style: const TextStyle(color: SenpAiColors.bambuEscuro, fontWeight: FontWeight.w500, fontSize: 13),
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (f.foco != null)
+                      Text(
+                        f.foco!.rotulo,
+                        style:
+                            const TextStyle(color: SenpAiColors.bambuEscuro, fontWeight: FontWeight.w500, fontSize: 13),
+                      ),
+                    if (textoValidade(f, DateTime.now()) case final v?)
+                      Text(
+                        '${v.$1[0].toUpperCase()}${v.$1.substring(1)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: v.vencida || v.vencendo ? FontWeight.w600 : FontWeight.w400,
+                          color: v.vencida
+                              ? SenpAiColors.erro
+                              : v.vencendo
+                                  ? SenpAiColors.atencao
+                                  : SenpAiColors.textoSecundario,
+                        ),
+                      ),
+                  ],
                 ),
           onTap: f.arquivada ? null : () => _abrirEditor(f.id),
           trailing: PopupMenuButton<_AcaoFicha>(

@@ -102,7 +102,7 @@ void main() {
     await encerrar(tester);
   });
 
-  testWidgets('agenda separa atrasadas, hoje, próximas e histórico', (tester) async {
+  testWidgets('agenda: o atrasado vira o de hoje, os outros andam e o histórico fica', (tester) async {
     await criarFicha();
     final hoje = DateTime(2026, 12, 21);
     await servicos.sessoes.agendar(fichaId: 'f1', data: DateTime(2026, 12, 19));
@@ -114,11 +114,18 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: AgendaAba(hoje: hoje))));
     await tester.pumpAndSettle();
 
-    expect(find.text('ATRASADAS (1)'), findsOneWidget);
+    expect(find.text('ATRASADOS'), findsNothing);
+    expect(find.text('Treino A passou de Sáb, 19/12 para hoje. Mais 2 treinos mudaram de dia.'), findsOneWidget);
     expect(find.text('HOJE'), findsOneWidget);
     expect(find.text('PRÓXIMAS'), findsOneWidget);
     expect(find.text('HISTÓRICO'), findsOneWidget);
-    expect(find.textContaining('Seg, 21/12 · 0/3 séries'), findsOneWidget);
+    expect(find.text('Seg, 21/12 · 0/3 séries · adiado de Sáb, 19/12'), findsOneWidget);
+    // Dias marcados: seg, qua e sáb.
+    expect(find.text('Qua, 23/12 · 0/3 séries'), findsOneWidget);
+    expect(find.text('Sáb, 26/12 · 0/3 séries'), findsOneWidget);
+    await tester.tap(find.byTooltip('Fechar aviso'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('passou de'), findsNothing);
     expect(find.textContaining('Pulada · RPE 6'), findsOneWidget);
 
     await encerrar(tester);

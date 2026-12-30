@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../theme/senpai_theme.dart';
 import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
+import '../../treino/modelos/ficha.dart';
 
 /// Título da AppBar no padrão SenpAI: caixa alta limpa e espaçada.
 Text tituloAppBar(String texto) => Text(
@@ -66,6 +67,26 @@ class ListaVazia extends StatelessWidget {
 }
 
 /// Cabeçalho de seção em listas no padrão editorial SenpAI (Bambu Escuro WCAG AA).
+/// A partir de quantos dias antes do fim a validade da ficha vira aviso.
+const diasAvisoValidade = 7;
+
+/// Validade da ficha em texto e se ela pede atenção; null sem fim.
+(String, {bool vencida, bool vencendo})? textoValidade(FichaTreino f, DateTime hoje) {
+  final faltam = f.diasParaVencer(hoje);
+  if (faltam == null) return null;
+  return (
+    switch (faltam) {
+      < 0 => 'vencida em ${formatarDataCompleta(f.fim!)}',
+      0 => 'vence hoje',
+      1 => 'vence amanhã',
+      <= diasAvisoValidade => 'vence em $faltam dias',
+      _ => 'válida até ${formatarDataCompleta(f.fim!)}',
+    },
+    vencida: faltam < 0,
+    vencendo: faltam >= 0 && faltam <= diasAvisoValidade,
+  );
+}
+
 class CabecalhoSecao extends StatelessWidget {
   final String texto;
   final Color? cor;

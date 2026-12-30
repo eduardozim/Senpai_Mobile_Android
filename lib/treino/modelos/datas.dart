@@ -13,6 +13,10 @@ String formatarData(DateTime d, {DateTime? hoje}) {
   return '${diaSemanaCurto(d.weekday)}, $dia$ano';
 }
 
+/// "20/01/2027".
+String formatarDataCompleta(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
 /// Datas da repetição semanal: a partir de [inicio] (inclusive), durante
 /// [semanas] semanas, nos [diasSemana] marcados (1 = segunda ... 7 = domingo).
 List<DateTime> datasRepeticao(DateTime inicio, Set<int> diasSemana, int semanas) {

@@ -136,11 +136,13 @@ List<(DateTime, int)> sessoesPorSemana(Iterable<Sessao> sessoes, {required DateT
 
 /// Feitas (concluídas ou parciais) ÷ sessões que já deveriam ter acontecido:
 /// data antes de hoje, mais as de hoje já finalizadas. Com [desde], só
-/// sessões a partir dessa data. Null se não houver nenhuma.
+/// sessões a partir dessa data. Cada falta de um treino que passou para a
+/// frente também conta como prevista (D-047). Null se não houver nenhuma.
 double? aderencia(Iterable<Sessao> sessoes, {required DateTime hoje, DateTime? desde}) {
   final dia = soData(hoje);
   var previstas = 0, feitas = 0;
   for (final s in sessoes) {
+    previstas += s.faltas.where((f) => desde == null || !f.isBefore(soData(desde))).length;
     if (desde != null && s.data.isBefore(soData(desde))) continue;
     final finalizada = statusFeitos.contains(s.status) || s.status == StatusSessao.pulada;
     final contar = s.data.isBefore(dia) || (s.data == dia && finalizada);

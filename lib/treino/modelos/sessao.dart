@@ -14,6 +14,10 @@ class Sessao {
   final int? rpeSessao;
   final String? observacao;
 
+  /// Dias programados em que o treino não foi feito e passou para a frente
+  /// (D-047). Contam na aderência.
+  final List<DateTime> faltas;
+
   const Sessao({
     required this.id,
     required this.fichaId,
@@ -23,6 +27,7 @@ class Sessao {
     this.concluidaEm,
     this.rpeSessao,
     this.observacao,
+    this.faltas = const [],
   });
 
   Sessao copyWith({
@@ -32,6 +37,7 @@ class Sessao {
     DateTime? concluidaEm,
     int? rpeSessao,
     String? observacao,
+    List<DateTime>? faltas,
   }) =>
       Sessao(
         id: id,
@@ -42,6 +48,7 @@ class Sessao {
         concluidaEm: concluidaEm ?? this.concluidaEm,
         rpeSessao: rpeSessao ?? this.rpeSessao,
         observacao: observacao ?? this.observacao,
+        faltas: faltas ?? this.faltas,
       );
 
   String? validar() {
@@ -58,6 +65,7 @@ class Sessao {
         'concluidaEm': concluidaEm?.toIso8601String(),
         'rpeSessao': rpeSessao,
         'observacao': observacao,
+        if (faltas.isNotEmpty) 'faltas': faltas.map(dataParaJson).toList(),
       };
 
   static Sessao? fromJson(Map<String, dynamic> json) {
@@ -75,6 +83,7 @@ class Sessao {
       concluidaEm: dataHoraDeJson(json['concluidaEm']),
       rpeSessao: intDeJson(json['rpeSessao']),
       observacao: json['observacao'] is String ? json['observacao'] as String : null,
+      faltas: datasDeJson(json['faltas']),
     );
   }
 }

@@ -163,10 +163,6 @@ class PerfilKendoca {
       lista is List ? lista.map((v) => enumPorNome(valores, v)).whereType<T>().toSet() : <T>{};
 }
 
-/// Dias da semana válidos (1 a 7) de uma lista JSON.
-Set<int> diasDeJson(Object? v) =>
-    v is List ? v.map(intDeJson).whereType<int>().where((d) => d >= 1 && d <= 7).toSet() : <int>{};
-
 /// Evento avulso da agenda de Kendo (shiai, exame, keiko extra, seminário).
 /// O keiko semanal vem do perfil e não é gravado.
 class EventoKendo {
@@ -215,6 +211,22 @@ class EventoKendo {
       intensidade: enumPorNome(IntensidadeKendo.values, json['intensidade']) ?? IntensidadeKendo.normal,
       observacao: json['observacao'] is String ? json['observacao'] as String : null,
     );
+  }
+}
+
+/// Resposta "Fui" ou "Não fui" para o keiko de um dia (D-047).
+class PresencaKeiko {
+  /// Só a data: uma resposta por dia.
+  final DateTime data;
+  final bool foi;
+  const PresencaKeiko({required this.data, required this.foi});
+
+  Map<String, dynamic> toJson() => {'data': dataParaJson(data), 'foi': foi};
+
+  static PresencaKeiko? fromJson(Map<String, dynamic> json) {
+    final data = dataDeJson(json['data']);
+    final foi = json['foi'];
+    return data == null || foi is! bool ? null : PresencaKeiko(data: data, foi: foi);
   }
 }
 

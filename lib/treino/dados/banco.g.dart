@@ -558,6 +558,34 @@ class $FichasTable extends Fichas with TableInfo<$FichasTable, FichaTreino> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _inicioMeta = const VerificationMeta('inicio');
+  @override
+  late final GeneratedColumn<DateTime> inicio = GeneratedColumn<DateTime>(
+    'inicio',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fimMeta = const VerificationMeta('fim');
+  @override
+  late final GeneratedColumn<DateTime> fim = GeneratedColumn<DateTime>(
+    'fim',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Set<int>, String> diasSemana =
+      GeneratedColumn<String>(
+        'dias_semana',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<Set<int>>($FichasTable.$converterdiasSemana);
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -566,6 +594,9 @@ class $FichasTable extends Fichas with TableInfo<$FichasTable, FichaTreino> {
     origem,
     arquivada,
     criadaEm,
+    inicio,
+    fim,
+    diasSemana,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -606,6 +637,18 @@ class $FichasTable extends Fichas with TableInfo<$FichasTable, FichaTreino> {
     } else if (isInserting) {
       context.missing(_criadaEmMeta);
     }
+    if (data.containsKey('inicio')) {
+      context.handle(
+        _inicioMeta,
+        inicio.isAcceptableOrUnknown(data['inicio']!, _inicioMeta),
+      );
+    }
+    if (data.containsKey('fim')) {
+      context.handle(
+        _fimMeta,
+        fim.isAcceptableOrUnknown(data['fim']!, _fimMeta),
+      );
+    }
     return context;
   }
 
@@ -643,6 +686,20 @@ class $FichasTable extends Fichas with TableInfo<$FichasTable, FichaTreino> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}criada_em'],
       )!,
+      inicio: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}inicio'],
+      ),
+      fim: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fim'],
+      ),
+      diasSemana: $FichasTable.$converterdiasSemana.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}dias_semana'],
+        )!,
+      ),
     );
   }
 
@@ -657,6 +714,8 @@ class $FichasTable extends Fichas with TableInfo<$FichasTable, FichaTreino> {
       JsonTypeConverter2.asNullable($converterfoco);
   static JsonTypeConverter2<OrigemFicha, String, String> $converterorigem =
       const EnumNameConverter<OrigemFicha>(OrigemFicha.values);
+  static TypeConverter<Set<int>, String> $converterdiasSemana =
+      const DiasSemanaConverter();
 }
 
 class FichasCompanion extends UpdateCompanion<FichaTreino> {
@@ -666,6 +725,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
   final Value<OrigemFicha> origem;
   final Value<bool> arquivada;
   final Value<DateTime> criadaEm;
+  final Value<DateTime?> inicio;
+  final Value<DateTime?> fim;
+  final Value<Set<int>> diasSemana;
   final Value<int> rowid;
   const FichasCompanion({
     this.id = const Value.absent(),
@@ -674,6 +736,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
     this.origem = const Value.absent(),
     this.arquivada = const Value.absent(),
     this.criadaEm = const Value.absent(),
+    this.inicio = const Value.absent(),
+    this.fim = const Value.absent(),
+    this.diasSemana = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FichasCompanion.insert({
@@ -683,6 +748,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
     required OrigemFicha origem,
     this.arquivada = const Value.absent(),
     required DateTime criadaEm,
+    this.inicio = const Value.absent(),
+    this.fim = const Value.absent(),
+    this.diasSemana = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        nome = Value(nome),
@@ -695,6 +763,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
     Expression<String>? origem,
     Expression<bool>? arquivada,
     Expression<DateTime>? criadaEm,
+    Expression<DateTime>? inicio,
+    Expression<DateTime>? fim,
+    Expression<String>? diasSemana,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -704,6 +775,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
       if (origem != null) 'origem': origem,
       if (arquivada != null) 'arquivada': arquivada,
       if (criadaEm != null) 'criada_em': criadaEm,
+      if (inicio != null) 'inicio': inicio,
+      if (fim != null) 'fim': fim,
+      if (diasSemana != null) 'dias_semana': diasSemana,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -715,6 +789,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
     Value<OrigemFicha>? origem,
     Value<bool>? arquivada,
     Value<DateTime>? criadaEm,
+    Value<DateTime?>? inicio,
+    Value<DateTime?>? fim,
+    Value<Set<int>>? diasSemana,
     Value<int>? rowid,
   }) {
     return FichasCompanion(
@@ -724,6 +801,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
       origem: origem ?? this.origem,
       arquivada: arquivada ?? this.arquivada,
       criadaEm: criadaEm ?? this.criadaEm,
+      inicio: inicio ?? this.inicio,
+      fim: fim ?? this.fim,
+      diasSemana: diasSemana ?? this.diasSemana,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -753,6 +833,17 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
     if (criadaEm.present) {
       map['criada_em'] = Variable<DateTime>(criadaEm.value);
     }
+    if (inicio.present) {
+      map['inicio'] = Variable<DateTime>(inicio.value);
+    }
+    if (fim.present) {
+      map['fim'] = Variable<DateTime>(fim.value);
+    }
+    if (diasSemana.present) {
+      map['dias_semana'] = Variable<String>(
+        $FichasTable.$converterdiasSemana.toSql(diasSemana.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -768,6 +859,9 @@ class FichasCompanion extends UpdateCompanion<FichaTreino> {
           ..write('origem: $origem, ')
           ..write('arquivada: $arquivada, ')
           ..write('criadaEm: $criadaEm, ')
+          ..write('inicio: $inicio, ')
+          ..write('fim: $fim, ')
+          ..write('diasSemana: $diasSemana, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -786,6 +880,9 @@ class _$FichaTreinoInsertable implements Insertable<FichaTreino> {
       origem: Value(_object.origem),
       arquivada: Value(_object.arquivada),
       criadaEm: Value(_object.criadaEm),
+      inicio: Value(_object.inicio),
+      fim: Value(_object.fim),
+      diasSemana: Value(_object.diasSemana),
     ).toColumns(false);
   }
 }
@@ -1446,6 +1543,16 @@ class $SessoesTable extends Sessoes with TableInfo<$SessoesTable, Sessao> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<List<DateTime>, String> faltas =
+      GeneratedColumn<String>(
+        'faltas',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<DateTime>>($SessoesTable.$converterfaltas);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     fichaId,
@@ -1455,6 +1562,7 @@ class $SessoesTable extends Sessoes with TableInfo<$SessoesTable, Sessao> {
     concluidaEm,
     rpeSessao,
     observacao,
+    faltas,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1559,6 +1667,12 @@ class $SessoesTable extends Sessoes with TableInfo<$SessoesTable, Sessao> {
         DriftSqlType.string,
         data['${effectivePrefix}observacao'],
       ),
+      faltas: $SessoesTable.$converterfaltas.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}faltas'],
+        )!,
+      ),
     );
   }
 
@@ -1569,6 +1683,8 @@ class $SessoesTable extends Sessoes with TableInfo<$SessoesTable, Sessao> {
 
   static JsonTypeConverter2<StatusSessao, String, String> $converterstatus =
       const EnumNameConverter<StatusSessao>(StatusSessao.values);
+  static TypeConverter<List<DateTime>, String> $converterfaltas =
+      const DatasConverter();
 }
 
 class SessoesCompanion extends UpdateCompanion<Sessao> {
@@ -1580,6 +1696,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
   final Value<DateTime?> concluidaEm;
   final Value<int?> rpeSessao;
   final Value<String?> observacao;
+  final Value<List<DateTime>> faltas;
   final Value<int> rowid;
   const SessoesCompanion({
     this.id = const Value.absent(),
@@ -1590,6 +1707,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
     this.concluidaEm = const Value.absent(),
     this.rpeSessao = const Value.absent(),
     this.observacao = const Value.absent(),
+    this.faltas = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessoesCompanion.insert({
@@ -1601,6 +1719,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
     this.concluidaEm = const Value.absent(),
     this.rpeSessao = const Value.absent(),
     this.observacao = const Value.absent(),
+    this.faltas = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        fichaId = Value(fichaId),
@@ -1615,6 +1734,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
     Expression<DateTime>? concluidaEm,
     Expression<int>? rpeSessao,
     Expression<String>? observacao,
+    Expression<String>? faltas,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1626,6 +1746,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
       if (concluidaEm != null) 'concluida_em': concluidaEm,
       if (rpeSessao != null) 'rpe_sessao': rpeSessao,
       if (observacao != null) 'observacao': observacao,
+      if (faltas != null) 'faltas': faltas,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1639,6 +1760,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
     Value<DateTime?>? concluidaEm,
     Value<int?>? rpeSessao,
     Value<String?>? observacao,
+    Value<List<DateTime>>? faltas,
     Value<int>? rowid,
   }) {
     return SessoesCompanion(
@@ -1650,6 +1772,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
       concluidaEm: concluidaEm ?? this.concluidaEm,
       rpeSessao: rpeSessao ?? this.rpeSessao,
       observacao: observacao ?? this.observacao,
+      faltas: faltas ?? this.faltas,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1683,6 +1806,11 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
     if (observacao.present) {
       map['observacao'] = Variable<String>(observacao.value);
     }
+    if (faltas.present) {
+      map['faltas'] = Variable<String>(
+        $SessoesTable.$converterfaltas.toSql(faltas.value),
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1700,6 +1828,7 @@ class SessoesCompanion extends UpdateCompanion<Sessao> {
           ..write('concluidaEm: $concluidaEm, ')
           ..write('rpeSessao: $rpeSessao, ')
           ..write('observacao: $observacao, ')
+          ..write('faltas: $faltas, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1720,6 +1849,7 @@ class _$SessaoInsertable implements Insertable<Sessao> {
       concluidaEm: Value(_object.concluidaEm),
       rpeSessao: Value(_object.rpeSessao),
       observacao: Value(_object.observacao),
+      faltas: Value(_object.faltas),
     ).toColumns(false);
   }
 }
@@ -3725,6 +3855,172 @@ extension EventoKendoToInsertable on EventoKendo {
   }
 }
 
+class $PresencasKeikoTable extends PresencasKeiko
+    with TableInfo<$PresencasKeikoTable, PresencaKeiko> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PresencasKeikoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _foiMeta = const VerificationMeta('foi');
+  @override
+  late final GeneratedColumn<bool> foi = GeneratedColumn<bool>(
+    'foi',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("foi" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [data, foi];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'presencas_keiko';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PresencaKeiko> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('foi')) {
+      context.handle(
+        _foiMeta,
+        foi.isAcceptableOrUnknown(data['foi']!, _foiMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_foiMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {data};
+  @override
+  PresencaKeiko map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PresencaKeiko(
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}data'],
+      )!,
+      foi: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}foi'],
+      )!,
+    );
+  }
+
+  @override
+  $PresencasKeikoTable createAlias(String alias) {
+    return $PresencasKeikoTable(attachedDatabase, alias);
+  }
+}
+
+class PresencasKeikoCompanion extends UpdateCompanion<PresencaKeiko> {
+  final Value<DateTime> data;
+  final Value<bool> foi;
+  final Value<int> rowid;
+  const PresencasKeikoCompanion({
+    this.data = const Value.absent(),
+    this.foi = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PresencasKeikoCompanion.insert({
+    required DateTime data,
+    required bool foi,
+    this.rowid = const Value.absent(),
+  }) : data = Value(data),
+       foi = Value(foi);
+  static Insertable<PresencaKeiko> custom({
+    Expression<DateTime>? data,
+    Expression<bool>? foi,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (data != null) 'data': data,
+      if (foi != null) 'foi': foi,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PresencasKeikoCompanion copyWith({
+    Value<DateTime>? data,
+    Value<bool>? foi,
+    Value<int>? rowid,
+  }) {
+    return PresencasKeikoCompanion(
+      data: data ?? this.data,
+      foi: foi ?? this.foi,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (foi.present) {
+      map['foi'] = Variable<bool>(foi.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PresencasKeikoCompanion(')
+          ..write('data: $data, ')
+          ..write('foi: $foi, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class _$PresencaKeikoInsertable implements Insertable<PresencaKeiko> {
+  PresencaKeiko _object;
+  _$PresencaKeikoInsertable(this._object);
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    return PresencasKeikoCompanion(
+      data: Value(_object.data),
+      foi: Value(_object.foi),
+    ).toColumns(false);
+  }
+}
+
+extension PresencaKeikoToInsertable on PresencaKeiko {
+  _$PresencaKeikoInsertable toInsertable() {
+    return _$PresencaKeikoInsertable(this);
+  }
+}
+
 class $TestesDesempenhoTable extends TestesDesempenho
     with TableInfo<$TestesDesempenhoTable, TesteDesempenho> {
   @override
@@ -4493,6 +4789,7 @@ abstract class _$BancoTreino extends GeneratedDatabase {
   late final $RegistrosDorTable registrosDor = $RegistrosDorTable(this);
   late final $PerfisTable perfis = $PerfisTable(this);
   late final $EventosKendoTable eventosKendo = $EventosKendoTable(this);
+  late final $PresencasKeikoTable presencasKeiko = $PresencasKeikoTable(this);
   late final $TestesDesempenhoTable testesDesempenho = $TestesDesempenhoTable(
     this,
   );
@@ -4511,6 +4808,7 @@ abstract class _$BancoTreino extends GeneratedDatabase {
     registrosDor,
     perfis,
     eventosKendo,
+    presencasKeiko,
     testesDesempenho,
     resumosFc,
   ];
@@ -5169,6 +5467,9 @@ typedef $$FichasTableCreateCompanionBuilder = FichasCompanion Function({
   required OrigemFicha origem,
   Value<bool> arquivada,
   required DateTime criadaEm,
+  Value<DateTime?> inicio,
+  Value<DateTime?> fim,
+  Value<Set<int>> diasSemana,
   Value<int> rowid,
 });
 typedef $$FichasTableUpdateCompanionBuilder = FichasCompanion Function({
@@ -5178,6 +5479,9 @@ typedef $$FichasTableUpdateCompanionBuilder = FichasCompanion Function({
   Value<OrigemFicha> origem,
   Value<bool> arquivada,
   Value<DateTime> criadaEm,
+  Value<DateTime?> inicio,
+  Value<DateTime?> fim,
+  Value<Set<int>> diasSemana,
   Value<int> rowid,
 });
 
@@ -5263,6 +5567,22 @@ class $$FichasTableFilterComposer
     column: $table.criadaEm,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fim => $composableBuilder(
+    column: $table.fim,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Set<int>, Set<int>, String> get diasSemana =>
+      $composableBuilder(
+        column: $table.diasSemana,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   Expression<bool> itensFichaRefs(
     Expression<bool> Function($$ItensFichaTableFilterComposer f) f,
@@ -5353,6 +5673,21 @@ class $$FichasTableOrderingComposer
     column: $table.criadaEm,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get inicio => $composableBuilder(
+    column: $table.inicio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fim => $composableBuilder(
+    column: $table.fim,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get diasSemana => $composableBuilder(
+    column: $table.diasSemana,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FichasTableAnnotationComposer
@@ -5381,6 +5716,18 @@ class $$FichasTableAnnotationComposer
 
   GeneratedColumn<DateTime> get criadaEm =>
       $composableBuilder(column: $table.criadaEm, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get inicio =>
+      $composableBuilder(column: $table.inicio, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fim =>
+      $composableBuilder(column: $table.fim, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Set<int>, String> get diasSemana =>
+      $composableBuilder(
+        column: $table.diasSemana,
+        builder: (column) => column,
+      );
 
   Expression<T> itensFichaRefs<T extends Object>(
     Expression<T> Function($$ItensFichaTableAnnotationComposer a) f,
@@ -5467,6 +5814,9 @@ class $$FichasTableTableManager
                 Value<OrigemFicha> origem = const Value.absent(),
                 Value<bool> arquivada = const Value.absent(),
                 Value<DateTime> criadaEm = const Value.absent(),
+                Value<DateTime?> inicio = const Value.absent(),
+                Value<DateTime?> fim = const Value.absent(),
+                Value<Set<int>> diasSemana = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FichasCompanion(
                 id: id,
@@ -5475,6 +5825,9 @@ class $$FichasTableTableManager
                 origem: origem,
                 arquivada: arquivada,
                 criadaEm: criadaEm,
+                inicio: inicio,
+                fim: fim,
+                diasSemana: diasSemana,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5485,6 +5838,9 @@ class $$FichasTableTableManager
                 required OrigemFicha origem,
                 Value<bool> arquivada = const Value.absent(),
                 required DateTime criadaEm,
+                Value<DateTime?> inicio = const Value.absent(),
+                Value<DateTime?> fim = const Value.absent(),
+                Value<Set<int>> diasSemana = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FichasCompanion.insert(
                 id: id,
@@ -5493,6 +5849,9 @@ class $$FichasTableTableManager
                 origem: origem,
                 arquivada: arquivada,
                 criadaEm: criadaEm,
+                inicio: inicio,
+                fim: fim,
+                diasSemana: diasSemana,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6135,6 +6494,7 @@ typedef $$SessoesTableCreateCompanionBuilder = SessoesCompanion Function({
   Value<DateTime?> concluidaEm,
   Value<int?> rpeSessao,
   Value<String?> observacao,
+  Value<List<DateTime>> faltas,
   Value<int> rowid,
 });
 typedef $$SessoesTableUpdateCompanionBuilder = SessoesCompanion Function({
@@ -6146,6 +6506,7 @@ typedef $$SessoesTableUpdateCompanionBuilder = SessoesCompanion Function({
   Value<DateTime?> concluidaEm,
   Value<int?> rpeSessao,
   Value<String?> observacao,
+  Value<List<DateTime>> faltas,
   Value<int> rowid,
 });
 
@@ -6250,6 +6611,12 @@ class $$SessoesTableFilterComposer
   ColumnFilters<String> get observacao => $composableBuilder(
     column: $table.observacao,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<DateTime>, List<DateTime>, String>
+  get faltas => $composableBuilder(
+    column: $table.faltas,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$FichasTableFilterComposer get fichaId {
@@ -6370,6 +6737,11 @@ class $$SessoesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get faltas => $composableBuilder(
+    column: $table.faltas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FichasTableOrderingComposer get fichaId {
     final $$FichasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -6429,6 +6801,9 @@ class $$SessoesTableAnnotationComposer
     column: $table.observacao,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<List<DateTime>, String> get faltas =>
+      $composableBuilder(column: $table.faltas, builder: (column) => column);
 
   $$FichasTableAnnotationComposer get fichaId {
     final $$FichasTableAnnotationComposer composer = $composerBuilder(
@@ -6544,6 +6919,7 @@ class $$SessoesTableTableManager
                 Value<DateTime?> concluidaEm = const Value.absent(),
                 Value<int?> rpeSessao = const Value.absent(),
                 Value<String?> observacao = const Value.absent(),
+                Value<List<DateTime>> faltas = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessoesCompanion(
                 id: id,
@@ -6554,6 +6930,7 @@ class $$SessoesTableTableManager
                 concluidaEm: concluidaEm,
                 rpeSessao: rpeSessao,
                 observacao: observacao,
+                faltas: faltas,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6566,6 +6943,7 @@ class $$SessoesTableTableManager
                 Value<DateTime?> concluidaEm = const Value.absent(),
                 Value<int?> rpeSessao = const Value.absent(),
                 Value<String?> observacao = const Value.absent(),
+                Value<List<DateTime>> faltas = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessoesCompanion.insert(
                 id: id,
@@ -6576,6 +6954,7 @@ class $$SessoesTableTableManager
                 concluidaEm: concluidaEm,
                 rpeSessao: rpeSessao,
                 observacao: observacao,
+                faltas: faltas,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -8393,6 +8772,155 @@ typedef $$EventosKendoTableProcessedTableManager =
       EventoKendo,
       PrefetchHooks Function()
     >;
+typedef $$PresencasKeikoTableCreateCompanionBuilder =
+    PresencasKeikoCompanion Function({
+      required DateTime data,
+      required bool foi,
+      Value<int> rowid,
+    });
+typedef $$PresencasKeikoTableUpdateCompanionBuilder =
+    PresencasKeikoCompanion Function({
+      Value<DateTime> data,
+      Value<bool> foi,
+      Value<int> rowid,
+    });
+
+class $$PresencasKeikoTableFilterComposer
+    extends Composer<_$BancoTreino, $PresencasKeikoTable> {
+  $$PresencasKeikoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get foi => $composableBuilder(
+    column: $table.foi,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PresencasKeikoTableOrderingComposer
+    extends Composer<_$BancoTreino, $PresencasKeikoTable> {
+  $$PresencasKeikoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get foi => $composableBuilder(
+    column: $table.foi,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PresencasKeikoTableAnnotationComposer
+    extends Composer<_$BancoTreino, $PresencasKeikoTable> {
+  $$PresencasKeikoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<bool> get foi =>
+      $composableBuilder(column: $table.foi, builder: (column) => column);
+}
+
+class $$PresencasKeikoTableTableManager
+    extends
+        RootTableManager<
+          _$BancoTreino,
+          $PresencasKeikoTable,
+          PresencaKeiko,
+          $$PresencasKeikoTableFilterComposer,
+          $$PresencasKeikoTableOrderingComposer,
+          $$PresencasKeikoTableAnnotationComposer,
+          $$PresencasKeikoTableCreateCompanionBuilder,
+          $$PresencasKeikoTableUpdateCompanionBuilder,
+          (
+            PresencaKeiko,
+            BaseReferences<_$BancoTreino, $PresencasKeikoTable, PresencaKeiko>,
+          ),
+          PresencaKeiko,
+          PrefetchHooks Function()
+        > {
+  $$PresencasKeikoTableTableManager(
+    _$BancoTreino db,
+    $PresencasKeikoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PresencasKeikoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PresencasKeikoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PresencasKeikoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<DateTime> data = const Value.absent(),
+            Value<bool> foi = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => PresencasKeikoCompanion(data: data, foi: foi, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required DateTime data,
+                required bool foi,
+                Value<int> rowid = const Value.absent(),
+              }) => PresencasKeikoCompanion.insert(
+                data: data,
+                foi: foi,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PresencasKeikoTable, PresencaKeiko>(table),
+                  BaseReferences<
+                    _$BancoTreino,
+                    $PresencasKeikoTable,
+                    PresencaKeiko
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PresencasKeikoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BancoTreino,
+      $PresencasKeikoTable,
+      PresencaKeiko,
+      $$PresencasKeikoTableFilterComposer,
+      $$PresencasKeikoTableOrderingComposer,
+      $$PresencasKeikoTableAnnotationComposer,
+      $$PresencasKeikoTableCreateCompanionBuilder,
+      $$PresencasKeikoTableUpdateCompanionBuilder,
+      (
+        PresencaKeiko,
+        BaseReferences<_$BancoTreino, $PresencasKeikoTable, PresencaKeiko>,
+      ),
+      PresencaKeiko,
+      PrefetchHooks Function()
+    >;
 typedef $$TestesDesempenhoTableCreateCompanionBuilder =
     TestesDesempenhoCompanion Function({
       required String id,
@@ -9068,6 +9596,8 @@ class $BancoTreinoManager {
       $$PerfisTableTableManager(_db, _db.perfis);
   $$EventosKendoTableTableManager get eventosKendo =>
       $$EventosKendoTableTableManager(_db, _db.eventosKendo);
+  $$PresencasKeikoTableTableManager get presencasKeiko =>
+      $$PresencasKeikoTableTableManager(_db, _db.presencasKeiko);
   $$TestesDesempenhoTableTableManager get testesDesempenho =>
       $$TestesDesempenhoTableTableManager(_db, _db.testesDesempenho);
   $$ResumosFcTableTableManager get resumosFc =>

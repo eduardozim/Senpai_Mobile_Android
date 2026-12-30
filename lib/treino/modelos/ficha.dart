@@ -11,6 +11,14 @@ class FichaTreino {
   final bool arquivada;
   final DateTime criadaEm;
 
+  /// Validade do treino: só as datas, as duas opcionais (D-047).
+  final DateTime? inicio;
+  final DateTime? fim;
+
+  /// Dias da semana da última repetição agendada (1 = segunda ... 7 =
+  /// domingo). A fila usa para saber qual é o próximo dia de treino.
+  final Set<int> diasSemana;
+
   const FichaTreino({
     required this.id,
     required this.nome,
@@ -18,9 +26,28 @@ class FichaTreino {
     this.origem = OrigemFicha.manual,
     this.arquivada = false,
     required this.criadaEm,
+    this.inicio,
+    this.fim,
+    this.diasSemana = const {},
   });
 
-  FichaTreino copyWith({String? nome, FocoKendo? foco, bool limparFoco = false, bool? arquivada}) =>
+  /// Dias até o fim da validade (negativo se já venceu); null sem fim.
+  int? diasParaVencer(DateTime hoje) {
+    final f = fim, h = soData(hoje);
+    // Em UTC, para o horário de verão não tirar um dia da conta.
+    return f == null
+        ? null
+        : DateTime.utc(f.year, f.month, f.day).difference(DateTime.utc(h.year, h.month, h.day)).inDays;
+  }
+
+  FichaTreino copyWith({
+    String? nome,
+    FocoKendo? foco,
+    bool limparFoco = false,
+    bool? arquivada,
+    DateTime? fim,
+    Set<int>? diasSemana,
+  }) =>
       FichaTreino(
         id: id,
         nome: nome ?? this.nome,
@@ -28,10 +55,14 @@ class FichaTreino {
         origem: origem,
         arquivada: arquivada ?? this.arquivada,
         criadaEm: criadaEm,
+        inicio: inicio,
+        fim: fim ?? this.fim,
+        diasSemana: diasSemana ?? this.diasSemana,
       );
 
   String? validar() {
     if (id.isEmpty) return 'Id é obrigatório';
+    if (inicio != null && fim != null && fim!.isBefore(inicio!)) return 'O fim da validade é antes do início';
     return validarNome('Nome da ficha', nome);
   }
 
@@ -42,6 +73,9 @@ class FichaTreino {
         'origem': origem.name,
         'arquivada': arquivada,
         'criadaEm': criadaEm.toIso8601String(),
+        if (inicio != null) 'inicio': dataParaJson(inicio!),
+        if (fim != null) 'fim': dataParaJson(fim!),
+        if (diasSemana.isNotEmpty) 'diasSemana': diasSemana.toList()..sort(),
       };
 
   static FichaTreino? fromJson(Map<String, dynamic> json) {
@@ -55,6 +89,9 @@ class FichaTreino {
       origem: enumPorNome(OrigemFicha.values, json['origem']) ?? OrigemFicha.manual,
       arquivada: json['arquivada'] == true,
       criadaEm: dataHoraDeJson(json['criadaEm']) ?? DateTime.now(),
+      inicio: dataDeJson(json['inicio']),
+      fim: dataDeJson(json['fim']),
+      diasSemana: diasDeJson(json['diasSemana']),
     );
   }
 }

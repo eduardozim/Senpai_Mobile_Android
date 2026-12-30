@@ -35,9 +35,16 @@ DateTime? dataDeJson(Object? v) {
   return d == null ? null : soData(d);
 }
 
+/// Datas válidas de uma lista JSON.
+List<DateTime> datasDeJson(Object? v) => v is List ? v.map(dataDeJson).whereType<DateTime>().toList() : const [];
+
 DateTime? dataHoraDeJson(Object? v) => v is String ? DateTime.tryParse(v) : null;
 
 int? intDeJson(Object? v) => v is num && v == v.roundToDouble() ? v.toInt() : null;
+
+/// Dias da semana válidos (1 a 7) de uma lista JSON.
+Set<int> diasDeJson(Object? v) =>
+    v is List ? v.map(intDeJson).whereType<int>().where((d) => d >= 1 && d <= 7).toSet() : <int>{};
 
 double? doubleDeJson(Object? v) => v is num ? v.toDouble() : null;
 

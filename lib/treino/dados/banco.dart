@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../modelos/comum.dart';
 import '../modelos/desempenho.dart';
 import '../modelos/enums.dart';
 import '../modelos/exercicio.dart';
@@ -62,6 +63,28 @@ class InteirosConverter extends TypeConverter<List<int>, String> {
   String toSql(List<int> value) => jsonEncode(value);
 }
 
+/// Guarda os dias da semana (1 a 7) como JSON.
+class DiasSemanaConverter extends TypeConverter<Set<int>, String> {
+  const DiasSemanaConverter();
+
+  @override
+  Set<int> fromSql(String fromDb) => diasDeJson(jsonDecode(fromDb));
+
+  @override
+  String toSql(Set<int> value) => jsonEncode(value.toList()..sort());
+}
+
+/// Guarda uma lista de datas (sem hora) como JSON.
+class DatasConverter extends TypeConverter<List<DateTime>, String> {
+  const DatasConverter();
+
+  @override
+  List<DateTime> fromSql(String fromDb) => datasDeJson(jsonDecode(fromDb));
+
+  @override
+  String toSql(List<DateTime> value) => jsonEncode(value.map(dataParaJson).toList());
+}
+
 /// Guarda os valores de um item (de/para da sugestão) como JSON.
 class ValoresConverter extends TypeConverter<ValoresItem, String> {
   const ValoresConverter();
@@ -111,6 +134,9 @@ class Fichas extends Table {
   TextColumn get origem => textEnum<OrigemFicha>()();
   BoolColumn get arquivada => boolean().withDefault(const Constant(false))();
   DateTimeColumn get criadaEm => dateTime()();
+  DateTimeColumn get inicio => dateTime().nullable()();
+  DateTimeColumn get fim => dateTime().nullable()();
+  TextColumn get diasSemana => text().map(const DiasSemanaConverter()).withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -148,6 +174,7 @@ class Sessoes extends Table {
   DateTimeColumn get concluidaEm => dateTime().nullable()();
   IntColumn get rpeSessao => integer().nullable()();
   TextColumn get observacao => text().nullable()();
+  TextColumn get faltas => text().map(const DatasConverter()).withDefault(const Constant('[]'))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -235,6 +262,16 @@ class EventosKendo extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Presença no keiko, uma linha por dia respondido (D-047).
+@UseRowClass(PresencaKeiko, generateInsertable: true)
+class PresencasKeiko extends Table {
+  DateTimeColumn get data => dateTime()();
+  BoolColumn get foi => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {data};
+}
+
 @UseRowClass(TesteDesempenho, generateInsertable: true)
 class TestesDesempenho extends Table {
   TextColumn get id => text()();
@@ -270,14 +307,14 @@ class ResumosFc extends Table {
 ///
 /// Para mudar o esquema: aumente [schemaVersion], adicione o passo em
 /// `onUpgrade` e registre a mudança no ACOMPANHAMENTO.md.
-@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo, TestesDesempenho, ResumosFc])
+@DriftDatabase(tables: [Exercicios, Fichas, ItensFicha, Sessoes, RegistrosSerie, SugestoesProgressao, RegistrosDor, Perfis, EventosKendo, PresencasKeiko, TestesDesempenho, ResumosFc])
 class BancoTreino extends _$BancoTreino {
   /// Sem [executor], abre o arquivo do app. Nos testes, passe
   /// `NativeDatabase.memory()`.
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
@@ -287,6 +324,7 @@ class BancoTreino extends _$BancoTreino {
   //   5: sinônimos dos exercícios e bi-set/tri-set nos itens da ficha (F3-C)
   //   6: resumo da frequência cardíaca da sessão, lido do relógio (F5-A)
   //   7: "cada lado" nos itens da ficha (D-046)
+  //   8: validade e dias da ficha, faltas da sessão e presença no keiko (D-047)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -310,6 +348,13 @@ class BancoTreino extends _$BancoTreino {
           }
           if (de < 6) await m.createTable(resumosFc);
           if (de < 7) await m.addColumn(itensFicha, itensFicha.cadaLado);
+          if (de < 8) {
+            await m.addColumn(fichas, fichas.inicio);
+            await m.addColumn(fichas, fichas.fim);
+            await m.addColumn(fichas, fichas.diasSemana);
+            await m.addColumn(sessoes, sessoes.faltas);
+            await m.createTable(presencasKeiko);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

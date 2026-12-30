@@ -46,6 +46,7 @@ class ExportacaoRepositorio {
       dores: await (_db.select(_db.registrosDor)..orderBy([(d) => OrderingTerm.asc(d.data)])).get(),
       perfil: await kendo.temPerfil() ? await kendo.perfil() : null,
       eventos: await kendo.eventos(),
+      presencasKeiko: await kendo.presencas(),
       testes: await DesempenhoRepositorio(_db).listar(),
       resumosFc: await FcRepositorio(_db).listar(),
     );
@@ -181,6 +182,9 @@ class ExportacaoRepositorio {
       if (b.perfil != null) await kendo.salvarPerfil(b.perfil!);
       for (final e in b.eventos) {
         await kendo.salvarEvento(e);
+      }
+      for (final p in b.presencasKeiko) {
+        await kendo.responderKeiko(p.data, p.foi);
       }
       if (b.testes.isNotEmpty) await DesempenhoRepositorio(_db).registrar(b.testes);
       for (final r in b.resumosFc) {

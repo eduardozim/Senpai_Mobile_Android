@@ -15,7 +15,24 @@ class AgendaKendo {
   /// Aviso de pernas pesadas por id de sessão pendente.
   final Map<String, String> avisos;
 
-  const AgendaKendo(this.compromissos, this.proximoShiai, this.avisos);
+  /// Último keiko antes de hoje, sem resposta. Null se já foi respondido ou se
+  /// hoje há outro compromisso, que toma o lugar dele (D-047).
+  final CompromissoKendo? keikoAtrasado;
+
+  /// Respostas "Fui" e "Não fui", por dia.
+  final Map<DateTime, bool> presencas;
+
+  /// Keikos passados, do mais recente ao mais antigo; null = sem resposta.
+  final List<({DateTime data, bool? foi})> historico;
+
+  const AgendaKendo(
+    this.compromissos,
+    this.proximoShiai,
+    this.avisos, {
+    this.keikoAtrasado,
+    this.presencas = const {},
+    this.historico = const [],
+  });
 
   static const vazia = AgendaKendo([], null, {});
 }
@@ -73,6 +90,19 @@ class KendoRepositorio {
     return q;
   }
 
+  /// Responde se foi ao keiko de [data]; [foi] null apaga a resposta.
+  Future<void> responderKeiko(DateTime data, bool? foi) async {
+    final dia = soData(data);
+    if (foi == null) {
+      await (_db.delete(_db.presencasKeiko)..where((p) => p.data.equals(dia))).go();
+    } else {
+      await _db.into(_db.presencasKeiko).insertOnConflictUpdate(PresencaKeiko(data: dia, foi: foi).toInsertable());
+    }
+  }
+
+  Future<List<PresencaKeiko>> presencas() =>
+      (_db.select(_db.presencasKeiko)..orderBy([(p) => OrderingTerm.asc(p.data)])).get();
+
   /// Compromissos (eventos e keiko semanal) entre [de] e [ate].
   Future<List<CompromissoKendo>> compromissos(DateTime de, DateTime ate) async => RegrasKendo.compromissos(
         perfil: await perfil(),
@@ -83,6 +113,9 @@ class KendoRepositorio {
 
   /// Quantos dias à frente a Agenda mostra os compromissos de Kendo.
   static const diasAgenda = 14;
+
+  /// Quantos dias para trás o histórico mostra os keikos.
+  static const diasHistorico = 30;
 
   Future<AgendaKendo> agenda(DateTime hoje) async {
     final dia = soData(hoje);
@@ -116,14 +149,29 @@ class KendoRepositorio {
         if (aviso != null) avisos[sessao.id] = aviso;
       }
     }
-    return AgendaKendo(lista, RegrasKendo.proximoShiai(eventos, dia), avisos);
+    final respostas = {for (final p in await presencas()) p.data: p.foi};
+    final passados = RegrasKendo.keikosPassados(
+      perfil: perfil,
+      eventos: await this.eventos(),
+      respostas: respostas,
+      hoje: dia,
+      dias: diasHistorico,
+    );
+    return AgendaKendo(
+      RegrasKendo.semKeikoRepetido(lista),
+      RegrasKendo.proximoShiai(eventos, dia),
+      avisos,
+      presencas: respostas,
+      historico: passados.historico,
+      keikoAtrasado: lista.any((c) => c.data == dia) ? null : passados.atrasado,
+    );
   }
 
   /// [agenda] agora e de novo quando sessões, séries, perfil ou eventos mudam.
   Stream<AgendaKendo> observarAgenda(DateTime hoje) async* {
     yield await agenda(hoje);
     await for (final _ in _db.tableUpdates(TableUpdateQuery.onAllTables(
-        [_db.sessoes, _db.registrosSerie, _db.perfis, _db.eventosKendo]))) {
+        [_db.sessoes, _db.registrosSerie, _db.perfis, _db.eventosKendo, _db.presencasKeiko]))) {
       yield await agenda(hoje);
     }
   }

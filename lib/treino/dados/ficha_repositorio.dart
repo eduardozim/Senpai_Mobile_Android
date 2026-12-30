@@ -96,6 +96,14 @@ class FichaRepositorio {
     if (n == 0) throw ArgumentError('Ficha não encontrada: $id');
   }
 
+  /// Guarda os dias da semana em que a ficha foi agendada.
+  Future<void> definirDias(String id, Set<int> dias) => (_db.update(_db.fichas)..where((f) => f.id.equals(id)))
+      .write(FichasCompanion(diasSemana: Value(dias)));
+
+  /// Muda o fim da validade.
+  Future<void> estenderValidade(String id, DateTime fim) => (_db.update(_db.fichas)..where((f) => f.id.equals(id)))
+      .write(FichasCompanion(fim: Value(soData(fim))));
+
   Future<bool> temSessoes(String id) async {
     final q = _db.selectOnly(_db.sessoes)
       ..addColumns([_db.sessoes.id.count()])

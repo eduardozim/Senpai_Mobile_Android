@@ -496,6 +496,11 @@ Skipping 3x20s''');
       final arquivo = File('${dir.path}/treino.sqlite');
       final v6 = BancoTreino(NativeDatabase(arquivo));
       await v6.customStatement('ALTER TABLE itens_ficha DROP COLUMN cada_lado');
+      await v6.customStatement('DROP TABLE presencas_keiko');
+      await v6.customStatement('ALTER TABLE fichas DROP COLUMN inicio');
+      await v6.customStatement('ALTER TABLE fichas DROP COLUMN fim');
+      await v6.customStatement('ALTER TABLE fichas DROP COLUMN dias_semana');
+      await v6.customStatement('ALTER TABLE sessoes DROP COLUMN faltas');
       await v6.customStatement('PRAGMA user_version = 6');
       await v6.close();
 
@@ -526,6 +531,11 @@ Skipping 3x20s''');
         await v4.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
         await v4.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
         await v4.customStatement('ALTER TABLE itens_ficha DROP COLUMN cada_lado');
+        await v4.customStatement('DROP TABLE presencas_keiko');
+        await v4.customStatement('ALTER TABLE fichas DROP COLUMN inicio');
+        await v4.customStatement('ALTER TABLE fichas DROP COLUMN fim');
+        await v4.customStatement('ALTER TABLE fichas DROP COLUMN dias_semana');
+        await v4.customStatement('ALTER TABLE sessoes DROP COLUMN faltas');
         await v4.customStatement('PRAGMA user_version = 4');
         await v4.close();
 

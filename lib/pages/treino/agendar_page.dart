@@ -8,7 +8,8 @@ import '../../treino/modelos/ficha.dart';
 import '../../treino/treino_servicos.dart';
 import 'treino_comum.dart';
 
-/// Agenda uma ficha num dia, ou em dias da semana por algumas semanas.
+/// Agenda uma ficha num dia, ou em dias da semana por algumas semanas ou até o
+/// fim da validade.
 class AgendarPage extends StatefulWidget {
   final FichaTreino ficha;
 
@@ -22,12 +23,29 @@ class AgendarPage extends StatefulWidget {
 }
 
 class _AgendarPageState extends State<AgendarPage> {
-  late DateTime _data = soData(widget.dataInicial ?? DateTime.now());
+  late DateTime _data = () {
+    final d = soData(widget.dataInicial ?? DateTime.now()), inicio = widget.ficha.inicio;
+    return inicio != null && inicio.isAfter(d) ? inicio : d;
+  }();
   bool _repetir = false;
-  late final Set<int> _dias = {_data.weekday};
-  int _semanas = 4;
+  late final Set<int> _dias =
+      widget.ficha.diasSemana.isEmpty ? {_data.weekday} : {...widget.ficha.diasSemana};
 
-  List<DateTime> get _datas => _repetir ? datasRepeticao(_data, _dias, _semanas) : [_data];
+  /// Semanas de repetição; [_ateOFim] = até o fim da validade.
+  late int _semanas = _temFim ? _ateOFim : 4;
+  static const _ateOFim = 0;
+  static const _maxSemanas = 52;
+
+  bool get _temFim => widget.ficha.fim != null && !widget.ficha.fim!.isBefore(_data);
+
+  List<DateTime> get _datas {
+    if (!_repetir) return [_data];
+    if (_semanas != _ateOFim) return datasRepeticao(_data, _dias, _semanas);
+    return [
+      for (final d in datasRepeticao(_data, _dias, _maxSemanas))
+        if (!d.isAfter(widget.ficha.fim!)) d,
+    ];
+  }
 
   Future<void> _escolherData() async {
     final hoje = soData(DateTime.now());
@@ -37,7 +55,11 @@ class _AgendarPageState extends State<AgendarPage> {
       firstDate: hoje.subtract(const Duration(days: 365)),
       lastDate: hoje.add(const Duration(days: 365 * 2)),
     );
-    if (d != null) setState(() => _data = soData(d));
+    if (d == null) return;
+    setState(() {
+      _data = soData(d);
+      if (_semanas == _ateOFim && !_temFim) _semanas = 4;
+    });
   }
 
   Future<void> _agendar() async {
@@ -47,7 +69,11 @@ class _AgendarPageState extends State<AgendarPage> {
       return;
     }
     try {
-      await TreinoServicos.instancia.sessoes.agendarVarias(fichaId: widget.ficha.id, datas: datas);
+      await TreinoServicos.instancia.sessoes.agendarVarias(
+        fichaId: widget.ficha.id,
+        datas: datas,
+        diasSemana: _repetir ? {..._dias} : null,
+      );
     } on StateError catch (e) {
       if (mounted) avisar(context, e.message);
       return;
@@ -125,6 +151,8 @@ class _AgendarPageState extends State<AgendarPage> {
             ),
             const CabecalhoSecao('Por quantas semanas'),
             DropdownButtonFormField<int>(
+              // Refaz o campo quando a data escolhida tira a opção da validade.
+              key: ValueKey(_temFim),
               initialValue: _semanas,
               decoration: const InputDecoration(
                 filled: true,
@@ -134,6 +162,11 @@ class _AgendarPageState extends State<AgendarPage> {
                 focusedBorder: bordaCampoFoco,
               ),
               items: [
+                if (_temFim)
+                  DropdownMenuItem(
+                    value: _ateOFim,
+                    child: Text('Até o fim da validade (${formatarDataCompleta(widget.ficha.fim!)})'),
+                  ),
                 for (final n in [1, 2, 3, 4, 6, 8, 12])
                   DropdownMenuItem(value: n, child: Text(n == 1 ? '1 semana' : '$n semanas')),
               ],
@@ -148,6 +181,21 @@ class _AgendarPageState extends State<AgendarPage> {
                     ? 'Será criada 1 sessão em ${formatarData(datas.first)}.'
                     : 'Serão criadas ${datas.length} sessões, de ${formatarData(datas.first)} a ${formatarData(datas.last)}.',
             style: const TextStyle(color: SenpAiColors.textoSecundario),
+          ),
+          if (widget.ficha.fim case final fim? when datas.any((d) => d.isAfter(fim)))
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'A validade da ficha termina em ${formatarDataCompleta(fim)}.',
+                style: const TextStyle(color: SenpAiColors.atencao, fontWeight: FontWeight.w600),
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              'Fica um treino por dia: se o dia já tiver outro, a fila passa para o próximo dia de treino.',
+              style: TextStyle(color: SenpAiColors.textoSecundario, fontSize: 13),
+            ),
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(

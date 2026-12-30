@@ -35,6 +35,9 @@ class BackupTreino {
   final PerfilKendoca? perfil;
   final List<EventoKendo> eventos;
 
+  /// Respostas "Fui" e "Não fui" do keiko (desde a D-047; opcional).
+  final List<PresencaKeiko> presencasKeiko;
+
   /// Testes de desempenho (desde a F3-B; opcional).
   final List<TesteDesempenho> testes;
 
@@ -51,6 +54,7 @@ class BackupTreino {
     this.dores = const [],
     this.perfil,
     this.eventos = const [],
+    this.presencasKeiko = const [],
     this.testes = const [],
     this.resumosFc = const [],
   });
@@ -69,6 +73,7 @@ class BackupTreino {
         'dores': dores.map((d) => d.toJson()).toList(),
         'perfil': perfil?.toJson(),
         'eventos': eventos.map((e) => e.toJson()).toList(),
+        'presencasKeiko': presencasKeiko.map((p) => p.toJson()).toList(),
         'testes': testes.map((t) => t.toJson()).toList(),
         'resumosFc': resumosFc.map((r) => r.toJson()).toList(),
       };
@@ -108,6 +113,7 @@ class BackupTreino {
       final sugestoes = _lista(json, 'sugestoes', 'Sugestão', SugestaoProgressao.fromJson, (_) => null);
       final dores = _lista(json, 'dores', 'Registro de dor', RegistroDor.fromJson, (d) => d.validar());
       final eventos = _lista(json, 'eventos', 'Evento de Kendo', EventoKendo.fromJson, (e) => e.validar());
+      final presencas = _lista(json, 'presencasKeiko', 'Presença no keiko', PresencaKeiko.fromJson, (_) => null);
       final testes = _lista(json, 'testes', 'Teste de desempenho', TesteDesempenho.fromJson, (t) => t.validar());
       final resumosFc = _lista(json, 'resumosFc', 'Resumo de FC', ResumoFc.fromJson, (r) => r.validar());
       final perfil = json['perfil'] == null ? null : PerfilKendoca.fromJson(json['perfil']);
@@ -137,6 +143,7 @@ class BackupTreino {
           dores: dores,
           perfil: perfil,
           eventos: eventos,
+          presencasKeiko: presencas,
           testes: testes,
           resumosFc: resumosFc,
         ),

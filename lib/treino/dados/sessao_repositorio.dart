@@ -1,19 +1,27 @@
 import 'package:drift/drift.dart';
 
+import '../agenda/fila_treinos.dart';
 import '../modelos/comum.dart';
 import '../modelos/enums.dart';
+import '../modelos/ficha.dart';
 import '../modelos/sessao.dart';
 import 'banco.dart';
 import 'ficha_repositorio.dart';
+import 'kendo_repositorio.dart';
 
 /// Linha da agenda: a sessão, o nome da ficha e o progresso das séries.
 class ResumoSessao {
   final Sessao sessao;
-  final String nomeFicha;
+  final FichaTreino ficha;
   final int totalSeries;
   final int seriesConcluidas;
 
-  const ResumoSessao(this.sessao, this.nomeFicha, this.totalSeries, this.seriesConcluidas);
+  const ResumoSessao(this.sessao, this.ficha, this.totalSeries, this.seriesConcluidas);
+
+  String get nomeFicha => ficha.nome;
+
+  /// O treino está marcado para depois do fim da validade da ficha.
+  bool get foraDaValidade => ficha.fim != null && sessao.data.isAfter(ficha.fim!);
 }
 
 class SessaoRepositorio {
@@ -52,12 +60,64 @@ class SessaoRepositorio {
     return SessaoCompleta(sessao, registros);
   }
 
-  /// Agenda [fichaId] em todas as [datas] de uma vez (repetição semanal).
-  Future<List<SessaoCompleta>> agendarVarias({required String fichaId, required List<DateTime> datas}) async {
+  /// Agenda [fichaId] em todas as [datas] de uma vez (repetição semanal). Com
+  /// [diasSemana], guarda a programação na ficha.
+  Future<List<SessaoCompleta>> agendarVarias({
+    required String fichaId,
+    required List<DateTime> datas,
+    Set<int>? diasSemana,
+  }) async {
     if (datas.isEmpty) throw ArgumentError('Nenhuma data escolhida');
-    return _db.transaction(() async => [
-          for (final d in datas) await agendar(fichaId: fichaId, data: d),
-        ]);
+    return _db.transaction(() async {
+      if (diasSemana != null) await FichaRepositorio(_db).definirDias(fichaId, diasSemana);
+      return [
+        for (final d in datas) await agendar(fichaId: fichaId, data: d),
+      ];
+    });
+  }
+
+  /// Deixa um treino por dia e passa os que ficaram para trás para os
+  /// próximos dias de treino ([organizarFila], D-047). Devolve null se nada
+  /// mudou.
+  Future<AjusteFila?> organizar(DateTime hoje) => _db.transaction(() async {
+        final dia = soData(hoje);
+        final todas = await listar();
+        bool pendente(Sessao s) => s.status == StatusSessao.planejada || s.status == StatusSessao.andamento;
+        final fila = todas.where(pendente).toList();
+        if (fila.isEmpty) return null;
+        final fichas = {for (final f in await _db.select(_db.fichas).get()) f.id: f};
+        final mudancas = organizarFila(
+          fila,
+          hoje: dia,
+          diasSemana: _diasDeTreino(fila, fichas, (await KendoRepositorio(_db).perfil()).diasTreino),
+          ocupados: {for (final s in todas) if (!pendente(s) && !s.data.isBefore(dia)) s.data},
+        );
+        if (mudancas.isEmpty) return null;
+        AjusteFila? ajuste;
+        for (final s in fila) {
+          final nova = mudancas[s.id];
+          if (nova == null) continue;
+          // Treino já começado não é falta.
+          final faltou = s.data.isBefore(dia) && s.status == StatusSessao.planejada;
+          await atualizarSessao(s.copyWith(data: nova, faltas: faltou ? [...s.faltas, s.data] : null));
+          ajuste ??= AjusteFila(
+            nomeFicha: fichas[s.fichaId]?.nome ?? '',
+            de: s.data,
+            para: nova,
+            total: mudancas.length,
+          );
+        }
+        return ajuste;
+      });
+
+  /// Dias de treino: os da programação das fichas na fila; sem ela (fichas
+  /// agendadas antes da D-047), os das datas marcadas; com uma data só, os do
+  /// perfil.
+  static Set<int> _diasDeTreino(List<Sessao> fila, Map<String, FichaTreino> fichas, Set<int> perfil) {
+    final programados = {for (final s in fila) ...?fichas[s.fichaId]?.diasSemana};
+    if (programados.isNotEmpty) return programados;
+    final marcados = {for (final s in fila) s.data.weekday};
+    return marcados.length < 2 && perfil.isNotEmpty ? perfil : marcados;
   }
 
   /// Sessões entre [de] e [ate] (inclusive, por dia), da mais antiga à mais
@@ -112,7 +172,7 @@ class SessaoRepositorio {
           for (final l in linhas)
             ResumoSessao(
               l.readTable(_db.sessoes),
-              l.readTable(_db.fichas).nome,
+              l.readTable(_db.fichas),
               l.read(total) ?? 0,
               l.read(feitas) ?? 0,
             ),
@@ -146,6 +206,7 @@ class SessaoRepositorio {
       concluidaEm: DateTime.now(),
       rpeSessao: rpe,
       observacao: (obs == null || obs.isEmpty) ? null : obs,
+      faltas: s.faltas,
     );
     await atualizarSessao(finalizada);
     return finalizada;
@@ -153,13 +214,19 @@ class SessaoRepositorio {
 
   Future<void> pular(String id) => _definirStatus(id, StatusSessao.pulada);
 
-  /// Muda a data. Uma sessão pulada volta a ficar planejada.
-  Future<void> reagendar(String id, DateTime data) async {
+  /// Muda a data. Uma sessão pulada volta a ficar planejada; a que já tinha
+  /// passado do dia (antes de [hoje]) guarda a falta.
+  Future<void> reagendar(String id, DateTime data, {DateTime? hoje}) async {
     final s = (await obter(id))?.sessao;
     if (s == null) throw ArgumentError('Sessão não encontrada: $id');
     await atualizarSessao(s.copyWith(
       data: data,
       status: s.status == StatusSessao.pulada ? StatusSessao.planejada : null,
+      faltas: s.status == StatusSessao.planejada &&
+              s.data.isBefore(soData(hoje ?? DateTime.now())) &&
+              soData(data).isAfter(s.data)
+          ? [...s.faltas, s.data]
+          : null,
     ));
   }
 
