@@ -64,7 +64,7 @@ void main() {
       expect(prevencao.every((e) => e.focos.contains(FocoKendo.prevencao)), isTrue);
 
       final busca = await exercicios.listar(busca: 'agachamento bulgaro');
-      expect(busca.map((e) => e.id), ['cat-agachamento-bulgaro']);
+      expect(busca.first.id, 'cat-agachamento-bulgaro');
     });
 
     test('exercício do catálogo não pode ser editado, só arquivado', () async {

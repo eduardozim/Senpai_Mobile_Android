@@ -4,8 +4,8 @@ import '../modelos/exercicio.dart';
 /// leitura de ficha impressa (R8). Aguenta acentos, maiúsculas, palavras
 /// fora de ordem, abreviações ("desenv.") e erros de OCR ("agachamenlo").
 
-const _acentos = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
-const _semAcento = 'aaaaaeeeeiiiiooooouuuucn';
+const _acentos = 'áàâãäāăéèêëēíìîïīóòôõöōúùûüūçñ';
+const _semAcento = 'aaaaaaaeeeeeiiiiioooooouuuuucn';
 
 /// Palavras que não ajudam a distinguir exercícios.
 const _vazias = {'de', 'da', 'do', 'das', 'dos', 'com', 'na', 'no', 'nas', 'nos', 'em', 'e', 'a', 'o', 'para', 'c'};
@@ -40,7 +40,7 @@ int _distancia(String a, String b) {
 }
 
 /// Semelhança de duas palavras normalizadas, de 0 a 1.
-double _semelhancaPalavra(String a, String b) {
+double semelhancaPalavra(String a, String b) {
   if (a == b) return 1;
   final maior = a.length > b.length ? a.length : b.length;
   var nota = 1 - _distancia(a, b) / maior;
@@ -55,7 +55,7 @@ double _cobertura(List<String> de, List<String> em) {
   for (final p in de) {
     var melhor = 0.0;
     for (final q in em) {
-      final s = _semelhancaPalavra(p, q);
+      final s = semelhancaPalavra(p, q);
       if (s > melhor) melhor = s;
     }
     soma += melhor;

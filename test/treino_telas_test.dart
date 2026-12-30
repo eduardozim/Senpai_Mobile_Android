@@ -407,31 +407,36 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField),
-      'Treino B - costas\nBi-set: Remada 3x12 + Face pull 3x15\nSupino inclinado 4x10 30kg\nPrancha 3x30s',
+      'Treino B - costas\nBi-set: Remada 3x12 + Face pull 3x15\nArremesso de medicine ball 4x10 30kg\nPrancha 3x30s',
     );
     await tester.tap(find.text('LER'));
     await tester.pumpAndSettle();
 
     expect(find.text('4 exercícios lidos, 1 para conferir.'), findsOneWidget);
     expect(find.text('BI-SET'), findsNWidgets(2));
-    expect(find.text('Escolher exercício'), findsOneWidget);
+    // As cargas leves aparecem como sugestão.
+    expect(find.text('Carga leve sugerida para começar (a ficha não informa)'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Escolher exercício'), 200, scrollable: find.byType(Scrollable).first);
 
     // Sem exercício escolhido, não continua.
     await tester.tap(find.byTooltip('Continuar'));
     await tester.pumpAndSettle();
-    expect(find.text('Escolha o exercício de "Supino inclinado".'), findsOneWidget);
+    expect(find.text('Escolha o exercício de "Arremesso de medicine ball".'), findsOneWidget);
     tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).removeCurrentSnackBar();
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Escolher exercício'));
-    await tester.tap(find.text('Escolher exercício'));
+    await tester.ensureVisible(find.text('CADASTRAR'));
+    await tester.tap(find.text('CADASTRAR'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Criar "Supino inclinado"'));
+    // Só para esta ficha: não aparece no catálogo.
+    await tester.tap(find.text('Guardar no catálogo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Salvar'));
+    expect(find.text('Vale só para esta ficha'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'CADASTRAR'));
     await tester.pumpAndSettle();
-    expect(find.text('Supino inclinado'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, 1000));
+    expect(find.text('Arremesso de medicine ball'), findsOneWidget);
+    expect(await servicos.exercicios.listar(busca: 'medicine ball'), isEmpty);
+    await tester.drag(find.byType(ListView), const Offset(0, 3000));
     await tester.pumpAndSettle();
     expect(find.text('4 exercícios lidos.'), findsOneWidget);
 
@@ -447,8 +452,8 @@ void main() {
     expect(ficha.origem, OrigemFicha.foto);
     final itens = (await servicos.fichas.obter(ficha.id))!.itens;
     expect(itens.map((i) => (i.series, i.alvo, i.cargaKg, i.grupo)), [
-      (3, 12, null, 1),
-      (3, 15, null, 1),
+      (3, 12, 4.0, 1), // carga leve sugerida
+      (3, 15, 10.0, 1),
       (4, 10, 30.0, null),
       (3, 30, null, null),
     ]);

@@ -130,6 +130,7 @@ class ItensFicha extends Table {
   RealColumn get cargaKg => real().nullable()();
   IntColumn get descansoS => integer()();
   IntColumn get grupo => integer().nullable()();
+  BoolColumn get cadaLado => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -276,7 +277,7 @@ class BancoTreino extends _$BancoTreino {
   BancoTreino([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'treino'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   // Histórico do esquema:
   //   1: exercícios, fichas, itens, sessões e séries (F0)
@@ -285,6 +286,7 @@ class BancoTreino extends _$BancoTreino {
   //   4: testes de desempenho (F3-B)
   //   5: sinônimos dos exercícios e bi-set/tri-set nos itens da ficha (F3-C)
   //   6: resumo da frequência cardíaca da sessão, lido do relógio (F5-A)
+  //   7: "cada lado" nos itens da ficha (D-046)
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -307,6 +309,7 @@ class BancoTreino extends _$BancoTreino {
             await m.addColumn(itensFicha, itensFicha.grupo);
           }
           if (de < 6) await m.createTable(resumosFc);
+          if (de < 7) await m.addColumn(itensFicha, itensFicha.cadaLado);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');

@@ -83,6 +83,7 @@ class FichaRepositorio {
             cargaKg: item.cargaKg,
             descansoS: item.descansoS,
             grupo: item.grupo,
+            cadaLado: item.cadaLado,
           ),
       ],
     );

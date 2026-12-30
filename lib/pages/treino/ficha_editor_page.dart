@@ -247,6 +247,7 @@ class _FichaEditorPageState extends State<FichaEditorPage> {
                               e == null
                                   ? ''
                                   : '${resumoPlanejado(series: item.series, alvo: item.alvo, medida: e.tipoMedida, cargaKg: item.cargaKg, descansoS: item.descansoS)}'
+                                      '${e.unilateral || item.cadaLado ? ' · cada lado' : ''}'
                                       '\n${item.objetivo.rotulo}',
                               style: const TextStyle(
                                 color: SenpAiColors.textoSecundario,

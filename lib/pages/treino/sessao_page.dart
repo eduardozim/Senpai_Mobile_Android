@@ -41,6 +41,9 @@ class _SessaoPageState extends State<SessaoPage> {
   /// Bi-set/tri-set de cada item da ficha (pelo id do item).
   Map<String, ({int posicao, int tamanho})> _posicaoGrupo = {};
 
+  /// Itens da ficha feitos um lado de cada vez.
+  Set<String> _cadaLado = {};
+
   /// FC lida do relógio (F5-A) e se a leitura está ligada neste celular.
   ResumoFc? _fc;
   bool _fcLigado = false;
@@ -97,6 +100,7 @@ class _SessaoPageState extends State<SessaoPage> {
       _nomeFicha = ficha?.ficha.nome ?? '';
       _exercicios = {for (final e in exercicios) e.id: e};
       final itens = ficha?.itens ?? const <ItemFicha>[];
+      _cadaLado = {for (final i in itens) if (i.cadaLado) i.id};
       _posicaoGrupo = {for (var i = 0; i < itens.length; i++) itens[i].id: ?posicaoNoGrupo(itens, i)};
     });
   }
@@ -423,7 +427,7 @@ class _SessaoPageState extends State<SessaoPage> {
                 const SizedBox(height: 2),
                 Text(
                   '${resumoPlanejado(series: series.length, alvo: primeira.alvoPlanejado, medida: e.tipoMedida, cargaKg: primeira.cargaPlanejadaKg, descansoS: primeira.descansoS)}'
-                  '${e.unilateral ? ' · cada lado' : ''}',
+                  '${e.unilateral || _cadaLado.contains(primeira.itemFichaId) ? ' · $textoCadaLado' : ''}',
                   style: const TextStyle(
                     color: SenpAiColors.textoSecundario,
                     fontSize: 13,

@@ -169,7 +169,7 @@ void main() {
     expect(csv.startsWith('\uFEFFdata;ficha;status_sessao;exercicio;'), isTrue);
     final linhas = csv.substring(1).trim().split('\r\n');
     expect(linhas, hasLength(4)); // cabeçalho + 3 séries da sessão feita
-    expect(linhas[1], startsWith('21/12/2026;Treino A;Parcial;Remada;Ombro;Força;1;reps;10;22,5;8;22,5;sim;;8;7;'));
+    expect(linhas[1], startsWith('21/12/2026;Treino A;Parcial;Remada;Tronco superior;Força;1;reps;10;22,5;8;22,5;sim;;8;7;'));
     expect(linhas[1], endsWith('"Cansado; dormi mal"'));
     expect(linhas[2], contains(';2;reps;10;22,5;;;não;'));
     expect(linhas[3], contains('"Suburi; pesado ""haya"""'));

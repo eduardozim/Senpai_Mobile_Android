@@ -14,21 +14,25 @@ class ExercicioFormPage extends StatefulWidget {
 
   /// Nome sugerido para um exercício novo (ex.: lido de uma ficha impressa).
   final String? nomeInicial;
-  const ExercicioFormPage({super.key, this.exercicio, this.nomeInicial});
+
+  /// Valores já preenchidos de um exercício novo.
+  final Exercicio? modelo;
+  const ExercicioFormPage({super.key, this.exercicio, this.nomeInicial, this.modelo});
 
   @override
   State<ExercicioFormPage> createState() => _ExercicioFormPageState();
 }
 
 class _ExercicioFormPageState extends State<ExercicioFormPage> {
-  late final _nome = TextEditingController(text: widget.exercicio?.nome ?? widget.nomeInicial);
-  late final _sinonimos = TextEditingController(text: widget.exercicio?.sinonimos.join(', '));
-  late final _equipamento = TextEditingController(text: widget.exercicio?.equipamento);
-  late final _instrucoes = TextEditingController(text: widget.exercicio?.instrucoes);
-  late var _categoria = widget.exercicio?.categoria ?? CategoriaExercicio.membrosInferiores;
-  late var _medida = widget.exercicio?.tipoMedida ?? TipoMedida.repeticoes;
-  late var _unilateral = widget.exercicio?.unilateral ?? false;
-  late final _focos = {...?widget.exercicio?.focos};
+  late final _base = widget.exercicio ?? widget.modelo;
+  late final _nome = TextEditingController(text: _base?.nome ?? widget.nomeInicial);
+  late final _sinonimos = TextEditingController(text: _base?.sinonimos.join(', '));
+  late final _equipamento = TextEditingController(text: _base?.equipamento);
+  late final _instrucoes = TextEditingController(text: _base?.instrucoes);
+  late var _categoria = _base?.categoria ?? CategoriaExercicio.membrosInferiores;
+  late var _medida = _base?.tipoMedida ?? TipoMedida.repeticoes;
+  late var _unilateral = _base?.unilateral ?? false;
+  late final _focos = {...?_base?.focos};
 
   @override
   void dispose() {
@@ -50,7 +54,7 @@ class _ExercicioFormPageState extends State<ExercicioFormPage> {
       instrucoes: _instrucoes.text.trim(),
       focos: FocoKendo.values.where(_focos.contains).toList(),
       sinonimos: lerSinonimos(_sinonimos.text),
-      arquivado: widget.exercicio?.arquivado ?? false,
+      arquivado: _base?.arquivado ?? false,
     );
     final erro = e.validar();
     if (erro != null) {

@@ -70,6 +70,22 @@ class SessaoRepositorio {
     return q.get();
   }
 
+  /// Última carga usada em cada exercício, nas séries concluídas.
+  Future<Map<String, double>> ultimasCargas() async {
+    final q = _db.select(_db.registrosSerie).join([
+      innerJoin(_db.sessoes, _db.sessoes.id.equalsExp(_db.registrosSerie.sessaoId)),
+    ])
+      ..where(_db.registrosSerie.concluida.equals(true))
+      ..orderBy([OrderingTerm.asc(_db.sessoes.data), OrderingTerm.asc(_db.registrosSerie.numero)]);
+    final cargas = <String, double>{};
+    for (final linha in await q.get()) {
+      final r = linha.readTable(_db.registrosSerie);
+      final carga = r.cargaFeitaKg ?? r.cargaPlanejadaKg;
+      if (carga != null && carga > 0) cargas[r.exercicioId] = carga;
+    }
+    return cargas;
+  }
+
   Future<SessaoCompleta?> obter(String id) async {
     final sessao = await (_db.select(_db.sessoes)..where((s) => s.id.equals(id))).getSingleOrNull();
     if (sessao == null) return null;

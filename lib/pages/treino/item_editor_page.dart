@@ -25,6 +25,7 @@ class ItemEditorPage extends StatefulWidget {
 
 class _ItemEditorPageState extends State<ItemEditorPage> {
   late ObjetivoItem _objetivo = widget.item?.objetivo ?? objetivoSugerido(widget.exercicio.categoria);
+  late bool _cadaLado = widget.item?.cadaLado ?? false;
   final _series = TextEditingController();
   final _alvo = TextEditingController();
   final _faixaMin = TextEditingController();
@@ -93,6 +94,8 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       faixaMax: _usaFaixa ? int.tryParse(_faixaMax.text) : null,
       cargaKg: carga,
       descansoS: descanso,
+      grupo: widget.item?.grupo,
+      cadaLado: _cadaLado && !widget.exercicio.unilateral,
     );
     final erro = item.validar();
     if (erro != null) {
@@ -205,6 +208,18 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
               Expanded(child: CampoNumero(controller: _descanso, rotulo: 'Descanso', sufixo: 's')),
             ],
           ),
+          if (!widget.exercicio.unilateral) ...[
+            const SizedBox(height: 12),
+            SenpAiCard(
+              child: SwitchListTile(
+                title: const Text('Cada lado', style: TextStyle(fontWeight: FontWeight.w500)),
+                subtitle: const Text('O alvo vale para o lado direito e depois para o esquerdo'),
+                value: _cadaLado,
+                activeTrackColor: SenpAiColors.indigoAizome,
+                onChanged: (v) => setState(() => _cadaLado = v),
+              ),
+            ),
+          ],
         ],
       ),
     );

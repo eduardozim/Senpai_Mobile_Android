@@ -203,6 +203,7 @@ void main() {
         await v3.customStatement('DROP TABLE resumos_fc');
         await v3.customStatement('ALTER TABLE exercicios DROP COLUMN sinonimos');
         await v3.customStatement('ALTER TABLE itens_ficha DROP COLUMN grupo');
+        await v3.customStatement('ALTER TABLE itens_ficha DROP COLUMN cada_lado');
         await v3.customStatement('PRAGMA user_version = 3');
         await v3.close();
 

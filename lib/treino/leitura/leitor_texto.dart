@@ -4,7 +4,7 @@ import 'leitor_ficha.dart';
 
 /// Extrai o texto de uma foto. Separado para os testes usarem um falso.
 abstract interface class LeitorTexto {
-  Future<List<LinhaTexto>> lerImagem(String caminho);
+  Future<List<TrechoTexto>> lerImagem(String caminho);
 }
 
 /// Reconhecimento de texto do Google ML Kit, no aparelho: sem internet e
@@ -13,19 +13,20 @@ class LeitorTextoMlKit implements LeitorTexto {
   const LeitorTextoMlKit();
 
   @override
-  Future<List<LinhaTexto>> lerImagem(String caminho) async {
+  Future<List<TrechoTexto>> lerImagem(String caminho) async {
     final reconhecedor = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final resultado = await reconhecedor.processImage(InputImage.fromFilePath(caminho));
-      return montarLinhas([
+      return trechosDaFoto([
         for (final bloco in resultado.blocks)
           for (final linha in bloco.lines)
-            TrechoTexto(
+            TextoOcr(
               linha.text,
-              esquerda: linha.boundingBox.left,
-              topo: linha.boundingBox.top,
-              base: linha.boundingBox.bottom,
+              linha.cornerPoints,
               confianca: linha.confidence,
+              palavras: [
+                for (final p in linha.elements) TextoOcr(p.text, p.cornerPoints, confianca: p.confidence),
+              ],
             ),
       ]);
     } finally {

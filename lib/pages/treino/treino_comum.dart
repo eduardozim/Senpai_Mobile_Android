@@ -11,6 +11,9 @@ Text tituloAppBar(String texto) => Text(
       style: const TextStyle(fontWeight: FontWeight.w600, letterSpacing: 1.5, fontSize: 15),
     );
 
+/// Texto do alvo que vale para um lado e depois para o outro.
+const textoCadaLado = 'cada lado: direito, depois esquerdo';
+
 /// "3 × 10 reps · 20 kg · 90 s" (partes ausentes são omitidas).
 String resumoPlanejado({
   int? series,

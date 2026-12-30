@@ -81,6 +81,10 @@ class ItemFicha {
   /// tri-set (3), sem descanso entre eles. null = item sozinho.
   final int? grupo;
 
+  /// O alvo vale para cada lado: primeiro o direito, depois o esquerdo
+  /// ("16T", transversal, ou "3x15 cada perna" na ficha da academia).
+  final bool cadaLado;
+
   const ItemFicha({
     required this.id,
     required this.fichaId,
@@ -94,6 +98,7 @@ class ItemFicha {
     this.cargaKg,
     this.descansoS = 60,
     this.grupo,
+    this.cadaLado = false,
   });
 
   ItemFicha copyWith({
@@ -107,6 +112,7 @@ class ItemFicha {
     double? cargaKg,
     int? descansoS,
     int? grupo,
+    bool? cadaLado,
     bool limparFaixa = false,
     bool limparCarga = false,
     bool limparGrupo = false,
@@ -124,6 +130,7 @@ class ItemFicha {
         cargaKg: limparCarga ? null : (cargaKg ?? this.cargaKg),
         descansoS: descansoS ?? this.descansoS,
         grupo: limparGrupo ? null : (grupo ?? this.grupo),
+        cadaLado: cadaLado ?? this.cadaLado,
       );
 
   String? validar() {
@@ -153,6 +160,7 @@ class ItemFicha {
         'cargaKg': cargaKg,
         'descansoS': descansoS,
         if (grupo != null) 'grupo': grupo,
+        if (cadaLado) 'cadaLado': true,
       };
 
   /// [fichaId] vem do contexto (o item fica aninhado na ficha no JSON).
@@ -178,6 +186,7 @@ class ItemFicha {
       cargaKg: doubleDeJson(json['cargaKg']),
       descansoS: intDeJson(json['descansoS']) ?? 60,
       grupo: intDeJson(json['grupo']),
+      cadaLado: json['cadaLado'] == true,
     );
   }
 }

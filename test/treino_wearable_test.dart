@@ -237,6 +237,7 @@ void main() {
       try {
         final v5 = BancoTreino(NativeDatabase(arquivo));
         await v5.customStatement('DROP TABLE resumos_fc');
+        await v5.customStatement('ALTER TABLE itens_ficha DROP COLUMN cada_lado');
         await v5.customStatement('PRAGMA user_version = 5');
         await v5.close();
 

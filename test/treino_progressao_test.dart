@@ -205,6 +205,17 @@ void main() {
       expect(r.para!.alvo, 5);
     });
 
+    test('faixa de academia (12-15): repetições até o topo, depois a carga', () {
+      final academia = item(ObjetivoItem.velocidade, series: 3, alvo: 14, faixaMin: 12, faixaMax: 15, carga: 4);
+      ResultadoRegra rapida(ItemFicha i) =>
+          avaliar(i, [sessao(i, rapida: true), sessao(i, diasAtras: 3, rapida: true)]);
+      expect(avaliar(academia, [sessao(academia), sessao(academia, diasAtras: 3)]), isA<Manter>());
+      final reps = rapida(academia) as Propor;
+      expect((reps.regra, reps.para!.alvo, reps.para!.cargaKg), ('velocidade.reps', 15, 4));
+      final carga = rapida(reps.para!.aplicarEm(academia)) as Propor;
+      expect((carga.regra, carga.para!.alvo, carga.para!.cargaKg), ('velocidade.carga', 12, 6.5));
+    });
+
     test('sem carga sugere variação mais difícil', () {
       final semCarga = item(ObjetivoItem.velocidade, alvo: 6);
       final r = avaliar(semCarga, [sessao(semCarga, rapida: true), sessao(semCarga, diasAtras: 2, rapida: true)]);

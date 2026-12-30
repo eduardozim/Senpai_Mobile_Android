@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../modelos/comum.dart';
 import '../modelos/datas.dart';
 import '../modelos/enums.dart';
@@ -5,6 +7,8 @@ import '../modelos/exercicio.dart';
 import '../modelos/ficha.dart';
 import '../modelos/padroes.dart';
 import 'busca_exercicio.dart';
+
+part 'leitor_tabela.dart';
 
 /// Leitor de fichas de academia em texto (R8-A, D-026). Recebe as linhas
 /// (do OCR ou coladas) e devolve os itens com o exercício provável, os
@@ -23,7 +27,22 @@ class TrechoTexto {
   final String texto;
   final double esquerda, topo, base;
   final double? confianca;
-  const TrechoTexto(this.texto, {required this.esquerda, required this.topo, required this.base, this.confianca});
+  final double? direitaMedida;
+
+  /// As palavras do trecho, com a posição de cada uma (vazio se não houver).
+  final List<TrechoTexto> palavras;
+  const TrechoTexto(
+    this.texto, {
+    required this.esquerda,
+    required this.topo,
+    required this.base,
+    this.direitaMedida,
+    this.confianca,
+    this.palavras = const [],
+  });
+
+  /// Sem a medida, estima pela quantidade de letras.
+  double get direita => direitaMedida ?? esquerda + texto.length * altura * 0.55;
   double get centro => (topo + base) / 2;
   double get altura => base - topo;
 }
@@ -31,7 +50,16 @@ class TrechoTexto {
 /// Junta os trechos na mesma altura numa linha só (tabelas: o nome numa
 /// coluna e os números em outra), de cima para baixo e da esquerda para a
 /// direita.
-List<LinhaTexto> montarLinhas(List<TrechoTexto> trechos) {
+List<LinhaTexto> montarLinhas(List<TrechoTexto> trechos) => [
+  for (final l in _agrupar(trechos))
+    LinhaTexto(
+      l.map((t) => t.texto.trim()).join('  '),
+      l.map((t) => t.confianca).whereType<double>().fold<double?>(null, _menor),
+    ),
+];
+
+/// Trechos da mesma altura juntos, da esquerda para a direita.
+List<List<TrechoTexto>> _agrupar(List<TrechoTexto> trechos) {
   final ordenados = [...trechos.where((t) => t.texto.trim().isNotEmpty)]..sort((a, b) => a.centro.compareTo(b.centro));
   final linhas = <List<TrechoTexto>>[];
   for (final t in ordenados) {
@@ -46,12 +74,66 @@ List<LinhaTexto> montarLinhas(List<TrechoTexto> trechos) {
     }
     linhas.add([t]);
   }
+  return [for (final l in linhas) l..sort((a, b) => a.esquerda.compareTo(b.esquerda))];
+}
+
+/// Palavra ou linha como o OCR devolve: os quatro cantos, a partir do
+/// superior esquerdo, no sentido horário.
+class TextoOcr {
+  final String texto;
+  final List<Point<num>> cantos;
+  final double? confianca;
+  final List<TextoOcr> palavras;
+  const TextoOcr(this.texto, this.cantos, {this.confianca, this.palavras = const []});
+}
+
+/// Endireita a foto pela inclinação do texto e devolve os trechos com a
+/// posição de cada palavra.
+List<TrechoTexto> trechosDaFoto(List<TextoOcr> linhas) {
+  // Mediana da inclinação, com peso pelo comprimento da linha.
+  final angulos = <({double angulo, double peso})>[
+    for (final l in linhas)
+      if (l.cantos.length == 4)
+        (
+          angulo: atan2(l.cantos[1].y - l.cantos[0].y, l.cantos[1].x - l.cantos[0].x),
+          peso: l.cantos[0].distanceTo(l.cantos[1]),
+        ),
+  ]..sort((a, b) => a.angulo.compareTo(b.angulo));
+  final total = angulos.fold(0.0, (s, a) => s + a.peso);
+  var angulo = 0.0, soma = 0.0;
+  for (final a in angulos) {
+    soma += a.peso;
+    if (soma >= total / 2) {
+      angulo = a.angulo;
+      break;
+    }
+  }
+  final c = cos(-angulo), s = sin(-angulo);
+  TrechoTexto? trecho(TextoOcr t, [List<TrechoTexto> palavras = const []]) {
+    if (t.cantos.length != 4) return null;
+    final xs = [for (final p in t.cantos) p.x * c - p.y * s], ys = [for (final p in t.cantos) p.x * s + p.y * c];
+    return TrechoTexto(
+      t.texto,
+      esquerda: xs.reduce(min),
+      direitaMedida: xs.reduce(max),
+      topo: ys.reduce(min),
+      base: ys.reduce(max),
+      confianca: t.confianca,
+      palavras: palavras,
+    );
+  }
+
   return [
     for (final l in linhas)
-      LinhaTexto(
-        (l..sort((a, b) => a.esquerda.compareTo(b.esquerda))).map((t) => t.texto.trim()).join('  '),
-        l.map((t) => t.confianca).whereType<double>().fold<double?>(null, (m, c) => m == null || c < m ? c : m),
-      ),
+      ?trecho(l, [
+        for (final (i, p) in l.palavras.indexed)
+          // O OCR tira o hífen do fim da linha das palavras ("LATE-").
+          ?trecho(
+            i == l.palavras.length - 1 && l.texto.trimRight().endsWith('-') && !p.texto.endsWith('-')
+                ? TextoOcr('${p.texto}-', p.cantos, confianca: p.confianca)
+                : p,
+          ),
+      ]),
   ];
 }
 
@@ -65,6 +147,9 @@ class LinhaLida {
 
   /// O que sobrou como nome do exercício.
   final String nome;
+
+  /// As linhas impressas que formam o nome (vazio se foi uma só).
+  final List<String> linhasNome;
   final int? series, alvo, faixaMin, faixaMax, descansoS;
   final double? cargaKg;
   final UnidadeLida? unidade;
@@ -80,6 +165,7 @@ class LinhaLida {
   const LinhaLida({
     required this.original,
     required this.nome,
+    this.linhasNome = const [],
     this.series,
     this.alvo,
     this.faixaMin,
@@ -117,8 +203,17 @@ class LeituraFicha {
 }
 
 /// Monta o item da ficha a partir da linha lida e do exercício escolhido:
-/// o que a ficha não traz vem do padrão do objetivo sugerido.
-ItemFicha itemDaLinha(LinhaLida l, Exercicio e, {required String id, required String fichaId, int ordem = 0}) {
+/// o que a ficha não traz vem do padrão do objetivo sugerido. Com
+/// [focoVelocidade], os exercícios de força entram com o objetivo de
+/// velocidade: carga leve e execução rápida (D-046).
+ItemFicha itemDaLinha(
+  LinhaLida l,
+  Exercicio e, {
+  required String id,
+  required String fichaId,
+  int ordem = 0,
+  bool focoVelocidade = false,
+}) {
   final objetivo = objetivoSugerido(e.categoria);
   final p = PadraoItem.para(objetivo, e.tipoMedida);
   final usaFaixa = e.tipoMedida == TipoMedida.repeticoes;
@@ -128,7 +223,7 @@ ItemFicha itemDaLinha(LinhaLida l, Exercicio e, {required String id, required St
     fichaId: fichaId,
     exercicioId: e.id,
     ordem: ordem,
-    objetivo: objetivo,
+    objetivo: focoVelocidade && objetivo == ObjetivoItem.forca ? ObjetivoItem.velocidade : objetivo,
     series: l.series ?? p.series,
     alvo: l.alvo ?? p.alvo,
     faixaMin: temFaixaLida ? l.faixaMin : (l.alvo != null || !usaFaixa ? null : p.faixaMin),
@@ -136,6 +231,7 @@ ItemFicha itemDaLinha(LinhaLida l, Exercicio e, {required String id, required St
     cargaKg: l.cargaKg,
     descansoS: l.descansoS ?? p.descansoS,
     grupo: l.grupo,
+    cadaLado: l.cadaLado && !e.unilateral,
   );
 }
 
@@ -168,6 +264,24 @@ final _reAlvoSolto = RegExp(
   caseSensitive: false,
 );
 final _reCadaLado = RegExp(r'cada\s+(lado|perna|bra[çc]o)|c/\s*lado|por\s+lado', caseSensitive: false);
+
+/// "16T": transversal, um lado e depois o outro.
+final _reTransversal = RegExp(r'(?<=\d)\s?T(?![A-Za-zÀ-ÿ])');
+
+/// Dados da ficha que não são exercícios.
+final _reMetadado = RegExp(
+  r'^\s*(?:(?:alun[oa]|professora?|prof|instrutora?|treinadora?|sess[oõ]es|data|in[ií]cio|fim|t[ée]rmino|validade|vencimento|'
+  r'objetivo|matr[ií]cula|cref|telefone|fone|cpf|idade|altura|anota[çc][õo]es|observa[çc][õo]es|assinatura|'
+  r'frequ[êe]ncia)(?![A-Za-zÀ-ÿ])|s[ée]rie\s*:)',
+  caseSensitive: false,
+);
+final _reData = RegExp(r'\b\d{1,2}/\d{1,2}/\d{2,4}\b');
+
+/// "3  12-15  1'20"": séries, repetições ou faixa e descanso, sem "x".
+final _reColunas = RegExp(
+  r'''(?<![\d.,/])(\d{1,2})\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?\s*(T\b)?\s+(\d{1,2}\s*'\s*\d{1,2}\s*"?|\d{1,4}\s*(?:"|''|s\b|seg\b)|SEM\b)''',
+);
+final _reColunasFaixa = RegExp(r'(?<![\d.,/])(\d{1,2})\s+(\d{1,3})\s*[-–]\s*(\d{1,3})(?![\d/])\s*(T\b)?');
 final _reNumero = RegExp(r'(?<![\d.,])\d{1,4}(?:[.,]\d{1,2})?(?![\d.,])');
 final _reLixoNome = RegExp(r'\b(s[ée]ries?|repeti[çc][õo]es|reps?|carga|desc\.?|x)\b|\bc/', caseSensitive: false);
 
@@ -209,6 +323,34 @@ class _Partes {
 
 _Partes _analisar(String texto, {required bool aceitaColunas}) {
   final p = _Partes(texto);
+
+  if (aceitaColunas && _reSeriesX.firstMatch(texto) == null) {
+    final m = _reColunas.firstMatch(texto) ?? _reColunasFaixa.firstMatch(texto);
+    if (m != null) {
+      p.series = int.parse(m[1]!);
+      _lerCelulaReps(p, '${m[2]}${m[3] == null ? '' : '-${m[3]}'}${m[4] ?? ''}');
+      if (m.groupCount >= 5) {
+        final d = _lerDescansoFoto(m[5]!);
+        p.descansoS = d?.segundos;
+        if (d != null && d.duvida) {
+          p.duvidas.add('Descanso lido como ${m[5]}: entendi ${d.segundos ~/ 60} min ${d.segundos % 60} s');
+        }
+      }
+      p.tirar(m);
+      final carga = _reCarga.firstMatch(p.resto);
+      if (carga != null) {
+        p.cargaKg = lerNumero(carga[1]!);
+        p.tirar(carga);
+      }
+      _conferirLimites(p);
+      return p;
+    }
+  }
+  final transversal = _reTransversal.firstMatch(p.resto);
+  if (transversal != null) {
+    p.cadaLado = true;
+    p.tirar(transversal);
+  }
 
   final cada = _reCadaLado.firstMatch(p.resto);
   if (cada != null) {
@@ -311,7 +453,35 @@ class _Lido {
   final _Partes partes;
   final double? confianca;
   final int? grupoForcado; // do "+" ou do rótulo A1/A2
-  _Lido(this.original, this.nome, this.partes, this.confianca, this.grupoForcado);
+  final List<String> linhasNome;
+  _Lido(this.original, this.nome, this.partes, this.confianca, this.grupoForcado, {this.linhasNome = const []});
+}
+
+/// Lê a foto: pelas colunas, se houver um cabeçalho de tabela; senão, linha
+/// por linha.
+LeituraFicha lerFichaDaFoto(List<TrechoTexto> trechos, List<Exercicio> exercicios) =>
+    _lerTabela(trechos, exercicios.where((e) => !e.arquivado).toList()) ??
+    lerFicha(montarLinhas(trechos), exercicios);
+
+/// A mesma linha com outro nome (itens juntados ou separados na revisão),
+/// com os exercícios parecidos procurados de novo. [completar] cede os
+/// valores que faltam em [l].
+LinhaLida linhaComNome(LinhaLida l, List<String> linhasNome, List<Exercicio> exercicios, {LinhaLida? completar}) {
+  final p = _Partes('')
+    ..series = l.series ?? completar?.series
+    ..alvo = l.alvo ?? completar?.alvo
+    ..faixaMin = l.alvo == null ? completar?.faixaMin : l.faixaMin
+    ..faixaMax = l.alvo == null ? completar?.faixaMax : l.faixaMax
+    ..descansoS = l.descansoS ?? completar?.descansoS
+    ..cargaKg = l.cargaKg ?? completar?.cargaKg
+    ..unidade = l.alvo == null ? completar?.unidade : l.unidade
+    ..cadaLado = l.cadaLado || (completar?.cadaLado ?? false);
+  final nome = _caixa(_limparNome(juntarLinhasNome(linhasNome.map(_consertarLetras))));
+  return _linhaLida(
+    _Lido([linhasNome.join('\n')], nome, p, null, null, linhasNome: linhasNome),
+    l.grupo,
+    exercicios.where((e) => !e.arquivado).toList(),
+  );
 }
 
 /// Lê as [linhas] procurando os exercícios em [exercicios].
@@ -370,6 +540,17 @@ LeituraFicha lerFicha(List<LinhaTexto> linhas, List<Exercicio> exercicios) {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     if (texto.isEmpty) continue;
+    // "TREINO A - PERNAS" é título, mesmo parecendo um exercício.
+    if (_reTitulo.hasMatch(texto) && !_analisar(texto, aceitaColunas: false).temValores) {
+      soltarPendente();
+      ignorar(texto);
+      continue;
+    }
+    if (_reMetadado.hasMatch(texto) || _reData.hasMatch(texto)) {
+      soltarPendente();
+      ignoradas.add(texto);
+      continue;
+    }
 
     // Rótulo "A1." / "A2." agrupa os exercícios da mesma letra.
     int? grupoLetra;
@@ -461,7 +642,8 @@ LinhaLida _linhaLida(_Lido l, int? grupo, List<Exercicio> exercicios) {
   } else if (candidatos.length > 1 && candidatos[1].nota >= melhor.nota - 0.05 && melhor.nota < 1) {
     duvidas.insert(0, 'Confira o exercício: também parece ${candidatos[1].exercicio.nome}');
   }
-  if (l.confianca != null && l.confianca! < 0.7) duvidas.add('Texto pouco legível na foto');
+  // Papel térmico fica perto de 0,7 mesmo com o texto certo.
+  if (l.confianca != null && l.confianca! < (l.linhasNome.isEmpty ? 0.7 : 0.45)) duvidas.add('Texto pouco legível na foto');
   if (p.series == null) duvidas.add('Séries não encontradas: usei o padrão');
   if (p.alvo == null) duvidas.add('Repetições ou tempo não encontrados: usei o padrão');
   if (p.porColunas) duvidas.add('Valores lidos por colunas (séries, repetições, carga): confira');
@@ -479,6 +661,7 @@ LinhaLida _linhaLida(_Lido l, int? grupo, List<Exercicio> exercicios) {
   return LinhaLida(
     original: l.original.join('\n'),
     nome: l.nome,
+    linhasNome: l.linhasNome,
     series: p.series,
     alvo: p.alvo,
     faixaMin: p.faixaMin,

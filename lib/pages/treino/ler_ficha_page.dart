@@ -12,8 +12,9 @@ import '../../treino/modelos/datas.dart';
 import '../../treino/modelos/enums.dart';
 import '../../treino/modelos/exercicio.dart';
 import '../../treino/modelos/ficha.dart';
+import '../../treino/progressao/carga_inicial.dart';
 import '../../treino/treino_servicos.dart';
-import 'exercicio_form_page.dart';
+import 'cadastro_rapido_dialogo.dart';
 import 'exercicios_aba.dart';
 import 'ficha_editor_page.dart';
 import 'ia_acoes.dart';
@@ -84,18 +85,19 @@ Future<void> lerFichaImpressa(BuildContext context) async {
   if (fonte == _Fonte.ia) return _lerComIa(context);
 
   List<LinhaTexto>? linhas;
+  List<TrechoTexto>? trechos;
   if (fonte == _Fonte.texto) {
     final texto = await showDialog<String>(context: context, builder: (_) => const _DialogoColar());
     if (texto != null) linhas = [for (final l in texto.split('\n')) LinhaTexto(l)];
   } else {
-    linhas = await _lerFoto(context, fonte == _Fonte.camera ? ImageSource.camera : ImageSource.gallery);
+    trechos = await _lerFoto(context, fonte == _Fonte.camera ? ImageSource.camera : ImageSource.gallery);
   }
-  if (linhas == null || !context.mounted) return;
-  if (linhas.every((l) => l.texto.trim().isEmpty)) {
+  if ((linhas == null && trechos == null) || !context.mounted) return;
+  if ([...?linhas?.map((l) => l.texto), ...?trechos?.map((t) => t.texto)].every((t) => t.trim().isEmpty)) {
     avisar(context, 'Nenhum texto encontrado. Tente com mais luz, a folha reta e sem sombra.');
     return;
   }
-  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoLeituraPage(linhas: linhas!)));
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => RevisaoLeituraPage(linhas: linhas, trechos: trechos)));
 }
 
 /// Ler com IA (R8-B): a foto vai ao Senpai-MS e a resposta cai na mesma
@@ -159,7 +161,7 @@ Future<XFile?> _escolherFoto(BuildContext context, ImageSource origem, {double l
   }
 }
 
-Future<List<LinhaTexto>?> _lerFoto(BuildContext context, ImageSource origem) async {
+Future<List<TrechoTexto>?> _lerFoto(BuildContext context, ImageSource origem) async {
   final foto = await _escolherFoto(context, origem);
   if (foto == null || !context.mounted) return null;
   showDialog<void>(
@@ -182,7 +184,9 @@ Future<List<LinhaTexto>?> _lerFoto(BuildContext context, ImageSource origem) asy
   );
   try {
     return await leitorTextoPadrao.lerImagem(foto.path);
-  } catch (_) {
+  } catch (e) {
+    // Só o motivo técnico: o texto da ficha não vai para o registro.
+    debugPrint('Leitura da ficha falhou: $e');
     if (context.mounted) avisar(context, 'Não foi possível ler a foto.');
     return null;
   } finally {
@@ -235,6 +239,10 @@ class _DialogoColarState extends State<_DialogoColar> {
 /// Estado editável de um item lido.
 class _Revisao {
   final LinhaLida linha;
+
+  /// Última carga usada em cada exercício, para sugerir quando a ficha não
+  /// traz o peso.
+  final Map<String, double> cargas;
   Exercicio? exercicio;
   final series = TextEditingController();
   final alvo = TextEditingController();
@@ -244,7 +252,11 @@ class _Revisao {
   /// O kendoca mexeu no item: deixa de destacar as dúvidas.
   bool conferido = false;
 
-  _Revisao(this.linha, this.exercicio) {
+  /// A carga no campo é sugestão do app, não veio da ficha.
+  bool cargaSugerida = false;
+  late bool cadaLado = linha.cadaLado;
+
+  _Revisao(this.linha, this.exercicio, this.cargas) {
     series.text = linha.series?.toString() ?? '';
     alvo.text = linha.alvo?.toString() ?? '';
     carga.text = linha.cargaKg == null ? '' : formatarNumero(linha.cargaKg!);
@@ -260,6 +272,17 @@ class _Revisao {
     if (series.text.isEmpty) series.text = '${padrao.series}';
     if (alvo.text.isEmpty) alvo.text = '${padrao.alvo}';
     if (descanso.text.isEmpty) descanso.text = '${padrao.descansoS}';
+    if (carga.text.isEmpty || cargaSugerida) {
+      final sugerida = cargas[e.id] ?? cargaInicialSugerida(e, textoLido: linha.nome);
+      carga.text = sugerida == null ? '' : formatarNumero(sugerida);
+      cargaSugerida = sugerida != null;
+    }
+  }
+
+  /// A faixa lida, enquanto o alvo estiver dentro dela.
+  ({int min, int max})? get faixa {
+    final a = int.tryParse(alvo.text), min = linha.faixaMin, max = linha.faixaMax;
+    return a == null || min == null || max == null || a < min || a > max ? null : (min: min, max: max);
   }
 
   void trocar(Exercicio e) {
@@ -278,13 +301,16 @@ class _Revisao {
 /// Revisão obrigatória da ficha lida: texto original, exercício, valores e
 /// dúvidas. "Continuar" abre o editor da ficha, onde ela é salva.
 class RevisaoLeituraPage extends StatefulWidget {
-  /// Texto lido no aparelho (o leitor monta a leitura) ...
+  /// Texto colado (o leitor monta a leitura) ...
   final List<LinhaTexto>? linhas;
+
+  /// ... ou o texto da foto, com as posições ...
+  final List<TrechoTexto>? trechos;
 
   /// ... ou leitura já pronta (Ler com IA).
   final LeituraFicha? leitura;
-  const RevisaoLeituraPage({super.key, this.linhas, this.leitura})
-      : assert((linhas == null) != (leitura == null), 'informe linhas ou leitura');
+  const RevisaoLeituraPage({super.key, this.linhas, this.trechos, this.leitura})
+      : assert(linhas != null || trechos != null || leitura != null, 'informe linhas, trechos ou leitura');
 
   @override
   State<RevisaoLeituraPage> createState() => _RevisaoLeituraPageState();
@@ -293,17 +319,27 @@ class RevisaoLeituraPage extends StatefulWidget {
 class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
   LeituraFicha? _leitura;
   final _itens = <_Revisao>[];
+  Map<String, double> _cargas = const {};
+  List<Exercicio> _exercicios = const [];
 
   @override
   void initState() {
     super.initState();
-    TreinoServicos.instancia.exercicios.listar().then((exercicios) {
-      if (!mounted) return;
-      final leitura = widget.leitura ?? lerFicha(widget.linhas!, exercicios);
-      setState(() {
-        _leitura = leitura;
-        _itens.addAll([for (final l in leitura.itens) _Revisao(l, l.exercicio)]);
-      });
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    final exercicios = await TreinoServicos.instancia.exercicios.listar();
+    final cargas = await TreinoServicos.instancia.sessoes.ultimasCargas();
+    if (!mounted) return;
+    final trechos = widget.trechos;
+    final leitura =
+        widget.leitura ?? (trechos != null ? lerFichaDaFoto(trechos, exercicios) : lerFicha(widget.linhas!, exercicios));
+    setState(() {
+      _exercicios = exercicios;
+      _cargas = cargas;
+      _leitura = leitura;
+      _itens.addAll([for (final l in leitura.itens) _Revisao(l, l.exercicio, cargas)]);
     });
   }
 
@@ -319,6 +355,66 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
     final e = await Navigator.of(context)
         .push<Exercicio>(MaterialPageRoute(builder: (_) => _EscolhaExercicioPage(linha: r.linha)));
     if (e != null && mounted) setState(() => r.trocar(e));
+  }
+
+  Future<void> _cadastrar(_Revisao r) async {
+    final e = await cadastrarDaFicha(context, r.linha);
+    if (e == null || !mounted) return;
+    if (!e.arquivado) _exercicios = [..._exercicios, e];
+    setState(() => r.trocar(e));
+  }
+
+  List<String> _linhasDe(LinhaLida l) => l.linhasNome.isEmpty ? [l.nome] : l.linhasNome;
+
+  void _substituir(List<_Revisao> antigos, List<_Revisao> novos) {
+    final i = _itens.indexOf(antigos.first);
+    setState(() => _itens.replaceRange(i, i + antigos.length, novos));
+    // Os campos ainda estão na tela até o próximo quadro.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final r in antigos) {
+        r.dispose();
+      }
+    });
+  }
+
+  /// O nome continuava na linha de baixo: junta o item [i] com o de cima.
+  void _juntar(int i) {
+    final a = _itens[i - 1], b = _itens[i];
+    final linha = linhaComNome(a.linha, [..._linhasDe(a.linha), ..._linhasDe(b.linha)], _exercicios, completar: b.linha);
+    _substituir([a, b], [_Revisao(linha, linha.exercicio, _cargas)]);
+  }
+
+  /// Dois exercícios lidos como um: o kendoca diz onde começa o segundo.
+  Future<void> _separar(_Revisao r) async {
+    final linhas = _linhasDe(r.linha);
+    final partes = linhas.length > 1 ? linhas : r.linha.nome.split(' ');
+    if (partes.length < 2) {
+      avisar(context, 'O nome tem uma palavra só.');
+      return;
+    }
+    final corte = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        shape: SenpAiRadius.dialogShape,
+        backgroundColor: SenpAiColors.superficieClara,
+        title: const Text(
+          'Onde começa o segundo exercício?',
+          style: TextStyle(color: SenpAiColors.indigoAizome, fontWeight: FontWeight.w600, fontSize: 18),
+        ),
+        children: [
+          for (var k = 1; k < partes.length; k++)
+            SimpleDialogOption(onPressed: () => Navigator.of(ctx).pop(k), child: Text(partes[k])),
+        ],
+      ),
+    );
+    if (corte == null || !mounted) return;
+    _substituir([r], [
+      for (final nomes in [partes.sublist(0, corte), partes.sublist(corte)])
+        () {
+          final l = linhaComNome(r.linha, linhas.length > 1 ? nomes : [nomes.join(' ')], _exercicios);
+          return _Revisao(l, l.exercicio, _cargas);
+        }(),
+    ]);
   }
 
   void _remover(_Revisao r) => setState(() {
@@ -348,7 +444,7 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
         avisar(context, '${e.nome}: informe séries e alvo.');
         return;
       }
-      final base = itemDaLinha(r.linha, e, id: novoId(), fichaId: fichaId, ordem: itens.length);
+      final base = itemDaLinha(r.linha, e, id: novoId(), fichaId: fichaId, ordem: itens.length, focoVelocidade: true);
       // A faixa só continua valendo se o alvo ainda estiver dentro dela.
       final manterFaixa = base.faixaMin != null && alvo >= base.faixaMin! && alvo <= base.faixaMax!;
       final item = base.copyWith(
@@ -358,6 +454,7 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
         descansoS: descanso,
         limparCarga: carga == null,
         limparFaixa: !manterFaixa,
+        cadaLado: r.cadaLado && !e.unilateral,
       );
       final erro = item.validar();
       if (erro != null) {
@@ -449,7 +546,8 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
           const SizedBox(height: 4),
           const Text(
             'Compare com a ficha original. O que a ficha não informa vem do padrão do exercício. '
-            'Depois você ainda pode reordenar e ajustar no editor.',
+            'Depois você ainda pode reordenar e ajustar no editor.\n'
+            'Foco em velocidade: comece leve, rápido e com controle. Se o movimento ficar lento, não aumente.',
             style: TextStyle(fontSize: 13, color: SenpAiColors.textoSecundario, height: 1.4),
           ),
           if (leitura.variasFichas)
@@ -521,6 +619,15 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
                   ],
                 ),
               ),
+              PopupMenuButton<void Function()>(
+                icon: const Icon(Icons.more_vert_rounded, color: SenpAiColors.neutro),
+                tooltip: 'Opções do exercício',
+                onSelected: (acao) => acao(),
+                itemBuilder: (_) => [
+                  if (i > 0) PopupMenuItem(value: () => _juntar(i), child: const Text('Juntar com o de cima')),
+                  PopupMenuItem(value: () => _separar(r), child: const Text('Separar em dois')),
+                ],
+              ),
               IconButton(
                 icon: const Icon(Icons.close_rounded, color: SenpAiColors.neutro),
                 tooltip: 'Remover',
@@ -550,24 +657,77 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
               ),
             ),
           ),
+          if (e == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: SenpAiColors.indigoAizome,
+                  shape: SenpAiRadius.pillShape,
+                ),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('CADASTRAR', style: TextStyle(fontWeight: FontWeight.w700)),
+                onPressed: () => _cadastrar(r),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 8, top: 4),
             child: Row(
               children: [
                 Expanded(child: _campo(r.series, 'Séries', null, conferir)),
                 const SizedBox(width: 8),
-                Expanded(child: _campo(r.alvo, 'Alvo', e?.tipoMedida.unidade, conferir)),
+                Expanded(child: _campo(
+                    r.alvo,
+                    // "reps" ao lado do número não cabia: vai no rótulo.
+                    switch (e?.tipoMedida) {
+                      TipoMedida.tempo => 'Tempo',
+                      TipoMedida.distancia => 'Dist.',
+                      _ => 'Reps',
+                    },
+                    e == null || e.tipoMedida == TipoMedida.repeticoes ? null : e.tipoMedida.unidade,
+                    conferir,
+                  )),
                 const SizedBox(width: 8),
-                Expanded(child: _campo(r.carga, 'Carga', 'kg', conferir, decimal: true)),
+                Expanded(child: _campo(r.carga, 'Kg', null, conferir, decimal: true)),
                 const SizedBox(width: 8),
                 Expanded(child: _campo(r.descanso, 'Desc.', 's', conferir)),
               ],
             ),
           ),
-          if (r.linha.cadaLado)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
-              child: Text('Cada lado', style: TextStyle(fontSize: 12, color: SenpAiColors.bambuEscuro)),
+          ListenableBuilder(
+            listenable: Listenable.merge([r.alvo, r.carga]),
+            builder: (_, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (r.faixa case final f?)
+                  _nota('Faixa de ${f.min} a ${f.max}: começa em ${r.alvo.text} e evolui até ${f.max}'),
+                if (r.cargaSugerida && r.carga.text.isNotEmpty)
+                  _nota(
+                    _cargas.containsKey(e?.id)
+                        ? 'Carga da última vez que você fez este exercício'
+                        : 'Carga leve sugerida para começar (a ficha não informa)',
+                  ),
+              ],
+            ),
+          ),
+          if (e?.unilateral ?? false)
+            _nota('Cada lado: direito, depois esquerdo')
+          else
+            InkWell(
+              onTap: () => setState(() => r.cadaLado = !r.cadaLado),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: r.cadaLado,
+                    activeColor: SenpAiColors.indigoAizome,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (v) => setState(() => r.cadaLado = v ?? false),
+                  ),
+                  const Expanded(
+                    child: Text('Cada lado: direito, depois esquerdo', style: TextStyle(fontSize: 12)),
+                  ),
+                ],
+              ),
             ),
           if (destacar)
             for (final d in r.linha.duvidas)
@@ -593,6 +753,11 @@ class _RevisaoLeituraPageState extends State<RevisaoLeituraPage> {
       ),
     );
   }
+
+  Widget _nota(String texto) => Padding(
+        padding: const EdgeInsets.only(top: 6, right: 8),
+        child: Text(texto, style: const TextStyle(fontSize: 12, color: SenpAiColors.bambuEscuro)),
+      );
 
   Widget _campo(TextEditingController c, String rotulo, String? sufixo, VoidCallback aoMudar, {bool decimal = false}) =>
       Focus(
@@ -660,8 +825,7 @@ class _EscolhaExercicioPage extends StatelessWidget {
                 title: Text('Criar "${linha.nome}"', style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('Novo exercício personalizado'),
                 onTap: () async {
-                  final e = await Navigator.of(context)
-                      .push<Exercicio>(MaterialPageRoute(builder: (_) => ExercicioFormPage(nomeInicial: linha.nome)));
+                  final e = await cadastrarDaFicha(context, linha);
                   if (e != null && context.mounted) Navigator.of(context).pop(e);
                 },
               ),

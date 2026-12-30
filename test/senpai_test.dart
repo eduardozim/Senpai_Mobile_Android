@@ -242,7 +242,7 @@ void main() {
         'itens': [
           {'texto_original': 'Remada curvada 3x10 20kg', 'nome_lido': 'Remada curvada', 'exercicio_id': 'cat-remada',
             'series': 3, 'alvo': 10, 'carga_kg': 20, 'confianca': 0.95},
-          {'texto_original': 'Puxada alta 3x12', 'nome_lido': 'Puxada alta', 'exercicio_id': null,
+          {'texto_original': 'Giro com medicine ball 3x12', 'nome_lido': 'Giro com medicine ball', 'exercicio_id': null,
             'series': 3, 'alvo': 12, 'confianca': 0.5, 'grupo': 4},
           {'texto_original': 'Prancha', 'nome_lido': 'Prancha', 'exercicio_id': 'cat-prancha', 'series': 500,
             'grupo': 4},

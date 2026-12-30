@@ -7,7 +7,8 @@ library;
 enum CategoriaExercicio {
   membrosInferiores('Membros inferiores'),
   core('Core'),
-  ombro('Ombro'),
+  // O nome salvo continua `ombro`; reúne os exercícios de tronco superior.
+  ombro('Tronco superior'),
   antebracoPunho('Antebraço e punho'),
   pliometria('Pliometria'),
   condicionamento('Condicionamento'),

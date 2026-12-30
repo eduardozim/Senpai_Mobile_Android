@@ -928,6 +928,21 @@ class $ItensFichaTable extends ItensFicha
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cadaLadoMeta = const VerificationMeta(
+    'cadaLado',
+  );
+  @override
+  late final GeneratedColumn<bool> cadaLado = GeneratedColumn<bool>(
+    'cada_lado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("cada_lado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -942,6 +957,7 @@ class $ItensFichaTable extends ItensFicha
     cargaKg,
     descansoS,
     grupo,
+    cadaLado,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1035,6 +1051,12 @@ class $ItensFichaTable extends ItensFicha
         grupo.isAcceptableOrUnknown(data['grupo']!, _grupoMeta),
       );
     }
+    if (data.containsKey('cada_lado')) {
+      context.handle(
+        _cadaLadoMeta,
+        cadaLado.isAcceptableOrUnknown(data['cada_lado']!, _cadaLadoMeta),
+      );
+    }
     return context;
   }
 
@@ -1094,6 +1116,10 @@ class $ItensFichaTable extends ItensFicha
         DriftSqlType.int,
         data['${effectivePrefix}grupo'],
       ),
+      cadaLado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}cada_lado'],
+      )!,
     );
   }
 
@@ -1119,6 +1145,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
   final Value<double?> cargaKg;
   final Value<int> descansoS;
   final Value<int?> grupo;
+  final Value<bool> cadaLado;
   final Value<int> rowid;
   const ItensFichaCompanion({
     this.id = const Value.absent(),
@@ -1133,6 +1160,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     this.cargaKg = const Value.absent(),
     this.descansoS = const Value.absent(),
     this.grupo = const Value.absent(),
+    this.cadaLado = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ItensFichaCompanion.insert({
@@ -1148,6 +1176,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     this.cargaKg = const Value.absent(),
     required int descansoS,
     this.grupo = const Value.absent(),
+    this.cadaLado = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        fichaId = Value(fichaId),
@@ -1170,6 +1199,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     Expression<double>? cargaKg,
     Expression<int>? descansoS,
     Expression<int>? grupo,
+    Expression<bool>? cadaLado,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1185,6 +1215,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
       if (cargaKg != null) 'carga_kg': cargaKg,
       if (descansoS != null) 'descanso_s': descansoS,
       if (grupo != null) 'grupo': grupo,
+      if (cadaLado != null) 'cada_lado': cadaLado,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1202,6 +1233,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     Value<double?>? cargaKg,
     Value<int>? descansoS,
     Value<int?>? grupo,
+    Value<bool>? cadaLado,
     Value<int>? rowid,
   }) {
     return ItensFichaCompanion(
@@ -1217,6 +1249,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
       cargaKg: cargaKg ?? this.cargaKg,
       descansoS: descansoS ?? this.descansoS,
       grupo: grupo ?? this.grupo,
+      cadaLado: cadaLado ?? this.cadaLado,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1262,6 +1295,9 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
     if (grupo.present) {
       map['grupo'] = Variable<int>(grupo.value);
     }
+    if (cadaLado.present) {
+      map['cada_lado'] = Variable<bool>(cadaLado.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1283,6 +1319,7 @@ class ItensFichaCompanion extends UpdateCompanion<ItemFicha> {
           ..write('cargaKg: $cargaKg, ')
           ..write('descansoS: $descansoS, ')
           ..write('grupo: $grupo, ')
+          ..write('cadaLado: $cadaLado, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1307,6 +1344,7 @@ class _$ItemFichaInsertable implements Insertable<ItemFicha> {
       cargaKg: Value(_object.cargaKg),
       descansoS: Value(_object.descansoS),
       grupo: Value(_object.grupo),
+      cadaLado: Value(_object.cadaLado),
     ).toColumns(false);
   }
 }
@@ -5551,6 +5589,7 @@ typedef $$ItensFichaTableCreateCompanionBuilder = ItensFichaCompanion Function({
   Value<double?> cargaKg,
   required int descansoS,
   Value<int?> grupo,
+  Value<bool> cadaLado,
   Value<int> rowid,
 });
 typedef $$ItensFichaTableUpdateCompanionBuilder = ItensFichaCompanion Function({
@@ -5566,6 +5605,7 @@ typedef $$ItensFichaTableUpdateCompanionBuilder = ItensFichaCompanion Function({
   Value<double?> cargaKg,
   Value<int> descansoS,
   Value<int?> grupo,
+  Value<bool> cadaLado,
   Value<int> rowid,
 });
 
@@ -5665,6 +5705,11 @@ class $$ItensFichaTableFilterComposer
 
   ColumnFilters<int> get grupo => $composableBuilder(
     column: $table.grupo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get cadaLado => $composableBuilder(
+    column: $table.cadaLado,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5774,6 +5819,11 @@ class $$ItensFichaTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get cadaLado => $composableBuilder(
+    column: $table.cadaLado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FichasTableOrderingComposer get fichaId {
     final $$FichasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -5859,6 +5909,9 @@ class $$ItensFichaTableAnnotationComposer
 
   GeneratedColumn<int> get grupo =>
       $composableBuilder(column: $table.grupo, builder: (column) => column);
+
+  GeneratedColumn<bool> get cadaLado =>
+      $composableBuilder(column: $table.cadaLado, builder: (column) => column);
 
   $$FichasTableAnnotationComposer get fichaId {
     final $$FichasTableAnnotationComposer composer = $composerBuilder(
@@ -5947,6 +6000,7 @@ class $$ItensFichaTableTableManager
                 Value<double?> cargaKg = const Value.absent(),
                 Value<int> descansoS = const Value.absent(),
                 Value<int?> grupo = const Value.absent(),
+                Value<bool> cadaLado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItensFichaCompanion(
                 id: id,
@@ -5961,6 +6015,7 @@ class $$ItensFichaTableTableManager
                 cargaKg: cargaKg,
                 descansoS: descansoS,
                 grupo: grupo,
+                cadaLado: cadaLado,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5977,6 +6032,7 @@ class $$ItensFichaTableTableManager
                 Value<double?> cargaKg = const Value.absent(),
                 required int descansoS,
                 Value<int?> grupo = const Value.absent(),
+                Value<bool> cadaLado = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ItensFichaCompanion.insert(
                 id: id,
@@ -5991,6 +6047,7 @@ class $$ItensFichaTableTableManager
                 cargaKg: cargaKg,
                 descansoS: descansoS,
                 grupo: grupo,
+                cadaLado: cadaLado,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

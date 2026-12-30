@@ -52,6 +52,10 @@ abstract final class RegrasProgressao {
   static const falhasParaReduzir = 3;
   static const reducaoFalha = 0.10;
   static const sessoesRapidas = 2;
+
+  /// Até aqui é treino de potência (3 a 6): as repetições não sobem. Faixas
+  /// maiores vêm de fichas de academia ("12-15"): sobem dentro da faixa.
+  static const repeticoesPotencia = 6;
   static const seriesMaxResistencia = 5;
   static const descansoMinResistencia = 30;
   static const passoDescanso = 15;
@@ -180,12 +184,21 @@ abstract final class RegrasProgressao {
         relevantes.takeWhile((s) => _metaCumprida(s) && s.series.every((r) => r.rapida == true)).length;
     if (rapidas < sessoesRapidas) {
       return const Manter('Para progredir, marque a execução como rápida em todas as séries '
-          'por $sessoesRapidas sessões seguidas. Não aumente as repetições.');
+          'por $sessoesRapidas sessões seguidas. Se o movimento ficar lento, não aumente.');
+    }
+    final faixaLonga = _temFaixa(item) && item.faixaMax! > repeticoesPotencia;
+    if (faixaLonga && item.alvo < item.faixaMax!) {
+      return Propor(TipoSugestao.reps, 'velocidade.reps',
+          'Execução rápida em todas as séries por $sessoesRapidas sessões seguidas. '
+          'Suba uma repetição, até ${item.faixaMax}, sem perder a velocidade.',
+          para: atual.copyWith(alvo: item.alvo + 1));
     }
     if (item.cargaKg != null) {
       return Propor(TipoSugestao.carga, 'velocidade.carga',
-          'Execução rápida em todas as séries por $sessoesRapidas sessões seguidas. Suba um pouco a carga, sem perder a velocidade.',
-          para: atual.copyWith(cargaKg: item.cargaKg! + incrementoVelocidadeKg));
+          'Execução rápida em todas as séries por $sessoesRapidas sessões seguidas. Suba um pouco a carga, sem perder a velocidade'
+          '${faixaLonga ? ', e volte para ${item.faixaMin} repetições' : ''}.',
+          para: atual.copyWith(
+              cargaKg: item.cargaKg! + incrementoVelocidadeKg, alvo: faixaLonga ? item.faixaMin : null));
     }
     return Propor(TipoSugestao.variacao, 'velocidade.variacao',
         'Execução rápida em todas as séries por $sessoesRapidas sessões seguidas. '
