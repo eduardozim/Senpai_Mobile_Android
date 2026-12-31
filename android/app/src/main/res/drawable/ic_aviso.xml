@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícone dos avisos de treino: men de Kendo, só em branco, como o Android pede. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2 C7,2 4,5.5 4,10 L2,17 L6.5,19 C8,21 10,22 12,22 C14,22 16,21 17.5,19 L22,17 L20,10 C20,5.5 17,2 12,2 Z M11.2,5 L12.8,5 L12.8,20 L11.2,20 Z M7,7.5 L10,7.5 L10,9 L7,9 Z M14,7.5 L17,7.5 L17,9 L14,9 Z M7,10.7 L10,10.7 L10,12.2 L7,12.2 Z M14,10.7 L17,10.7 L17,12.2 L14,12.2 Z M7,13.9 L10,13.9 L10,15.4 L7,15.4 Z M14,13.9 L17,13.9 L17,15.4 L14,15.4 Z" />
+</vector>

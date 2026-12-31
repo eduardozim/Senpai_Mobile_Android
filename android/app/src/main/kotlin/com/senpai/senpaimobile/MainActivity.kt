@@ -19,10 +19,11 @@ class MainActivity : FlutterFragmentActivity() {
     private var onCameraChanged: ((String, String, Int) -> Unit)? = null
 
     // Aberto pelo instalador do APK, o app ganha outra MainActivity ao voltar pelo ícone, por cima da câmera. Fechá-la
-    // devolve a tela que já estava aberta.
+    // devolve a tela que já estava aberta. O mesmo vale para um aviso de treino tocado com a câmera ligada.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) finish()
+        val launcher = intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        if (!isTaskRoot && (launcher || intent.action == "SELECT_NOTIFICATION")) finish()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

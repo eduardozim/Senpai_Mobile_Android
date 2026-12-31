@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../senpai/senpai_servicos.dart';
 import '../theme/senpai_brand_widgets.dart';
 import '../theme/senpai_theme.dart';
+import '../treino/treino_servicos.dart';
 import 'entrada_page.dart';
 import 'menu_page.dart';
 import 'treino/treino_home_page.dart';
@@ -14,7 +15,10 @@ class WelcomePage extends StatelessWidget {
     final navegador = Navigator.of(context);
     void abrirMenu() {
       navegador.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MenuPage()), (_) => false);
-      if (SenpaiServicos.instancia.acesso.voltarAoTreino) {
+      // Voltando a um treino recente, ou aberto por um aviso (D-049).
+      final avisos = TreinoServicos.instancia.avisos;
+      if (SenpaiServicos.instancia.acesso.voltarAoTreino || avisos.abrirAgenda.value) {
+        avisos.abrirAgenda.value = false;
         navegador.push(MaterialPageRoute(builder: (_) => const TreinoHomePage()));
       }
     }

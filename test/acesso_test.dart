@@ -17,6 +17,8 @@ import 'package:senpaimobile/senpai/senpai_servicos.dart';
 import 'package:senpaimobile/treino/dados/banco.dart';
 import 'package:senpaimobile/treino/dados/catalogo_inicial.dart';
 import 'package:senpaimobile/treino/modelos/ficha.dart';
+import 'package:senpaimobile/pages/treino/agenda_aba.dart';
+import 'package:senpaimobile/pages/treino/treino_home_page.dart';
 import 'package:senpaimobile/treino/treino_servicos.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -359,6 +361,47 @@ void main() {
       expect(find.byType(EntradaPage), findsNothing);
       expect(find.text('Tatame 1'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('aviso de treino tocado abre a Agenda, só depois de entrar', (tester) async {
+      final sv = TreinoServicos(BancoTreino(NativeDatabase.memory()));
+      TreinoServicos.usar(sv);
+      // O mesmo que o toque no aviso faz.
+      void tocar() => sv.avisos.abrirAgenda.value = true;
+      tocar();
+      await tester.pumpWidget(const SenpAiApp());
+      await tester.pumpAndSettle();
+      expect(find.byType(WelcomePage), findsOneWidget);
+      await tester.tap(find.text('ENTRAR'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('email')), _email);
+      await preencher(tester);
+      expect(find.byType(TreinoHomePage), findsOneWidget);
+
+      // Já na Preparação Física, volta para a aba Agenda sem abrir outra.
+      await tester.tap(find.text('PAINEL'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaAba), findsNothing);
+      tocar();
+      await tester.pumpAndSettle();
+      expect(find.byType(AgendaAba), findsOneWidget);
+      expect(find.byType(TreinoHomePage, skipOffstage: false), findsOneWidget);
+
+      // Bloqueado, espera a senha.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      passar(const Duration(minutes: 16));
+      await tester.pump(const Duration(seconds: 10));
+      tocar();
+      await tester.pumpAndSettle();
+      expect(find.byType(EntradaPage), findsOneWidget);
+      expect(find.byType(TreinoHomePage, skipOffstage: false), findsNothing);
+      await preencher(tester, codigo: false);
+      expect(find.byType(TreinoHomePage), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      await sv.banco.close();
     });
 
     testWidgets('sair pelo menu volta para o começo e pede tudo de novo', (tester) async {

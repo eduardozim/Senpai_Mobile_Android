@@ -44,7 +44,7 @@ Pedido: marcar uma sessão com data e o sistema transformar a ficha em checklist
 - Estados da sessão: planejada, em andamento, concluída, parcial, pulada. Sessões atrasadas aparecem destacadas.
 - **Repetir semanalmente** (ex.: Treino A toda segunda e quinta) **[sugestão]**.
 - **Agenda de Kendo** **[sugestão]**: marcar dias de keiko e datas de shiai. Isso evita perna pesada na véspera de keiko e ativa a redução de volume antes de competição (R3).
-- Lembretes por notificação **[sugestão, fase posterior]**.
+- Lembretes por notificação: feitos na D-049.
 
 ### R3. Sugestão de progressão
 

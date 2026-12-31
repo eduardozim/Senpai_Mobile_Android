@@ -110,6 +110,29 @@ class SessaoRepositorio {
         return ajuste;
       });
 
+  /// Ficha de cada dia com treino entre [hoje] e [dias] dias depois, como a
+  /// Agenda mostraria em cada um se nada fosse feito até lá (D-049). Não grava
+  /// nada. O treino de hoje já começado fica de fora.
+  Future<Map<DateTime, String>> proximosTreinos(DateTime hoje, int dias) async {
+    final h = soData(hoje);
+    final todas = await listar();
+    bool pendente(Sessao s) => s.status == StatusSessao.planejada || s.status == StatusSessao.andamento;
+    final fila = todas.where(pendente).toList();
+    if (fila.isEmpty) return const {};
+    final fichas = {for (final f in await _db.select(_db.fichas).get()) f.id: f};
+    final diasSemana = _diasDeTreino(fila, fichas, (await KendoRepositorio(_db).perfil()).diasTreino);
+    final ocupados = {for (final s in todas) if (!pendente(s) && !s.data.isBefore(h)) s.data};
+    final treinos = <DateTime, String>{};
+    for (var i = 0; i < dias; i++) {
+      final dia = DateTime(h.year, h.month, h.day + i);
+      final mudancas = organizarFila(fila, hoje: dia, diasSemana: diasSemana, ocupados: ocupados);
+      final s = fila.where((s) => (mudancas[s.id] ?? s.data) == dia).firstOrNull;
+      if (s == null || (i == 0 && s.status == StatusSessao.andamento)) continue;
+      treinos[dia] = fichas[s.fichaId]?.nome ?? 'treino';
+    }
+    return treinos;
+  }
+
   /// Dias de treino: os da programação das fichas na fila; sem ela (fichas
   /// agendadas antes da D-047), os das datas marcadas; com uma data só, os do
   /// perfil.

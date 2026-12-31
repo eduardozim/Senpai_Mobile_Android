@@ -87,6 +87,9 @@ class Acesso extends ChangeNotifier {
   /// O app foi aberto e o tempo sem uso venceu: a tela de entrada cobre tudo.
   bool get bloqueado => _dentro && !_liberado;
 
+  /// Dentro do app, sem a tela de entrada por cima.
+  bool get aberto => _dentro && _liberado;
+
   Future<void> carregar() => _carga ??= _carregar();
 
   Future<void> _carregar() async {

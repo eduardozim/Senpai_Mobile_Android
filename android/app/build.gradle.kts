@@ -14,6 +14,8 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Exigido pelo flutter_local_notifications (avisos de treino, D-049).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -52,6 +54,7 @@ dependencies {
     implementation("com.github.pedroSG94.RootEncoder:library:2.4.3")
     implementation("com.github.pedroSG94.RootEncoder:encoder:2.4.3")
     implementation("com.github.pedroSG94.RootEncoder:rtsp:2.4.3")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     testImplementation("junit:junit:4.13.2")
 }
 

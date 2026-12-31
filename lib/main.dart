@@ -5,11 +5,16 @@ import 'package:flutter/services.dart';
 
 import 'pages/entrada_page.dart';
 import 'pages/treino/relogio_page.dart';
+import 'pages/treino/treino_home_page.dart';
 import 'pages/welcome_page.dart';
 import 'senpai/senpai_servicos.dart';
 import 'theme/senpai_theme.dart';
+import 'treino/treino_servicos.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Sem esperar: os avisos não atrasam a abertura.
+  TreinoServicos.instancia.avisos.iniciar();
   runApp(const SenpAiApp());
 }
 
@@ -24,8 +29,10 @@ class SenpAiApp extends StatefulWidget {
 /// entrada. O que estava aberto continua montado por baixo, sem perder nada.
 class _SenpAiAppState extends State<SenpAiApp> with WidgetsBindingObserver {
   final _acesso = SenpaiServicos.instancia.acesso;
+  final _avisos = TreinoServicos.instancia.avisos;
   final _navegador = GlobalKey<NavigatorState>();
   Timer? _relogio;
+  bool _estavaBloqueado = false;
 
   @override
   void initState() {
@@ -33,6 +40,7 @@ class _SenpAiAppState extends State<SenpAiApp> with WidgetsBindingObserver {
     // Antes do MaterialApp: o "voltar" passa primeiro por aqui.
     WidgetsBinding.instance.addObserver(this);
     _acesso.addListener(_mudouAcesso);
+    _avisos.abrirAgenda.addListener(_abrirAgenda);
     _relogio = Timer.periodic(const Duration(seconds: 10), (_) => _acesso.conferir());
   }
 
@@ -40,18 +48,32 @@ class _SenpAiAppState extends State<SenpAiApp> with WidgetsBindingObserver {
   void dispose() {
     _relogio?.cancel();
     _acesso.removeListener(_mudouAcesso);
+    _avisos.abrirAgenda.removeListener(_abrirAgenda);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   void _mudouAcesso() {
     if (_acesso.bloqueado) FocusManager.instance.primaryFocus?.unfocus();
+    // Na primeira entrada, quem abre as telas é a WelcomePage.
+    if (_estavaBloqueado) _abrirAgenda();
+    _estavaBloqueado = _acesso.bloqueado;
+  }
+
+  /// Aviso tocado: abre a Agenda, por cima do que estiver aberto. Com a tela
+  /// de entrada na frente, espera entrar.
+  void _abrirAgenda() {
+    if (!_avisos.abrirAgenda.value || !_acesso.aberto) return;
+    _avisos.abrirAgenda.value = false;
+    if (TreinoHomePage.mostrarAgenda()) return;
+    _navegador.currentState?.push(MaterialPageRoute(builder: (_) => const TreinoHomePage()));
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _acesso.conferir();
+      _avisos.aoVoltar();
     } else if (state == AppLifecycleState.paused) {
       _acesso.gravarUso();
     }

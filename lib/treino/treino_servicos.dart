@@ -1,3 +1,5 @@
+import 'avisos/agendador_avisos.dart';
+import 'avisos/servico_avisos.dart';
 import 'dados/banco.dart';
 import 'dados/desempenho_repositorio.dart';
 import 'dados/dor_repositorio.dart';
@@ -34,7 +36,11 @@ class TreinoServicos {
   final FonteWearable? wearable;
   late final fc = ServicoFc(wearable ?? FonteHealthConnect(), resumosFc, kendo);
 
-  TreinoServicos(this.banco, {this.wearable});
+  /// Onde os avisos são agendados (Android). Nos testes, passe um falso.
+  final AgendadorAvisos? agendador;
+  late final avisos = ServicoAvisos(agendador ?? AgendadorAndroid(), banco, sessoes, kendo);
+
+  TreinoServicos(this.banco, {this.wearable, this.agendador});
 
   static TreinoServicos? _instancia;
   static TreinoServicos get instancia => _instancia ??= TreinoServicos(BancoTreino());
